@@ -43,7 +43,7 @@
 | 3 | F-AUTH-01 | FE | [F-AUTH-01] 로그인 화면 S-01 | pages/S01 | B-2 | frontend#16 |
 | 3-1 | — | FE | [기반] 앱 골격: 라우트 수집·AppLayout·공통 머리·메뉴·로그아웃 (STARTER 02·07) | app | 3 | frontend#17 |
 | 3-2 | — | FE | [기반] shared UI 공통 5종 (Modal·FormField·EmptyState·ErrorNotice·ItemStatusList) | shared/ui | B-2 | frontend#18 |
-| 4 | F-CUS-01~05 | BE | [F-CUS-01] 고객·차량 검색·등록(차종 필수, D-58)·차량 추가·상세 (API 05~09, 주행거리 0~2,000,000·연식 1980~현재 연도+1·`dueCount`·`soonCount` 정의는 D-63 B01·B03·B04) + X1·X2·X7·X17 | domain/customer | 2 | backend#21(4-1: API 05·06), backend#24(4-2: API 08·09), backend#43(API 07 고객 상세, `screen/visit`에서 조립 — Q14 (a), chagok-docs#96) |
+| 4 | F-CUS-01~05 | BE | [F-CUS-01] 고객·차량 검색·등록(차종 필수, D-58)·차량 추가·상세 (API 05~09, 주행거리 0~2,000,000·연식 1980~현재 연도+1·`dueCount`·`soonCount` 정의는 D-63 B01·B03·B04) + X1·X2·X7·X17 | domain/customer | 2 | backend#21(4-1: API 05·06. P1부터 05 목록은 고객 지표 때문에 `screen/visit`이 조립 — 34-4, chagok-docs#217), backend#24(4-2: API 08·09), backend#43(API 07 고객 상세, `screen/visit`에서 조립 — Q14 (a), chagok-docs#96) |
 | 5 | F-CUS-01·02 | FE | [F-CUS-01] 고객·차량 목록 S-05 + 등록 M-01(차종 필수) | pages/S05, features/customer | 3 | frontend#19 |
 | 6 | F-CUS-04 | FE | [F-CUS-04] 고객 상세 S-06 | pages/S06 | 5 | frontend#20 |
 | 6-1 | F-CUS-03 | FE | [F-CUS-03] 기존 고객에 차량 추가 (S-06 인라인) | pages/S06 | 6 | frontend#21 |
@@ -105,11 +105,11 @@
 | 31 | F-ADM-01·02, F-AUTH-03·04 | FE | [F-ADM-01] S-10 + 서비스 관리자 로그인 전환, S-01 비밀번호 변경·약관 단계·단계 가드(09 S-01) | 30, 약관·처리방침 전문(또는 검토 전 표시 방식) |
 | 32 | F-STF-01, F-ITEM-01 | BE | [F-STF-01] 정비사 계정·재발급·기준표 (API 25~27, 51) + L1~L4 (L13은 30의 계정 상태 확인이 머지된 뒤에 확인하고, 그 전에는 미검증) | V3(chagok-backend#134, `staff.active`). L13만 30 뒤 (D-59: 새 항목 추가 없음, P2. D-60: 아이디·비밀번호 규칙) |
 | 33 | F-STF-01, F-ITEM-01, F-NTF-01 | FE | [F-ITEM-01] S-09 설정(정비사 추가·재발급 포함) + 아침 알림 | — (D-59: 알림 설정은 브라우저 저장, 서버·API 없음) |
-| 34 | F-STAT-01 | BE·FE | [F-STAT-01] 신규·재방문 집계 | — (D-59: 재방문 정의는 04 F-STAT-01, 화면은 홈 S-02 하단 "고객 집계" 카드) |
+| 34 | F-STAT-01 | BE·FE | [F-STAT-01] 신규·재방문 집계 | — (D-59: 재방문 정의는 04 F-STAT-01, 화면은 홈 S-02 하단 "고객 집계" 카드). 방문 판정은 34-4와 같은 `maintenance.api` 메서드(CONVENTIONS 4장, chagok-docs#217) |
 | 34-1 | F-CUS-10 | BE | [F-CUS-10] 고객·차량 비활성화·삭제 (API 43~47, 05 `includeInactive`) + K1~K5·K8·K9 | D-56 마이그레이션 필요(V3가 아닌 별도 버전, 07 6장). **POL-46 확인 후 착수**. 판정·쓰기 조립은 `screen/lifecycle`(D-74) |
 | 34-2 | F-CUS-11 | BE | [F-CUS-11] 보관 기간 경과 고객 목록·익명화 (API 48·49) + K6·K7 + 34-4 응답(API 05·07 지표)에서 익명화 고객 제외(04 F-CUS-09, chagok-docs#201) | D-56 마이그레이션 필요(V3가 아닌 별도 버전, 07 6장). **POL-46 확인 후 착수**. 판정·쓰기 조립은 `screen/lifecycle`(D-74) |
 | 34-3 | F-STF-01 | BE | [F-STF-01] 정비사 비활성화 (API 50, `ACCOUNT_INACTIVE`, 비활성화 전 토큰 차단 D-62) + K10·L14·X19 | V3·32·30(계정 상태 확인) 필요. K10 판정은 `screen/lifecycle`(D-74) |
-| 34-4 | F-CUS-09 | BE | [F-CUS-09] 고객 단위 지표 (API 05·07 응답 `lastVisitDate`·`visitCount`·`hasUpcomingCheck`) | — (D-56 칼럼 없이 착수 가능. 「익명화된 고객 제외」(04 F-CUS-09)는 익명화가 처음 생기는 34-2에서 더함, chagok-docs#201) |
+| 34-4 | F-CUS-09 | BE | [F-CUS-09] 고객 단위 지표 (API 05·07 응답 `lastVisitDate`·`visitCount`·`hasUpcomingCheck`) | — (D-56 칼럼 없이 착수 가능. 「익명화된 고객 제외」(04 F-CUS-09)는 익명화가 처음 생기는 34-2에서 더함, chagok-docs#201). 05·07 모두 `screen/visit`에서 조립(chagok-docs#217). 방문 판정은 34와 같은 `maintenance.api` 메서드(고객(차량) id 묶음, CONVENTIONS 4장), `hasUpcomingCheck` = 어느 차량이든 07 `dueCount + soonCount > 0`(05·07 일치 테스트). 08 05·07 표의 지표 타입·null은 착수 문서 PR에서 |
 | 34-5 | F-CUS-10·11 | FE | [F-CUS-10] S-05·06·07 비활성화·삭제 버튼·"비활성 포함", S-09 "보관 기간 경과 고객" 탭·정비사 비활성화 | 34-1~34-3 필요. **POL-46 확인 후 착수** — 고객·차량 비활성화·삭제·익명화(F-CUS-10·11) 부분 전체(04 F-CUS-10·11 「구현 착수 조건」). 정비사 비활성화 버튼(F-STF-01, 34-3)만 POL-46과 무관 |
 | 34-6 | F-CUS-09 | FE | [F-CUS-09] S-05 목록 줄·S-06 상단 지표 | 34-4 필요 |
 | 35 | — | 전원 | M3 MVP 검증 → `v0.8-m3-mvp` | |
