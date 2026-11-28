@@ -37,7 +37,7 @@ com.wanted.chagok
 │   ├── auth/                LoginStaff(staffId·shopId·role), LoginAdmin, @CurrentStaff 주입. (P1) 계정 상태 확인: AccountStatus·AccountStatusReader(account가 구현)·요청 확인 필터·상태별 허용 URL 표 (chagok-docs#207)
 │   ├── error/               ErrorCode(enum), BusinessException, GlobalExceptionHandler
 │   ├── response/            ApiResponse (08 공통 응답)
-│   └── web/                 RequestIdFilter(요청 ID 로그), PageLimit(쪽 크기 상한)
+│   └── web/                 RequestIdFilter(요청 ID 로그), PageLimit(쪽 크기 상한), MileageRange(주행거리 범위)
 │
 ├── domain/                  업무 도메인. 표를 가진다
 │   ├── shop/                shop
@@ -157,7 +157,7 @@ Entity 연관: 같은 도메인 안(customer–vehicle)만 `@ManyToOne(fetch = L
 
 - **ErrorCode = 08 에러 코드 표**, 개수는 10개 안팎으로 유지(화면이 전부 처리할 수 있게). 새 코드는 08과 같은 PR에서.
 - 전역 처리기는 업무 예외 + **표준 예외**(검증 실패·잘못된 JSON·405·415·타입 불일치 → 400대, 유일 제약 위반 → 409)를 처음부터 함께 매핑한다. 감쌀 때는 원인을 넘긴다: `new BusinessException(code, e)`.
-- 모든 요청 DTO에 `@Valid` + 범위(길이·최솟값). 주행거리는 0 이상. 화면 검사는 편의일 뿐이다.
+- 모든 요청 DTO에 `@Valid` + 범위(길이·최솟값). 주행거리 범위(0~2,000,000, 08 0.1)의 숫자·판정은 `global/web/MileageRange` 한 곳에서 가져오고 오류 문구는 API마다 그대로 둔다. 화면 검사는 편의일 뿐이다.
 - 목록은 쪽 크기 상한을 `global/web/PageLimit` 한 곳에서 자른다.
 - `spring.jpa.open-in-view: false`. 화면에 필요한 값은 service가 DTO로 다 만들어 넘긴다.
 - 요청 ID 필터: 모든 로그 줄에 요청 ID·URL·상태·처리 시간.
