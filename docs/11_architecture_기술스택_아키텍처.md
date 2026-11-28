@@ -3,7 +3,7 @@
 > 기술 선택·이유·구조. **규칙 자체는 `CONVENTIONS.md`**에 있고, 이 문서는 "왜 그렇게 정했나"와 "언제 다시 정하나"를 적는다.
 
 상태: 작성됨 (2026-11-22 · 최은정(eunjung01230)) — 💡는 M1 설계 확정(결정 20)에서 확정, 2026-11-27 구현 대조 반영(chagok-docs#195)
-근거: 기획안 v12 「기술과 개발 방식」, 결정 2·3·16·17, D-60~D-62(계정 상태 확인, chagok-docs#65), `CONVENTIONS.md`, `CONTRIBUTING.md`
+근거: 기획안 v12 「기술과 개발 방식」, 결정 2·3·16·17, D-60~D-62(계정 상태 확인, chagok-docs#65, 위치 확정 chagok-docs#207), `CONVENTIONS.md`, `CONTRIBUTING.md`
 
 ---
 
@@ -49,7 +49,7 @@ flowchart LR
 ```
 
 - 프론트와 백엔드는 다른 레포(`chagok-frontend`, `chagok-backend`)이고, 계약은 `chagok-docs`의 08 API 명세 하나다.
-- 백엔드 패키지는 세 층이다: `global`(기반) / `domain`(업무, 표를 가짐) / `screen`(여러 도메인을 읽어 화면 하나를 조립, 표 없음). 상세는 CONVENTIONS 2·3장.
+- 백엔드 패키지는 세 층이다: `global`(기반) / `domain`(업무, 표를 가짐) / `screen`(여러 도메인을 읽어 화면 하나를 조립하고, 여러 도메인을 묶는 판정·쓰기도 맡음(D-74), 표 없음). 상세는 CONVENTIONS 2·3장.
 
 ## 3. 구조를 이렇게 정한 이유
 
@@ -59,7 +59,7 @@ flowchart LR
 
 - 다른 도메인은 그 도메인의 `api`(interface·record·enum)로만 부른다. 안쪽을 바꿔도 밖이 무너지지 않는다.
 - 의존 방향 = 외래키 방향. 아래쪽 도메인(customer, item, shop, cycle)은 위쪽을 모른다.
-- 여러 도메인을 읽는 화면은 `screen`에서만 조립하고, 아무도 `screen`을 import하지 않는다. 재점검 대상(target), 방문 중 안내(visit), 예약 상세 패널(booking 💡)이 여기 있다.
+- 여러 도메인을 읽는 화면은 `screen`에서만 조립하고, 아무도 `screen`을 import하지 않는다. 재점검 대상(target), 방문 중 안내(visit), 예약 상세 패널(booking 💡)이 여기 있다. 다른 도메인 값으로 거절을 판정하거나 여러 도메인 표를 한 번에 만드는 쓰기도 `screen`이 각 `api`를 불러 처리한다(P1 `screen/admin`·`screen/lifecycle`, D-74).
 - "방문 완료 → 정비 기록 등록"은 코드 호출이 아니라 프론트의 화면 이동이다. reservation이 maintenance를 부르지 않는다.
 
 ### 3.2 상태를 저장하지 않고 계산한다
@@ -83,7 +83,12 @@ flowchart LR
 
 - 토큰은 그대로 **서명·만료(12시간)·클레임**만 담는다. 비활성·첫 비밀번호 변경·약관 동의 여부는 토큰에 넣지 않고, 보호된 정비소 요청마다 서버가 DB에서 확인한다(08 0.6). 그래서 비밀번호를 바꾸거나 약관에 동의하면 같은 토큰으로 바로 다음 단계가 되고, 정비사를 비활성화하면 그 전에 받은 토큰도 다음 요청부터 막힌다(D-62). 리프레시 토큰·무효화 목록·서버 세션은 두지 않는다.
 - **위치**: 인증이 끝난 뒤, 역할 권한(`SecurityConfig` URL 규칙) **전에** 도는 `global/auth`의 요청 확인 한 곳(08 0.6·06 2.1과 같은 순서 — 비활성·임시 비밀번호 상태의 정비사가 사장 전용 API를 불러도 `FORBIDDEN`이 아니라 상태 코드가 나간다). 어떤 API를 제한 상태에서 허용하는지(08 0.6 표)도 그곳 한 곳에 둔다.
-- **의존 방향**: `global`은 `domain`을 import할 수 없다(CONVENTIONS 3·5장, ArchitectureTest). 그래서 `global/auth`에 "계정 상태를 돌려주는" 작은 인터페이스(값은 enum·record)를 두고 `account` 도메인 service가 구현하는 방식을 쓴다(`account` → `global`은 허용 방향). 판정에 쓰는 값(`staff.active`·`password_change_required`·약관 동의 기록)은 `account` 도메인이 읽는다. `account → global` 방향 자체는 이미 허용되어 있다(CONVENTIONS 3장 "모두 ──▶ global"). P1 착수(백로그 30·32·34-3) 전에 형상관리·도메인관리가 확인할 것은 두 가지다: ① global에 인터페이스를 두고 domain이 구현하는 방식(의존 역전)을 CONVENTIONS에 적을지 ② 제한 상태에서 허용할 API 표와 약관 판정을 global에 두는 것이 CONVENTIONS 5장 global 행("업무 규칙 없음")에 걸리는지(걸리면 판정은 account에, global은 결과만) ③ 구현이 하나뿐인 인터페이스라 CONVENTIONS 11장 3번(한 번만 쓰는 인터페이스를 새로 만들지 않음)과 2장의 "계약은 주는 쪽 `api`에" 선택에 대한 예외로 둘지, 다른 방식(예: account의 필터를 `SecurityConfig`가 아닌 다른 등록 방식으로 연결)을 쓸지. 이 문단의 방식은 **제안**이며 아직 정하지 않았다. 규칙과 부딪히면 `결정` 이슈로 올린다(CONVENTIONS 5장 끝).
+- **의존 방향** (확정, chagok-docs#207 (가)): `global`은 `domain`을 import할 수 없다(CONVENTIONS 3·5장, ArchitectureTest). 그래서 `global/auth`에 `AccountStatus` enum(`OK`·`NOT_FOUND`·`INACTIVE`·`PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`)과 `AccountStatusReader` 인터페이스(`read(staffId)` 하나), 이 둘을 쓰는 요청 확인 필터를 두고, `account` 도메인 service가 `AccountStatusReader`를 구현한다(`account → global`은 CONVENTIONS 3장 "모두 ──▶ global"로 이미 허용된 방향).
+  - **나누는 기준**: 업무 판정(비활성·임시 비밀번호·현재 약관 버전 동의, 사장만 약관 D-61)과 08 0.6 순서 1~4는 `account`가 한다. 구현은 `account/service`에 읽기 전용 트랜잭션으로 둔다. `global`에는 ① 결과 enum을 08 0.6 응답 코드로 바꾸기(`SecurityErrorResponder`와 같은 공통 응답) ② 상태별로 열어 둘 URL 표(03·24·52, `global/auth` 한 곳에 상수) ③ 건너뛸 요청 판단만 남는다. ②는 `SecurityConfig` URL 역할 규칙(CONVENTIONS 4장 「역할 확인」)과 같은 종류라 5장 global 행 「업무 규칙 없음」에 걸리지 않는다.
+  - **필터 순서·등록**: `SecurityConfig`가 `new`로 만들어 `addFilterAfter(…, BearerTokenAuthenticationFilter.class)`로 넣는다. `AuthorizationFilter`보다 앞이라 08 0.6 순서(역할·경로 확인보다 먼저)와 맞고, 빈으로 등록하지 않으므로 서블릿 필터로 두 번 돌지 않는다.
+  - **건너뛰는 요청**: `/api/admin/**` 경로(08 0.6, X18 — 계정 상태와 관계없이 역할 규칙이 403 `FORBIDDEN`), 인증이 없는 요청(로그인·`/actuator/health`), ADMIN 토큰은 DB를 읽지 않고 통과시킨다. 경로만 빼는 것으로는 부족하다(관리자 토큰으로 정비소 API를 부르는 경우와 로그인이 DB를 읽지 않아야 한다).
+  - **CONVENTIONS에 적은 것**: 3장 규칙 표에 이 의존 역전 한 곳, 11장 3번에 그 예외. 이 인터페이스는 추상화가 목적이 아니라 의존 방향(global → domain 금지) 때문에 필요하다. 다른 도메인 값이 global에 필요해지면 다시 `결정` 이슈로 올린다.
+  - 택하지 않은 안: account에 필터를 두고 `Filter` 빈으로 주입(도메인에 필터 계층이 생기고, `FilterRegistrationBean`을 빠뜨리면 이중 실행, global이 빈 이름에 숨은 의존), `HandlerInterceptor`·Controller 앞단(`AuthorizationFilter` 뒤라 08 0.6 순서가 깨짐).
 - **비용**: 요청마다 `staff` 한 행(+ 사장이면 약관 동의 기록)을 읽는다. 1~5인 정비소 규모에서는 캐시 없이 시작하고, 느려지면 5장 표대로 다시 정한다.
 - 정비소 정지(`shop.status`)는 이 확인에 넣지 않는다(정지 즉시 차단은 P2, 05 POL-15).
 
