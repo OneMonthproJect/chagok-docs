@@ -50,7 +50,7 @@ com.wanted.chagok
 │
 └── screen/                  화면 조립 + 여러 도메인을 묶는 판정·쓰기(D-74). 표 없음. 아무도 import하지 않음
     ├── target/              재점검 대상 목록 (시나리오 A)
-    ├── visit/               방문·정비 기록 미리보기의 항목 상태·추가 점검 안내 (시나리오 B), 차량 상세의 항목 상태, 고객 상세 API 07(차량별 dueCount·soonCount, chagok-docs#96)
+    ├── visit/               방문·정비 기록 미리보기의 항목 상태·추가 점검 안내 (시나리오 B), 차량 상세의 항목 상태, 고객 상세 API 07(차량별 dueCount·soonCount, chagok-docs#96), (P1) 고객 목록 API 05와 07의 고객 지표 lastVisitDate·visitCount·hasUpcomingCheck(F-CUS-09, chagok-docs#217)
     ├── booking/             예약 상세 패널: 예약 + 고객·차량 + 최근 정비 이력 + 점검 주기 요약 (기획안 v9)
     ├── admin/               (P1) 정비소 개설 API 32: shop·사장 staff·기본 service_item을 한 트랜잭션으로 (D-74)
     └── lifecycle/           (P1) 고객·차량·정비사 비활성화·삭제·익명화 판정 API 43~50: 정비 이력·유효 예약·마지막 방문일 확인 후 각 도메인 쓰기 (D-74)
@@ -126,6 +126,7 @@ customer, item, shop, cycle ──▶ (다른 도메인 없음)
 | 역할 확인(사장만 가능한 일) | `SecurityConfig` URL 규칙 | 서비스 안에서 역할 `if` 분기를 만들지 않는다 |
 | 예약 상태 전이(예약 → 진행중 → 방문 완료/취소, 예약 → 노쇼)와 변경 가능 여부 | `Reservation` Entity 메서드 `start()`, `complete()`, `cancel()`, `markNoShow(now)`, `reschedule(…)` | 끝난 예약을 바꾸려 하면 Entity가 거절한다. 동시 수정은 `@Version`이 막는다 |
 | 정비 구분(교체/점검/외부/거절)이 주기를 다시 시작하는지 | `RecordType` enum의 `resetsCycle()` | `if (type == REPLACE || …)`를 여기저기 쓰지 않는다 |
+| 「방문」 판정(방문 = 서로 다른 `visit_key`, 외부 기록만 있는 방문 제외) — 방문 횟수·최근 방문일·5년 기준일(04 F-STAT-01·05 POL-45) | `maintenance` 한 곳: `MaintenanceReader`(구현 `MaintenanceService`의 방문 묶음 판정). 지금은 `countVisits`(차량 1대, API 17 `totalVisitCount`). P1에서 고객(차량) id 묶음을 받는 메서드를 더하되 같은 판정을 쓴다 (chagok-docs#217) | 고객 지표(F-CUS-09, `screen/visit`)와 신규·재방문 집계(F-STAT-01, `screen/stats`)는 그 P1 메서드를 함께 쓴다. 마지막 방문일(POL-42)도 `MaintenanceReader`에서 받는다. 방문을 따로 세거나 외부 기록을 따로 거르는 쿼리·조건을 만들지 않는다 |
 | 현재 시각 | `Clock` 빈 하나 | `LocalDate.now()` 직접 호출 금지. Entity·cycle은 시각을 인자로 받는다 |
 | 상태 표시 문구·색 | 프론트 `shared/ui/StatusBadge` | 화면마다 색·문구를 따로 정하지 않는다. 프론트는 상태를 계산하지 않는다 |
 | 오류 응답 모양 | `GlobalExceptionHandler` | Controller·Service에서 응답을 직접 만들지 않는다 |

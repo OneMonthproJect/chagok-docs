@@ -82,12 +82,12 @@ X16(서비스 관리자 토큰으로 36~52 → 403)은 36~52를 쓰는 모든 �
 | global | 인증 필터, 공통 응답, 오류 | 전부 |
 | domain/account | F-AUTH-01·02·03·04, F-STF-01 (담당 후보 36 포함), 계정 상태 확인(08 0.6, 11 3.3) | 01, 02, 03, 24~26, 36, 50~52 |
 | domain/shop | F-ADM-01·02 | 31~35 |
-| domain/customer | F-CUS-01~04·06·07·09~11 | 05, 06, 08, 09, 22, 23, 43~49 (07 고객 상세는 `screen/visit`이 조립, #96) |
+| domain/customer | F-CUS-01~04·06·07·10·11 | 05, 06, 08, 09, 22, 23, 43~49 (07 고객 상세는 `screen/visit`이 조립, #96. P1부터 05 목록도 `screen/visit`, #217) |
 | domain/item | F-ITEM-01 | 13, 27 |
 | domain/maintenance | F-MNT-01~04, 이력 조회 | 11, 12, 37, 38 |
 | domain/reservation | F-RSV-01·02·04~10 | 15, 16, 18~21, 39~42 |
 | domain/cycle | F-CYC-01·02·03 | (다른 패키지가 호출) |
-| screen/visit | F-VIS-01, F-CUS-05 항목 상태, F-CUS-04 고객 상세(차량별 `dueCount`·`soonCount`, D-63 B01·#96) | 07, 10 |
+| screen/visit | F-VIS-01, F-CUS-05 항목 상태, F-CUS-04 고객 상세(차량별 `dueCount`·`soonCount`, D-63 B01·#96), (P1) F-CUS-09 고객 지표(#217) | 07, 10, 05(P1) |
 | screen/target | F-TGT-01, F-HOME-01 | 04, 14 |
 | screen/booking | F-RSV-03 | 17 |
 | (P1) domain/contact | F-CON-01·02 | 28, 29 |
