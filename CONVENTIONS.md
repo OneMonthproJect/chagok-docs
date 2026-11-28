@@ -34,7 +34,7 @@ com.wanted.chagok
 ├── ChagokApplication
 ├── global/                  모든 도메인이 쓰는 기반. 업무 규칙 없음
 │   ├── config/              SecurityConfig(기본 거부), WebConfig, ClockConfig
-│   ├── auth/                LoginStaff(staffId·shopId·role), LoginAdmin, @CurrentStaff 주입
+│   ├── auth/                LoginStaff(staffId·shopId·role), LoginAdmin, @CurrentStaff 주입. (P1) 계정 상태 확인: AccountStatus·AccountStatusReader(account가 구현)·요청 확인 필터·상태별 허용 URL 표 (chagok-docs#207)
 │   ├── error/               ErrorCode(enum), BusinessException, GlobalExceptionHandler
 │   ├── response/            ApiResponse (08 공통 응답)
 │   └── web/                 RequestIdFilter(요청 ID 로그), PageLimit(쪽 크기 상한)
@@ -113,6 +113,7 @@ customer, item, shop, cycle ──▶ (다른 도메인 없음)
 | "방문 완료 → 정비 기록 등록" 연결은 **화면 이동**이다 | reservation이 maintenance를 부르지 않는다. 프론트가 방문 완료 응답을 받고 정비 기록 화면으로 보낸다 |
 | shop_id는 `global/auth`의 로그인 정보에서 | 도메인들이 shop 도메인을 부를 필요가 없다 |
 | 여러 도메인을 묶는 판정·쓰기는 `screen`에서 (D-74, chagok-docs#221) | 한 도메인이 다른 도메인 값을 알아야 거절할 수 있거나(고객 삭제의 「정비 이력 있음」, 정비사 비활성화의 「담당 유효 예약 있음」) 여러 도메인 표를 한 번에 만들어야 할 때(정비소 개설), 표에 없는 방향을 더하지 않고 `screen`이 각 `api`를 읽어 판정한 뒤 각 `api`의 쓰기 메서드를 부른다. 도메인은 자기 표만 바꾼다. 자기 상태로 판단하는 규칙은 그대로 Entity에 둔다(5장) |
+| `global/auth`의 `AccountStatusReader`는 `account`가 구현한다 (P1, chagok-docs#207) | 계정 상태 확인(08 0.6)은 역할 확인보다 먼저 Security 필터에서 돌아야 하지만 판정 값은 `account`에 있다. 그래서 `global/auth`에 인터페이스와 필터를 두고 `account/service`가 구현한다. **이 한 곳만 허용하는 의존 역전**이며, 다른 도메인 값이 global에 필요해지면 `결정` 이슈로 올린다. 업무 판정은 `account`, global에는 필터와 상태별 허용 URL 표만 둔다(판정 없음, 11 3.3.1) |
 
 ---
 
@@ -322,7 +323,7 @@ ESLint로 고정 (`eslint.config.js`에 추가, `@/` = `src/` 별칭 전제):
 
 1. 같은 역할을 하는 코드가 이미 있는가? (4장 "한 곳에만 있는 규칙"부터 본다)
 2. 기존 코드를 고치는 것만으로 해결되는가?
-3. 새 클래스·인터페이스가 정말 필요한가? (구현이 하나뿐인 인터페이스, 한 곳에서만 쓰는 공통 유틸은 만들지 않는다)
+3. 새 클래스·인터페이스가 정말 필요한가? (구현이 하나뿐인 인터페이스, 한 곳에서만 쓰는 공통 유틸은 만들지 않는다. 예외: 3장 의존 역전 한 곳 `AccountStatusReader`)
 4. 이 변경이 여러 도메인으로 퍼지는가? (3개 이상이면 멈추고 이슈를 쪼갠다)
 5. 같은 규칙이 여러 곳에 생기는가?
 6. 아키텍처 규칙을 임시로 어기는가? (어기는 코드는 만들지 않고 설계 검토로 올린다)
