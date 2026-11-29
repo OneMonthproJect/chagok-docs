@@ -409,7 +409,7 @@ P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingChe
       {
         "customerId": 1,
         "name": "김민수",
-        "phone": "010-0000-0001",
+        "phone": "010-****-0001",
         "consent": true,
         "vehicles": [ { "vehicleId": 1, "plateNumber": "12가0001" } ],
         "lastVisitDate": "2026-05-20",
