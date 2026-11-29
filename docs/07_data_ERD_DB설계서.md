@@ -128,6 +128,7 @@ erDiagram
 | updated_at | DATETIME | NOT NULL | |
 
 - UNIQUE(shop_id, id): 복합 FK 부모 키 (maintenance_record·reservation이 참조)
+- 익명화(F-CUS-11)되면 그 고객 차량의 `plate_number`를 `익명-{vehicleId}`로 바꾼다(D-82, 05 POL-43). 칼럼·제약은 그대로(VARCHAR(20) 안, UNIQUE 없음)
 - 인덱스: (shop_id, plate_number), (shop_id, customer_id) — 뒤의 것은 복합 FK 인덱스이자 고객의 차량 목록 조회용 (이전 `(customer_id)` 대체)
 - **P1에 추가 (D-56, V3가 아니라 05 POL-46 검토 뒤의 별도 마이그레이션 버전)**: `active BOOLEAN NOT NULL DEFAULT TRUE` — 차량은 영구 보존이라 비활성화만 있다(이력 없는 차량은 이력 없는 고객 삭제 때 함께만 삭제).
 
