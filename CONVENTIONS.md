@@ -181,7 +181,7 @@ src/
 ├── app/          라우팅, 로그인 가드(401이면 로그인 화면)
 ├── shared/       아무것도 import하지 않음
 │   ├── api/client.ts      공통 응답·오류 처리 (유일한 fetch 위치)
-│   ├── ui/                StatusBadge, Layout, Table, Button(제출 중 비활성)
+│   ├── ui/                StatusBadge, Button(제출 중 비활성), Modal, FormField, ErrorNotice, EmptyState, ItemStatusList (공통 화면 틀은 app/AppLayout)
 │   └── lib/               날짜 표시 등
 ├── features/     도메인별. shared만 import
 │   ├── auth/  customer/  maintenance/  reservation/  target/
