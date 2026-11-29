@@ -37,7 +37,7 @@ com.wanted.chagok
 │   ├── auth/                LoginStaff(staffId·shopId·role), LoginAdmin, @CurrentStaff 주입. (P1) 계정 상태 확인: AccountStatus·AccountStatusReader(account가 구현)·요청 확인 필터·상태별 허용 URL 표 (chagok-docs#207)
 │   ├── error/               ErrorCode(enum), BusinessException, GlobalExceptionHandler
 │   ├── response/            ApiResponse (08 공통 응답)
-│   └── web/                 RequestIdFilter(요청 ID 로그), PageLimit(쪽 크기 상한)
+│   └── web/                 RequestIdFilter(요청 ID 로그), PageLimit(쪽 크기 상한), MileageRange(주행거리 범위)
 │
 ├── domain/                  업무 도메인. 표를 가진다
 │   ├── shop/                shop
@@ -76,7 +76,7 @@ domain/customer/
 - 다른 도메인에 값이 필요해지면 `api`에 메서드를 **추가**한다(기존 메서드 시그니처는 바꾸지 않는다).
 - `controller/dto`의 응답 record는 그 화면 전용이다. 다른 도메인이 계산 재료로 쓰지 않는다(그럴 땐 `api`).
 
-> **회고와 다른 선택 (이유 표시):** 회고 3-1은 계약 인터페이스를 "쓰는 쪽"에 두라고 했다. 여기서는 "주는 쪽의 `api` 패키지"에 둔다. 쓰는 쪽에 두면 주는 쪽이 쓰는 쪽 패키지를 import해야 해서 2번 규칙(방향 = 외래키 방향)이 뒤집히고, 짧은 기간에 팀이 익히기도 어렵다. 1팀이 겪은 "경계가 덜 끊김"은 계약 안에 Entity가 섞여서였으므로, `api`에 record·enum만 두는 규칙으로 막는다.
+> **회고와 다른 선택 (이유 표시):** 회고 3-1은 계약 인터페이스를 "쓰는 쪽"에 두라고 했다. 여기서는 "주는 쪽의 `api` 패키지"에 둔다. 쓰는 쪽에 두면 주는 쪽이 쓰는 쪽 패키지를 import해야 해서 2번 규칙(방향 = 외래키 방향)이 뒤집히고, 짧은 기간에 팀이 익히기도 어렵다. 1팀이 겪은 "경계가 덜 끊김"은 계약 안에 Entity가 섞여서였으므로, `api`에 record·enum만 두는 규칙으로 막는다. 예외: `global/auth`의 `AccountStatusReader`(3장 규칙 표, chagok-docs#207)는 쓰는 쪽인 `global`에 둔다.
 
 ---
 
@@ -157,7 +157,7 @@ Entity 연관: 같은 도메인 안(customer–vehicle)만 `@ManyToOne(fetch = L
 
 - **ErrorCode = 08 에러 코드 표**, 개수는 10개 안팎으로 유지(화면이 전부 처리할 수 있게). 새 코드는 08과 같은 PR에서.
 - 전역 처리기는 업무 예외 + **표준 예외**(검증 실패·잘못된 JSON·405·415·타입 불일치 → 400대, 유일 제약 위반 → 409)를 처음부터 함께 매핑한다. 감쌀 때는 원인을 넘긴다: `new BusinessException(code, e)`.
-- 모든 요청 DTO에 `@Valid` + 범위(길이·최솟값). 주행거리는 0 이상. 화면 검사는 편의일 뿐이다.
+- 모든 요청 DTO에 `@Valid` + 범위(길이·최솟값). 주행거리 범위(0~2,000,000, 08 0.1)의 숫자·판정은 `global/web/MileageRange` 한 곳에서 가져오고 오류 문구는 API마다 그대로 둔다. 화면 검사는 편의일 뿐이다.
 - 목록은 쪽 크기 상한을 `global/web/PageLimit` 한 곳에서 자른다.
 - `spring.jpa.open-in-view: false`. 화면에 필요한 값은 service가 DTO로 다 만들어 넘긴다.
 - 요청 ID 필터: 모든 로그 줄에 요청 ID·URL·상태·처리 시간.
