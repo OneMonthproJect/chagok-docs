@@ -392,12 +392,15 @@ P1부터(D-60·D-61) 01 응답의 `staff`와 이 응답에 계정 상태 필드�
 
 `q`는 고객명·연락처·차량번호 일부(공백·하이픈 무시). 비우면 전체(최근 등록순).
 
-P1부터: 쿼리 `includeInactive`(기본 false. true면 비활성 고객도 포함, D-56), 항목에 `status`(고객 상태)·`lastVisitDate`·`visitCount`·`hasUpcomingCheck`(F-CUS-09). 차량번호 중복을 막지 않는 것은 그대로.
+P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingCheck`(F-CUS-09, 34-4 — 아래 표, 07과 같은 정의). 쿼리 `includeInactive`(기본 false. true면 비활성 고객도 포함)와 항목의 `status`(고객 상태)는 D-56(34-1)에서 더한다. 차량번호 중복을 막지 않는 것은 그대로. P1부터 05는 `screen/visit`이 조립한다(D-80, 경로·기존 필드 그대로).
 
 | 응답 data | 타입 | 설명 |
 |---|---|---|
 | items[].customerId, name, phone, consent | number, string, string, boolean | 모두 값 있음. phone은 P0-나머지부터 마스킹(0.5) |
 | items[].vehicles[] | array | `{ vehicleId, plateNumber }`. 차량이 없으면 `[]` |
+| items[].lastVisitDate | string(date)/null | (P1) 그 고객 차량들의 가장 늦은 방문일. 방문 = 서로 다른 `visit_key`이고 외부 기록만 있는 방문은 세지 않으며, 방문일은 그 방문에서 외부가 아닌 기록의 가장 늦은 기록일(11과 같음, D-77). 방문이 없으면 null |
+| items[].visitCount | number | (P1) 그 고객 차량들의 방문 수(위 「방문」 정의, 04 F-STAT-01·05 POL-45). 없으면 0 |
+| items[].hasUpcomingCheck | boolean | (P1) 어느 차량이든 07의 `dueCount + soonCount > 0`이면 true(같은 판정, 동의와 무관). 차량이 없거나 모두 여유·미확인이면 false |
 | page, size, totalElements, totalPages | number | 쪽 나누기(0.1). 결과가 없으면 `items: []`, `totalElements: 0` (화면 문구는 09 S-05) |
 
 ```json
@@ -408,9 +411,12 @@ P1부터: 쿼리 `includeInactive`(기본 false. true면 비활성 고객도 포
       {
         "customerId": 1,
         "name": "김민수",
-        "phone": "010-0000-0001",
+        "phone": "010-****-0001",
         "consent": true,
-        "vehicles": [ { "vehicleId": 1, "plateNumber": "12가0001" } ]
+        "vehicles": [ { "vehicleId": 1, "plateNumber": "12가0001" } ],
+        "lastVisitDate": "2026-05-20",
+        "visitCount": 2,
+        "hasUpcomingCheck": true
       }
     ],
     "page": 0,
@@ -461,6 +467,7 @@ P1부터: 쿼리 `includeInactive`(기본 false. true면 비활성 고객도 포
 | version | number | 동시 수정 확인용 번호(0부터). 고객 수정(22) 요청에 그대로 보낸다 (POL-124). `vehicles[]`에는 없다 |
 | vehicles[].vehicleId, plateNumber, model | number, string, string | `model`은 서버 검증으로 필수(D-58)라 값이 있다 |
 | vehicles[].modelYear, latestMileage | number/null | 비어 있을 수 있음(07 3.5) |
+| lastVisitDate, visitCount, hasUpcomingCheck | string(date)/null, number, boolean | (P1) 고객 지표(F-CUS-09). 정의는 05 표와 같다(05·07 같은 계산, `hasUpcomingCheck`는 아래 `vehicles[]`의 `dueCount + soonCount > 0`이 하나라도 있는지) |
 | vehicles[].dueCount, soonCount | number | 오늘(서버 `Clock`) 기준, 그 차량의 **사용하는(`active`) 정비 항목** 중 상태가 `DUE`인 항목 수·`SOON`인 항목 수. 10을 주행거리 없이 부른 결과와 같은 기준(날짜 기준, P1부터 월평균 반영 F-CYC-03도 그대로 따름). P0는 6개 항목 모두 사용 (D-63 B01) |
 
 ```json
@@ -472,6 +479,9 @@ P1부터: 쿼리 `includeInactive`(기본 false. true면 비활성 고객도 포
     "phone": "010-0000-0010",
     "consent": true,
     "version": 0,
+    "lastVisitDate": "2026-03-02",
+    "visitCount": 3,
+    "hasUpcomingCheck": true,
     "vehicles": [
       { "vehicleId": 10, "plateNumber": "55차0010", "model": "쏘나타", "modelYear": 2018, "latestMileage": 97000, "dueCount": 0, "soonCount": 1 },
       { "vehicleId": 11, "plateNumber": "66카0011", "model": "K3", "modelYear": null, "latestMileage": null, "dueCount": 0, "soonCount": 0 }
@@ -1467,7 +1477,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 27 | `{ cycleMonths?, cycleKm?, active? }` | 13의 항목 하나 | 사장. 새 항목은 추가하지 않는다(P2). 6개 항목의 켜기·끄기, 개월·km 수정만 (04 F-ITEM-01) |
 | 28 | — | `{ customerId, phone(전체), text }` | 동의 고객만, 아니면 404. `text` 끝에는 수신거부 안내 한 줄(「수신을 원하지 않으시면 {정비소 연락처}로 알려 주세요」)이 고정으로 붙는다(D-81, 05 POL-115) |
 | 29 | `{ customerId, result, memo? }` | `{ contactId }` | `result`는 6개 값: 예약함 `RESERVED`·부재 `ABSENT`·이미 정비함 `ALREADY_DONE`·연락함 `CONTACTED`·번호 오류 `WRONG_NUMBER`·연락 거부 `REFUSED` (04 F-CON-02). "연락 거부"는 화면이 동의 해제 확인 대화상자를 띄우고 자동 해제하지 않는다 |
-| 30 | `?from=&to=` | `{ newCustomers, returningCustomers }` | 재방문 정의는 04 F-STAT-01 한 곳(그 기간에 방문 기록이 있고 그 이전에도 방문 기록이 있는 고객). 화면은 홈(S-02) "고객 집계" 카드 |
+| 30 | `?from=&to=` | `{ newCustomers, returningCustomers }` | 재방문 정의는 04 F-STAT-01 한 곳(그 기간에 방문 기록이 있고 그 이전에도 방문 기록이 있는 고객). 화면은 홈(S-02) "고객 집계" 카드. 표·JSON은 8.2 |
 | 31 | — | `[{ shopId, name, status, createdAt }]` | 정비소 안의 숫자는 주지 않음 |
 | 32 | `{ name, phone, owner: { loginId, name, temporaryPassword } }` | `{ shopId, ownerStaffId }` | 기본 기준표 6행을 함께 생성. 사장 아이디·임시 비밀번호는 26과 같은 규칙, 아이디 중복이면 409 `CONFLICT`이고 정비소도 만들지 않음(한 트랜잭션). 사업자등록번호·정비소 주소 필드는 10장 ❓8. 상세 8.1 |
 | 33·34 | — | `{ shopId, status }` | 정지·재개 |
@@ -1594,6 +1604,29 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 - 같은 정비소가 같은 버전에 이미 동의했으면 새로 기록하지 않고 기존 기록을 200으로 돌려준다(두 번 눌러도 기록 하나).
 - 에러: `INVALID_INPUT`(버전이 현재 버전과 다름 → 화면은 03을 다시 불러 최신 버전을 보여 줌), `PASSWORD_CHANGE_REQUIRED`(비밀번호 변경 전), `FORBIDDEN`(정비사 토큰 — 정비사에게는 필수 동의가 없다, D-61), (P1 공통) `ACCOUNT_INACTIVE`
 - 약관 전문·개인정보 처리방침은 API로 내려주지 않는다. 화면이 버전별 전문(또는 링크)과 처리방침 링크를 보여 준다. 전문 작성·법률 검토는 별도 선행 과제다(04 F-AUTH-04, 05 POL-46).
+
+### 8.2 30 GET `/api/stats/customers?from=&to=` — 신규·재방문 고객 집계 (P1, F-STAT-01, 34)
+
+사장·정비사(06). 로그인 계정의 정비소만 센다(요청의 `shopId`는 읽지 않음, X8). 규칙은 chagok-docs#216 PM 채택안(2026-11-29).
+
+| 요청 | 타입 | 필수 | 검증 |
+|---|---|---|---|
+| from, to | string(date) | ○ | `YYYY-MM-DD`, 둘 다 포함. 누락·형식 오류는 400 `INVALID_INPUT`(그 필드). `from` > `to`면 400(`from`, 15·42와 같은 규칙). 기간 상한은 없다(화면의 「직접 선택」) |
+
+| 응답 data | 타입 | 설명 |
+|---|---|---|
+| newCustomers | number | `customer.created_at`의 서울 날짜(서버 `Clock`, 07 1장)가 기간 안인 고객 수 |
+| returningCustomers | number | 기간 안에 방문이 있고 **`from` 이전**에도 방문이 있는 고객 수(04 F-STAT-01 원문). 방문 = 서로 다른 `visit_key`, 외부 기록만 있는 방문 제외(05 POL-45), 방문일 = 그 방문의 외부가 아닌 기록 중 가장 늦은 날(D-77). 고객 지표(05·07)와 같은 판정(CONVENTIONS 4장 「방문」 행). 처음 온 고객이 기간 안에 두 번 와도 재방문이 아니다 |
+
+```json
+{
+  "success": true,
+  "data": { "newCustomers": 3, "returningCustomers": 5 },
+  "error": null
+}
+```
+
+비활성·익명화 고객(D-56)을 이 집계에서 뺄지는 34-1·34-2에서 정한다. 에러: `INVALID_INPUT`, (P1 공통) `FORBIDDEN`(서비스 관리자 토큰).
 
 ## 9. 격리·인증 테스트 (X-xx)
 
