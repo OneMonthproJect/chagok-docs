@@ -18,7 +18,7 @@
 | 1 | **다른 도메인은 그 도메인의 `api` 패키지로만 부른다.** Entity·Repository·Service를 직접 import하지 않는다 | 13개 도메인 중 9개가 Service 직접 주입으로 얽힘 → 하나 고치면 와르르 | ArchUnit 테스트 |
 | 2 | **의존 방향은 한쪽으로만.** 외래키 방향 = 코드 방향(3장 표). 거꾸로 부르거나 순환하면 빌드 실패 | 서로 import하는 순환이 생기면 어느 쪽도 혼자 못 고침 | ArchUnit 테스트 |
 | 3 | **같은 규칙은 한 곳에.** 주기 상태는 `cycle`, 정비소 소속 확인은 각 도메인의 `getOwned`, 상태 전이는 Entity 메서드 | "공개 작품" 규칙 사본이 5~6곳, 이미 서로 어긋나 있었음 | 리뷰 + CodeRabbit |
-| 4 | **여러 도메인을 읽는 화면은 `screen` 패키지에서 조립**하고, 아무도 `screen`을 import하지 않는다 | 마이페이지·관리자 화면을 업무 패키지 안에서 조립하다 순환 발생 | ArchUnit 테스트 |
+| 4 | **여러 도메인을 읽는 화면은 `screen` 패키지에서 조립**하고(여러 도메인을 묶는 판정·쓰기도 여기서, D-74), 아무도 `screen`을 import하지 않는다 | 마이페이지·관리자 화면을 업무 패키지 안에서 조립하다 순환 발생 | ArchUnit 테스트 |
 | 5 | **오류는 `BusinessException(ErrorCode)`로 던지고 전역 처리기 한 곳에서 응답.** Controller에 try/catch 금지 | Controller 38개 중 13개가 오류를 각자 처리 → 화면마다 다른 오류 | 리뷰 + CodeRabbit |
 | 6 | **상태는 저장하지 않고 조회 때 계산한다.** 미확인/여유/임박/도래는 DB 칼럼이 아니다 | (예방) 주기 규칙을 바꿀 때 데이터 마이그레이션이 필요 없게 | 07 ERD |
 | 7 | **DB 구조는 Flyway 버전 파일이 기준**, Entity는 거기에 맞춘다(`ddl-auto: validate`). `develop`에 들어간 버전 파일은 고치지 않고 새 번호를 더한다 | 테스트 420개 중 172개가 로컬 DB 스키마 차이로 계속 실패 | Flyway + 빈 DB CI + pr-check |
@@ -34,10 +34,10 @@ com.wanted.chagok
 ├── ChagokApplication
 ├── global/                  모든 도메인이 쓰는 기반. 업무 규칙 없음
 │   ├── config/              SecurityConfig(기본 거부), WebConfig, ClockConfig
-│   ├── auth/                LoginStaff(staffId·shopId·role), LoginAdmin, @CurrentStaff 주입
+│   ├── auth/                LoginStaff(staffId·shopId·role), LoginAdmin, @CurrentStaff 주입. (P1) 계정 상태 확인: AccountStatus·AccountStatusReader(account가 구현)·요청 확인 필터·상태별 허용 URL 표 (chagok-docs#207)
 │   ├── error/               ErrorCode(enum), BusinessException, GlobalExceptionHandler
 │   ├── response/            ApiResponse (08 공통 응답)
-│   └── web/                 RequestIdFilter(요청 ID 로그), PageLimit(쪽 크기 상한)
+│   └── web/                 RequestIdFilter(요청 ID 로그), PageLimit(쪽 크기 상한), MileageRange(주행거리 범위)
 │
 ├── domain/                  업무 도메인. 표를 가진다
 │   ├── shop/                shop
@@ -48,10 +48,12 @@ com.wanted.chagok
 │   ├── reservation/         reservation
 │   └── cycle/               주기 상태 계산만. 표 없음, Spring·JPA 없음. api/에 값 타입과 ItemCycleCalculator
 │
-└── screen/                  화면 조립 전용. 표 없음. 아무도 import하지 않음
+└── screen/                  화면 조립 + 여러 도메인을 묶는 판정·쓰기(D-74). 표 없음. 아무도 import하지 않음
     ├── target/              재점검 대상 목록 (시나리오 A)
-    ├── visit/               방문 접수 시 항목 상태·추가 점검 안내 (시나리오 B), 차량 상세의 항목 상태, 고객 상세 API 07(차량별 dueCount·soonCount, chagok-docs#96)
-    └── booking/             예약 상세 패널: 예약 + 고객·차량 + 최근 정비 이력 + 점검 주기 요약 (기획안 v9)
+    ├── visit/               방문·정비 기록 미리보기의 항목 상태·추가 점검 안내 (시나리오 B), 차량 상세의 항목 상태, 고객 상세 API 07(차량별 dueCount·soonCount, chagok-docs#96), (P1) 고객 목록 API 05와 07의 고객 지표 lastVisitDate·visitCount·hasUpcomingCheck(F-CUS-09, chagok-docs#217)
+    ├── booking/             예약 상세 패널: 예약 + 고객·차량 + 최근 정비 이력 + 점검 주기 요약 (기획안 v9)
+    ├── admin/               (P1) 정비소 개설 API 32: shop·사장 staff·기본 service_item을 한 트랜잭션으로 (D-74)
+    └── lifecycle/           (P1) 고객·차량·정비사 비활성화·삭제·익명화 판정 API 43~50: 정비 이력·유효 예약·마지막 방문일 확인 후 각 도메인 쓰기 (D-74)
 ```
 
 ### 도메인 하나의 안쪽
@@ -74,7 +76,7 @@ domain/customer/
 - 다른 도메인에 값이 필요해지면 `api`에 메서드를 **추가**한다(기존 메서드 시그니처는 바꾸지 않는다).
 - `controller/dto`의 응답 record는 그 화면 전용이다. 다른 도메인이 계산 재료로 쓰지 않는다(그럴 땐 `api`).
 
-> **회고와 다른 선택 (이유 표시):** 회고 3-1은 계약 인터페이스를 "쓰는 쪽"에 두라고 했다. 여기서는 "주는 쪽의 `api` 패키지"에 둔다. 쓰는 쪽에 두면 주는 쪽이 쓰는 쪽 패키지를 import해야 해서 2번 규칙(방향 = 외래키 방향)이 뒤집히고, 짧은 기간에 팀이 익히기도 어렵다. 1팀이 겪은 "경계가 덜 끊김"은 계약 안에 Entity가 섞여서였으므로, `api`에 record·enum만 두는 규칙으로 막는다.
+> **회고와 다른 선택 (이유 표시):** 회고 3-1은 계약 인터페이스를 "쓰는 쪽"에 두라고 했다. 여기서는 "주는 쪽의 `api` 패키지"에 둔다. 쓰는 쪽에 두면 주는 쪽이 쓰는 쪽 패키지를 import해야 해서 2번 규칙(방향 = 외래키 방향)이 뒤집히고, 짧은 기간에 팀이 익히기도 어렵다. 1팀이 겪은 "경계가 덜 끊김"은 계약 안에 Entity가 섞여서였으므로, `api`에 record·enum만 두는 규칙으로 막는다. 예외: `global/auth`의 `AccountStatusReader`(3장 규칙 표, chagok-docs#207)는 쓰는 쪽인 `global`에 둔다.
 
 ---
 
@@ -89,6 +91,7 @@ screen/booking ─┤   (booking: reservation.api·customer.api·maintenance.api
                 ├──▶ maintenance.api
                 ├──▶ reservation.api   (target: "예약 있음" 표시·홈 오늘 예약 목록, booking: 예약 상세 패널. visit은 쓰지 않음)
                 └──▶ cycle
+screen/admin·lifecycle (P1, D-74) ──▶ admin: shop.api·account.api·item.api / lifecycle: customer.api·account.api·maintenance.api·reservation.api
 
 maintenance ────┬──▶ customer.api     (차량이 우리 정비소 것인지)
                 ├──▶ item.api         (항목이 있는지)
@@ -109,6 +112,8 @@ customer, item, shop, cycle ──▶ (다른 도메인 없음)
 | `cycle`은 아무것도 모른다 | 입력은 값(record), 출력도 값. `java.time`만 쓴다. 그래서 테스트에 DB가 필요 없다 |
 | "방문 완료 → 정비 기록 등록" 연결은 **화면 이동**이다 | reservation이 maintenance를 부르지 않는다. 프론트가 방문 완료 응답을 받고 정비 기록 화면으로 보낸다 |
 | shop_id는 `global/auth`의 로그인 정보에서 | 도메인들이 shop 도메인을 부를 필요가 없다 |
+| 여러 도메인을 묶는 판정·쓰기는 `screen`에서 (D-74, chagok-docs#221) | 한 도메인이 다른 도메인 값을 알아야 거절할 수 있거나(고객 삭제의 「정비 이력 있음」, 정비사 비활성화의 「담당 유효 예약 있음」) 여러 도메인 표를 한 번에 만들어야 할 때(정비소 개설), 표에 없는 방향을 더하지 않고 `screen`이 각 `api`를 읽어 판정한 뒤 각 `api`의 쓰기 메서드를 부른다. 도메인은 자기 표만 바꾼다. 자기 상태로 판단하는 규칙은 그대로 Entity에 둔다(5장) |
+| `global/auth`의 `AccountStatusReader`는 `account`가 구현한다 (P1, chagok-docs#207) | 계정 상태 확인(08 0.6)은 역할 확인보다 먼저 Security 필터에서 돌아야 하지만 판정 값은 `account`에 있다. 그래서 `global/auth`에 인터페이스와 필터를 두고 `account/service`가 구현한다. **이 한 곳만 허용하는 의존 역전**이며, 다른 도메인 값이 global에 필요해지면 `결정` 이슈로 올린다. 업무 판정은 `account`, global에는 필터와 상태별 허용 URL 표만 둔다(판정 없음, 11 3.3.1) |
 
 ---
 
@@ -121,6 +126,7 @@ customer, item, shop, cycle ──▶ (다른 도메인 없음)
 | 역할 확인(사장만 가능한 일) | `SecurityConfig` URL 규칙 | 서비스 안에서 역할 `if` 분기를 만들지 않는다 |
 | 예약 상태 전이(예약 → 진행중 → 방문 완료/취소, 예약 → 노쇼)와 변경 가능 여부 | `Reservation` Entity 메서드 `start()`, `complete()`, `cancel()`, `markNoShow(now)`, `reschedule(…)` | 끝난 예약을 바꾸려 하면 Entity가 거절한다. 동시 수정은 `@Version`이 막는다 |
 | 정비 구분(교체/점검/외부/거절)이 주기를 다시 시작하는지 | `RecordType` enum의 `resetsCycle()` | `if (type == REPLACE || …)`를 여기저기 쓰지 않는다 |
+| 「방문」 판정(방문 = 서로 다른 `visit_key`, 외부 기록만 있는 방문 제외) — 방문 횟수·최근 방문일·5년 기준일(04 F-STAT-01·05 POL-45) | `maintenance` 한 곳: `MaintenanceReader`(구현 `MaintenanceService`의 방문 묶음 판정). 지금은 `countVisits`(차량 1대, API 17 `totalVisitCount`). P1에서 고객(차량) id 묶음을 받는 메서드를 더하되 같은 판정을 쓴다 (chagok-docs#217) | 고객 지표(F-CUS-09, `screen/visit`)와 신규·재방문 집계(F-STAT-01, `screen/stats`)는 그 P1 메서드를 함께 쓴다. 마지막 방문일(POL-42)도 `MaintenanceReader`에서 받는다. 방문을 따로 세거나 외부 기록을 따로 거르는 쿼리·조건을 만들지 않는다 |
 | 현재 시각 | `Clock` 빈 하나 | `LocalDate.now()` 직접 호출 금지. Entity·cycle은 시각을 인자로 받는다 |
 | 상태 표시 문구·색 | 프론트 `shared/ui/StatusBadge` | 화면마다 색·문구를 따로 정하지 않는다. 프론트는 상태를 계산하지 않는다 |
 | 오류 응답 모양 | `GlobalExceptionHandler` | Controller·Service에서 응답을 직접 만들지 않는다 |
@@ -136,12 +142,12 @@ customer, item, shop, cycle ──▶ (다른 도메인 없음)
 | entity | 칼럼 매핑, 상태 전이와 도메인 불변식(자기 상태로 판단하는 규칙과 거절), `@Version` | public setter, 다른 도메인 Entity 참조(ID로만), 양방향 연관, cascade |
 | repository | 조회 메서드 (정비소 데이터는 shopId 조건 포함) | 업무 판단 |
 | api | interface·record·enum | 구현, Entity 노출 (예외: `cycle`의 `standard()` 한 줄 위임, 2장) |
-| screen | 여러 `api`를 읽어 화면 하나의 응답 조립, cycle 호출 | 저장·상태 변경, 표 소유 |
+| screen | 여러 `api`를 읽어 화면 하나의 응답 조립, cycle 호출, 여러 도메인을 묶는 판정과 각 `api` 쓰기 메서드 호출·`@Transactional`(D-74) | 표 소유, Repository·Entity 직접 사용, 도메인이 자기 상태로 판단하는 규칙 복사 |
 | global | 인증·오류·공통 응답·시각 같은 기술 기반 | 업무 규칙, domain·screen import(ArchitectureTest) |
 
 규칙끼리 부딪혀서 지키기 어려운 경우(예: 3장 표에 없는 방향이 꼭 필요함), 우회 코드를 만들지 말고 멈추고 설계 검토(`결정` 이슈)로 올린다.
 
-권한 판정 한 곳(06 7.5): 사장 전용·담당·기간(예: 정비사는 본인 담당 + 3일) 판정은 서비스에 `if (role == …)`를 흩뜨리지 않고 도메인의 `…Policy`/`EditRule` 하나에서 한다(4장 "역할 확인" 행과 함께, 11장 7문항으로 확인).
+권한 판정 한 곳(06 5장 「서비스 안」): 사장 전용·담당·기간(예: 정비사는 본인 담당 + 3일) 판정은 서비스에 `if (role == …)`를 흩뜨리지 않고 도메인의 `…Policy`/`EditRule` 하나에서 한다(4장 "역할 확인" 행과 함께, 11장 7문항으로 확인).
 
 Entity 연관: 같은 도메인 안(customer–vehicle)만 `@ManyToOne(fetch = LAZY)` 허용. 다른 도메인은 `Long vehicleId`처럼 ID로만.
 
@@ -151,7 +157,7 @@ Entity 연관: 같은 도메인 안(customer–vehicle)만 `@ManyToOne(fetch = L
 
 - **ErrorCode = 08 에러 코드 표**, 개수는 10개 안팎으로 유지(화면이 전부 처리할 수 있게). 새 코드는 08과 같은 PR에서.
 - 전역 처리기는 업무 예외 + **표준 예외**(검증 실패·잘못된 JSON·405·415·타입 불일치 → 400대, 유일 제약 위반 → 409)를 처음부터 함께 매핑한다. 감쌀 때는 원인을 넘긴다: `new BusinessException(code, e)`.
-- 모든 요청 DTO에 `@Valid` + 범위(길이·최솟값). 주행거리는 0 이상. 화면 검사는 편의일 뿐이다.
+- 모든 요청 DTO에 `@Valid` + 범위(길이·최솟값). 주행거리 범위(0~2,000,000, 08 0.1)의 숫자·판정은 `global/web/MileageRange` 한 곳에서 가져오고 오류 문구는 API마다 그대로 둔다. 화면 검사는 편의일 뿐이다.
 - 목록은 쪽 크기 상한을 `global/web/PageLimit` 한 곳에서 자른다.
 - `spring.jpa.open-in-view: false`. 화면에 필요한 값은 service가 DTO로 다 만들어 넘긴다.
 - 요청 ID 필터: 모든 로그 줄에 요청 ID·URL·상태·처리 시간.
@@ -175,7 +181,7 @@ src/
 ├── app/          라우팅, 로그인 가드(401이면 로그인 화면)
 ├── shared/       아무것도 import하지 않음
 │   ├── api/client.ts      공통 응답·오류 처리 (유일한 fetch 위치)
-│   ├── ui/                StatusBadge, Layout, Table, Button(제출 중 비활성)
+│   ├── ui/                StatusBadge, Button(제출 중 비활성), Modal, FormField, ErrorNotice, EmptyState, ItemStatusList (공통 화면 틀은 app/AppLayout)
 │   └── lib/               날짜 표시 등
 ├── features/     도메인별. shared만 import
 │   ├── auth/  customer/  maintenance/  reservation/  target/
@@ -222,14 +228,23 @@ ESLint로 고정 (`eslint.config.js`에 추가, `@/` = `src/` 별칭 전제):
   ]}]},
 },
 {
-  files: ['src/pages/**', 'src/features/*/components/**'],
+  files: ['src/pages/**'],
   rules: { 'no-restricted-imports': ['error', { patterns: [
+    { group: ['**/mocks/**', '**/mocks'], message: 'Mock은 api.ts에서만 고릅니다 (CONVENTIONS 7장 Mock)' },
+  ]}]},
+},
+{
+  // flat config는 같은 규칙을 나중 설정이 덮어쓴다. components에는 위 features 경계 패턴을 함께 둬야 feature 경계가 꺼지지 않는다.
+  files: ['src/features/*/components/**'],
+  rules: { 'no-restricted-imports': ['error', { patterns: [
+    { group: ['@/pages/*'], message: 'features는 pages를 import하지 않습니다' },
+    { group: ['@/features/*'], message: '다른 feature가 필요하면 pages에서 조합하세요 (같은 feature 안은 상대 경로)' },
     { group: ['**/mocks/**', '**/mocks'], message: 'Mock은 api.ts에서만 고릅니다 (CONVENTIONS 7장 Mock)' },
   ]}]},
 },
 ```
 
-`api.ts`의 동적 `import()`는 이 규칙에 걸리지 않는다(정적 import만 막음). 위 규칙은 화면 쪽의 정적 import를 막는 장치다.
+`api.ts`의 동적 `import()`는 이 규칙에 걸리지 않는다(정적 import만 막음). 위 규칙은 화면 쪽의 정적 import를 막는 장치다. 실제 설정은 chagok-frontend `eslint.config.js`(같은 규칙, 패턴을 상수로 묶음).
 
 ---
 
@@ -241,13 +256,13 @@ ESLint로 고정 (`eslint.config.js`에 추가, `@/` = `src/` 별칭 전제):
 | `EndpointGuardTest` | 등록 안 된 경로 거부, 토큰 없이 `/api/**` 401, 서비스 관리자 토큰으로 `/api/**` 403, 정비소 토큰으로 `/api/admin/**` 403, `/actuator/health`만 공개, 단 컨테이너의 ERROR 디스패치(`/error`)는 예외이고 `/error` 직접 호출은 막힘 (SecurityConfig는 `anyRequest().denyAll()`로 끝) | `기반` 이슈 B-1 (설계: 12 백로그 9장). 보호할 API가 없는 지금은 만들지 않는다 |
 | pr-check 비밀값 검사 | `.env`·키 파일, 토큰 형태, 설정 파일의 평문 비밀번호 | 이미 있음 (❌) |
 | pr-check DB·Flyway 규칙 | 공유된 마이그레이션 수정, 이름 규칙, `schema.sql`·`data.sql`, classpath 안 시드, `ddl-auto` ≠ validate | 이미 있음 (❌) |
-| cycle 테스트 T1~T17(04) | 주기 규칙 | cycle 이슈 |
-| 예약 규칙 테스트 R1~R29 | 예약 시각·중복·지난 날짜·상태 변경 (04) | 예약 이슈 |
+| cycle 테스트 T1~T17(04) | 주기 규칙 | cycle 이슈 (T1~T13 chagok-backend#19, T14·T15 chagok-backend#41. T16·T17은 P1) |
+| 예약 규칙 테스트 R1~R29 | 예약 시각·중복·지난 날짜·상태 변경 (04) | 예약 이슈 (chagok-backend#26·#27·#33·#35~#38) |
 | 격리·인증 테스트 X (08 9장 전체, 현재 X1~X21) | 남의 정비소 데이터 → 404·400·섞임 없음(격리), 역할·인증 → 401·403, 계정 상태(P1) → 403 | 각 도메인 이슈 (X18 경로 규칙은 B-1 `EndpointGuardTest`) |
-| Flyway + 빈 MySQL CI(`backend-ci`), 기존 버전 파일 수정 차단(`pr-check`) | 스키마 차이 | `기반` 이슈 |
-| ESLint 경계 규칙 | 프론트 feature 간 import | 프론트 `기반` 이슈 |
+| Flyway + 빈 MySQL CI(`backend-ci`), 기존 버전 파일 수정 차단(`pr-check`) | 스키마 차이 | `기반` 이슈 (B-0, 있음) |
+| ESLint 경계 규칙 | 프론트 feature 간 import | 프론트 `기반` 이슈 (B-2 chagok-frontend#10, 있음) |
 | pr-check | 한 PR이 도메인 3개(프론트는 feature 3개) 이상을 건드리면 경고, 명세 변경인데 `chagok-docs` 문서 PR 링크가 없으면 경고·차단 | 이미 있음 |
-| CODEOWNERS | 패키지 주인에게 자동 리뷰 요청 | 결정 14 후 이름 기입 |
+| CODEOWNERS | 패키지 주인에게 자동 리뷰 요청 | D-14(chagok-docs#23)로 이름 기입 (있음) |
 
 ### ArchitectureTest
 
@@ -287,9 +302,9 @@ ESLint로 고정 (`eslint.config.js`에 추가, `@/` = `src/` 별칭 전제):
 | P1 월평균 주행거리 추정 | `cycle` + `maintenance.api`에 주행거리 이력 메서드 추가 + `screen/target` | 3곳, 추가 위주 |
 | P1 연락 결과 기록 | 새 `domain/contact`(표 1개, 새 마이그레이션 V파일) + `screen/target`에 표시 한 줄 | 새 패키지 + 1줄 |
 | P1 신규·재방문 집계 | 새 `screen/stats` + 필요한 `api` 메서드 추가 | 새 패키지 |
-| P1 정비소 개설·정지 | 새 `screen/admin` 또는 `domain/shop` 내부 + `shop.api` + SecurityConfig 규칙 1줄 | shop + 1줄 |
+| P1 정비소 개설·정지 | 개설: 새 `screen/admin` + `shop.api`·`account.api`·`item.api` 생성 메서드(D-74). 정지: `domain/shop` 내부. + SecurityConfig 규칙 1줄 | 추가 위주 + 1줄 |
 | P1 정비소별 항목 설정 화면 | `item` 내부 + 화면 1개 | item만 |
-| P1 고객 비활성화·삭제·익명화 | customer 내부 + reservation.api·maintenance.api 조회 메서드 2개 | customer + 추가 2개 |
+| P1 고객·정비사 비활성화·삭제·익명화 | 새 `screen/lifecycle` + `customer.api`·`account.api` 쓰기 메서드 + `reservation.api`·`maintenance.api` 조회 메서드(D-74) | 새 패키지 + 추가 위주 |
 | P2 (이번 프로젝트에서 착수하지 않음, D-70) | 이후 별도 프로젝트용 참고: 상세 기획안 13장 「추가할 것」 기준. 새 패키지·새 마이그레이션 위주 | 해당 없음 |
 
 ---
@@ -308,7 +323,7 @@ ESLint로 고정 (`eslint.config.js`에 추가, `@/` = `src/` 별칭 전제):
 
 1. 같은 역할을 하는 코드가 이미 있는가? (4장 "한 곳에만 있는 규칙"부터 본다)
 2. 기존 코드를 고치는 것만으로 해결되는가?
-3. 새 클래스·인터페이스가 정말 필요한가? (구현이 하나뿐인 인터페이스, 한 곳에서만 쓰는 공통 유틸은 만들지 않는다)
+3. 새 클래스·인터페이스가 정말 필요한가? (구현이 하나뿐인 인터페이스, 한 곳에서만 쓰는 공통 유틸은 만들지 않는다. 예외: 3장 의존 역전 한 곳 `AccountStatusReader`)
 4. 이 변경이 여러 도메인으로 퍼지는가? (3개 이상이면 멈추고 이슈를 쪼갠다)
 5. 같은 규칙이 여러 곳에 생기는가?
 6. 아키텍처 규칙을 임시로 어기는가? (어기는 코드는 만들지 않고 설계 검토로 올린다)
