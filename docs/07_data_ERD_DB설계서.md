@@ -2,7 +2,7 @@
 
 > 테이블·관계·제약조건·격리 규칙·시드 구성 — **테이블·컬럼·제약·격리 I-xx·시드표의 원본**
 
-상태: 작성됨 (2026-11-22 · 최은정(eunjung01230)) — M1 설계 확정(2026-11-23, chagok-docs#46). 확정 후 바꾸려면 `결정` 이슈 → 이 문서 + 13 changelog → 새 Flyway 버전 파일. 2026-11-23 D-60~D-63 반영(chagok-docs#65): 약관 동의 기록 표는 **초안(4.4), DB 담당자 검토 전**이며 마이그레이션을 만들지 않았다
+상태: 작성됨 (2026-11-22 · 최은정(eunjung01230)) — M1 설계 확정(2026-11-23, chagok-docs#46). 확정 후 바꾸려면 `결정` 이슈 → 이 문서 + 13 changelog → 새 Flyway 버전 파일. 2026-11-23 D-60~D-63 반영(chagok-docs#65): 약관 동의 기록 표는 **4.4로 확정(2026-11-30 DB 담당자 결정), V3에 포함(chagok-backend#134)**
 근거: 00·04, 상세 기획안 v11 10장, 결정 D-04·D-05·D-07·D-11·D-17·D-21~D-27·D-36·D-38·D-42, **D-51~D-59(2026-11-23 회의 결정: 담당 정비사·진행중·지난 예약 정정·정비 기록 수정·삭제·보관·역할 개정·필수 입력·P1 미결 확정)**, M1 결정 A~D (13 changelog, chagok-docs#12), D-60~D-63 (계정·약관·세부 정책, chagok-docs#65)
 DB: MySQL 8 (InnoDB, utf8mb4), Flyway. 💡 = 제안값(M1 설계 확정 chagok-docs#46에서 P0-핵심 15건 확정, 💡 해제)
 
@@ -72,7 +72,8 @@ erDiagram
 | created_at | DATETIME | NOT NULL | |
 
 - **P0-나머지에 추가 (D-73, #122)**: `brn VARCHAR(20) NOT NULL DEFAULT ''`(사업자등록번호), `shop_address VARCHAR(200) NOT NULL DEFAULT ''`(정비소 주소). 서비스 관리자 화면(S-10)에서 정비소를 만들 때 입력받는다. V1에는 만들지 않고 `V2`로 더한다(6장). 두 값을 쓰는 화면·API(S-10, API 32, F-ADM-01)는 P1이지만 칼럼만 V2에 먼저 만든다(D-73, 00 2장 예외). 칼럼 이름·타입·기본값·UNIQUE 없음은 DB관리 제안(#122)이었고, DB관리 softy20이 chagok-docs#129 리뷰(Approve, 2026-11-26)에서 V2(chagok-backend#31 ⓐ 구역 4) 구현과 같음을 확인했으며, PM paaaraaaeaaa가 #128 댓글(2026-11-26)에서 같은 값에 동의했다. godgeul-glitch의 추가 확인은 #128에서 받는다(이 표기 정리 시점에는 없음). V2는 develop에 머지됐으므로(chagok-backend PR #92) 칼럼을 바꾸려면 V3이 필요하다.
-  - 기존 정비소와 시드 정비소는 두 칼럼이 빈 문자열 `''`이다. DB는 NULL만 막는다. 필수 여부·형식 검증을 할지와 그 규칙(API 필드 이름 포함)은 P1 API 32에서 정한다(08 10장 ❓8, P1 정비소 개설 착수 전).
+  - 기존 정비소와 시드 정비소는 두 칼럼이 빈 문자열 `''`이다. DB는 NULL만 막는다. 필수 여부와 오류 조건을 포함한 검증 규칙(API 필드 이름 포함)은 P1 API 32에서 정한다(08 10장 ❓8, P1 정비소 개설 착수 전). 저장 형식은 `brn` 저장 형식 항목에서 정했다.
+  - `brn` 저장 형식: 입력은 하이픈을 허용하고, 저장은 하이픈을 뺀 숫자 10자리만 한다(2026-11-30 DB 담당자 softy20 결정, chagok-backend#134 댓글, 13 변경 이력). 칼럼·타입·제약은 바뀌지 않는다(`VARCHAR(20)`, UNIQUE 없음). 입력을 숫자로 바꾸는 서버 처리는 정비소 개설 API 32에서 한다(chagok-backend#151). 기존 정비소·시드 정비소의 빈 문자열 `''`은 그대로다.
   - `brn`에는 UNIQUE를 두지 않는다(DB관리 제안 이유: 같은 사업자가 정비소를 여러 곳 낼 수 있음. #129 리뷰에서 확인).
   - P0-나머지에서는 두 칼럼을 읽거나 쓰는 API·화면·Entity 매핑을 만들지 않는다(00 2장). 정비소 개설 API(08 32)와 화면(09 S-10)은 P1에서 만든다.
 
@@ -111,7 +112,9 @@ erDiagram
 
 - UNIQUE(shop_id, id): 복합 FK 부모 키 (vehicle이 참조, 5.1). 정비소별 최근 등록순 목록(05 API)에도 쓰인다.
 - 인덱스: (shop_id, phone), (shop_id, name) 💡
-- **P1에 추가 (D-56, V3가 아니라 05 POL-46 검토 뒤의 별도 마이그레이션 버전)**: `status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK IN ('ACTIVE','INACTIVE','ANONYMIZED')`, `anonymized_at DATETIME NULL`. 익명화하면 이름 "(삭제된 고객)", `phone` 빈 문자열 `''`, `consent` 해제, `anonymized_at` 기록(1장).
+- **P1에 추가 (D-56, `V4__p1_d56_schema.sql`, 05 POL-46 시연 범위 검토 완료 뒤)**: `status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK IN ('ACTIVE','INACTIVE','ANONYMIZED')`(`ck_customer_status`), `anonymized_at DATETIME NULL`. 익명화하면 이름 "(삭제된 고객)", `phone` 빈 문자열 `''`, `consent` 해제, `anonymized_at` 기록(1장).
+  - 둘을 묶는 CHECK `ck_customer_status_anonymized_at`: `(status = 'ANONYMIZED') = (anonymized_at IS NOT NULL)`. 익명화는 되돌릴 수 없고 익명화하면 시각을 기록하므로(04 F-CUS-11) 한쪽만 바뀐 행을 DB가 막는다. 익명화 서버 코드는 `status`와 `anonymized_at`을 한 번의 저장으로 바꾼다.
+  - `status`에는 인덱스를 두지 않는다. 조회는 항상 `shop_id`로 먼저 좁히고(위 인덱스), `status` 걸러내기는 그 결과 안에서 하며 값이 거의 `ACTIVE`라 인덱스 효과가 작다. 느린 조회가 실제로 생기면 새 버전으로 더한다.
 
 ### 3.5 `vehicle` — 차량 (고객 1:N)
 
@@ -128,8 +131,9 @@ erDiagram
 | updated_at | DATETIME | NOT NULL | |
 
 - UNIQUE(shop_id, id): 복합 FK 부모 키 (maintenance_record·reservation이 참조)
+- 익명화(F-CUS-11)되면 그 고객 차량의 `plate_number`를 `익명-{vehicleId}`로 바꾼다(D-82, 05 POL-43). 칼럼·제약은 그대로(VARCHAR(20) 안, UNIQUE 없음)
 - 인덱스: (shop_id, plate_number), (shop_id, customer_id) — 뒤의 것은 복합 FK 인덱스이자 고객의 차량 목록 조회용 (이전 `(customer_id)` 대체)
-- **P1에 추가 (D-56, V3가 아니라 05 POL-46 검토 뒤의 별도 마이그레이션 버전)**: `active BOOLEAN NOT NULL DEFAULT TRUE` — 차량은 영구 보존이라 비활성화만 있다(이력 없는 차량은 이력 없는 고객 삭제 때 함께만 삭제).
+- **P1에 추가 (D-56, `V4__p1_d56_schema.sql`, 05 POL-46 시연 범위 검토 완료 뒤)**: `active BOOLEAN NOT NULL DEFAULT TRUE` — 차량은 영구 보존이라 비활성화만 있다(이력 없는 차량은 이력 없는 고객 삭제 때 함께만 삭제). `active`에는 인덱스를 두지 않는다(3.4 `status`와 같은 이유).
 
 ### 3.6 `service_item` — 정비 항목·주기 (정비소별)
 
@@ -201,8 +205,8 @@ erDiagram
 
 - UNIQUE(shop_id, id): 복합 FK 부모 키 (reservation_item이 참조, V2부터 reservation_revision도 참조)
 - 인덱스: (shop_id, reserved_at), (shop_id, vehicle_id, status, reserved_at) — 유효 예약 확인이자 vehicle 복합 FK 인덱스 (이전 `(vehicle_id, status, reserved_at)` 앞에 `shop_id`를 붙임), (shop_id, assignee_staff_id, reserved_at) — 담당 중복 확인이자 staff 복합 FK 인덱스
-- "같은 차량 유효 예약 1건"(D-22)은 서버에서 확인한다. **유효 예약** = 상태 `RESERVED` + 예약 **날짜** ≥ 오늘, 또는 `IN_PROGRESS`(V2부터). 날짜 조건이 들어가 DB 유일 제약으로 막지 않는다. 동시 등록까지 막는 것은 P2.
-- **담당 중복**(D-51, P0-나머지)은 서버에서 확인한다. 같은 `shop_id`·`assignee_staff_id`·`reserved_at`에 `RESERVED` 또는 `IN_PROGRESS` 예약이 자기 자신을 빼고 있으면 `MECHANIC_SLOT_CONFLICT`. 같은 시각 다른 담당은 허용한다. 상태 조건이 있어 DB 유일 제약은 두지 않는다. 동시 등록까지 막는 것은 P2.
+- "같은 차량 유효 예약 1건"(D-22)은 서버에서 확인한다. **유효 예약** = 상태 `RESERVED` + 예약 **날짜** ≥ 오늘, 또는 `IN_PROGRESS`(V2부터). 날짜 조건이 들어가 DB 유일 제약으로 막지 않는다. 동시 요청은 예약 등록·변경(16·19)에서 차량 행 → 직원 행(담당·요청자, id 오름차순) 잠금으로 막는다(19는 일시를 바꿀 때 차량 행, 재배정일 때 요청자 행, D-88, 11 3.6). 스키마 변경 없음.
+- **담당 중복**(D-51, P0-나머지)은 서버에서 확인한다. 같은 `shop_id`·`assignee_staff_id`·`reserved_at`에 `RESERVED` 또는 `IN_PROGRESS` 예약이 자기 자신을 빼고 있으면 `MECHANIC_SLOT_CONFLICT`. 같은 시각 다른 담당은 허용한다. 상태 조건이 있어 DB 유일 제약은 두지 않는다. 동시 요청은 위와 같은 잠금으로 막는다(D-88).
 - 정비 기록과 잇는 컬럼은 없다(M1 결정 C). 방문 완료 → 정비 기록은 화면 이동이고, 저장 순서·실패 처리는 05 POL-95.
 
 ### 3.9 `reservation_item` — 예약 목적으로 고른 항목 (D-38)
@@ -232,9 +236,9 @@ erDiagram
 | P0-나머지 (V2) | `reservation_revision` | 지난 예약 정정·담당 재배정 이력 (D-53), 4.2 |
 | P0-나머지 (V2) | `shop.brn`·`shop.shop_address` | 서비스 관리자 화면(S-10)에서 정비소를 만들 때 입력하는 사업자등록번호·정비소 주소. 쓰는 화면·API는 P1, 칼럼만 V2에 먼저 (D-73, #122), 3.2 |
 | P1 (V3) | `staff.active` | 정비사 비활성화 (D-57) |
-| P1 (D-56 별도 버전, 05 POL-46 이후) | `customer.status`·`anonymized_at`, `vehicle.active` | 고객·차량 비활성화·익명화 (D-56). 머지된 버전은 고치지 않으므로 V3에 넣지 않는다 |
+| P1 (V4) | `customer.status`·`anonymized_at`, `vehicle.active` | 고객·차량 비활성화·익명화 (D-56). 머지된 버전은 고치지 않으므로 V3에 넣지 않고 V4로 더한다 |
 | P1 (V3) | 연락 기록 표 💡 `contact_log` | 4.3. F-CON-02 착수 때 |
-| P1 (V3 또는 별도 버전, **DB 담당자 결정**) | 약관 동의 기록 표 💡 `terms_agreement` | 4.4 초안. F-AUTH-04 착수 전 DB 담당자 검토 (D-61) |
+| P1 (V3) | 약관 동의 기록 표 `terms_agreement` | 4.4. V3에 포함하기로 확정(2026-11-30 DB 담당자 결정, F-AUTH-04, D-61) |
 | P2 | 방문 테이블 분리, 동의 이력, 노쇼 관리, **정비 기록 무효 처리** 등 | 상세 기획안 13장 |
 
 ### 4.1 `maintenance_record_revision` — 정비 기록 수정 이력 (P0-나머지, V2, D-55)
@@ -297,16 +301,16 @@ erDiagram
 - 인덱스: (shop_id, customer_id, contacted_at) — 복합 FK 인덱스이자 "연락함(날짜)" 꼬리표 조회용, (staff_id).
 - 수정·삭제하지 않는다. `updated_at` 없음. "연락함" 꼬리표는 `contacted_at`이 30일 이내인 가장 최근 기록으로 계산한다(저장하지 않음).
 
-### 4.4 `terms_agreement` — 서비스 이용약관 동의 기록 (P1, **초안 — DB 담당자 검토 전**, D-61)
+### 4.4 `terms_agreement` — 서비스 이용약관 동의 기록 (P1, V3, D-61)
 
-사장이 정비소를 대표해 서비스 이용약관에 동의한 기록(D-61 A08). 최소 기록만 둔다(전자서명·다중 동의·약관 본문 저장 없음). 이름·타입·버전 번호는 DB 담당자 검토에서 정한다.
+사장이 정비소를 대표해 서비스 이용약관에 동의한 기록(D-61 A08). 최소 기록만 둔다(전자서명·다중 동의·약관 본문 저장 없음). 표·칼럼 이름과 타입은 DB 담당자가 확정했다(2026-11-30, 아래 결정 표). 약관 버전 값의 형식은 약관 전문을 확정할 때 정한다(04 F-AUTH-04).
 
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | id | BIGINT | PK | |
 | shop_id | BIGINT | NOT NULL, FK → shop.id | 동의한 정비소 (I-1) |
 | staff_id | BIGINT | NOT NULL, FK → staff.id | 동의한 사장. 토큰의 계정이라 단일 FK (5.1 원칙, `created_by_staff_id`와 같음) |
-| terms_version | VARCHAR(20) 💡 | NOT NULL | 동의한 약관 버전(서버 설정의 현재 버전, 08 52) |
+| terms_version | VARCHAR(20) | NOT NULL | 동의한 약관 버전(서버 설정의 현재 버전, 08 52) |
 | accepted_at | DATETIME | NOT NULL | 동의 시각 (서버 `Clock`) |
 | created_at | DATETIME | NOT NULL | |
 
@@ -314,15 +318,15 @@ erDiagram
 - 수정·삭제하지 않는다(`updated_at` 없음). 정비사 행은 없다(정비사에게는 필수 동의가 없음).
 - 판정: 사장 요청 때 "그 정비소에 현재 버전 행이 있는가"(08 0.6 4번).
 
-**DB 담당자 검토 항목** (승인 전에는 마이그레이션·시드를 만들거나 DB에 적용하지 않는다)
+**DB 담당자 결정 (2026-11-30, 담당 softy20, 승인 godgeul-glitch, chagok-backend#134 이슈 댓글)**
 
-| # | 검토할 것 | 메모 |
+| # | 검토한 것 | 결정 |
 |---|---|---|
-| 1 | 표·칼럼 이름, `terms_version` 길이 | 버전 형식은 약관 전문 확정 때(04 F-AUTH-04) |
-| 2 | V3에 넣을지, 별도 버전으로 둘지 | 이미 적용된 V1은 고치지 않음. V2(P0-나머지)에는 넣지 않음 |
-| 3 | `staff_id`를 단일 FK로 둘지, 복합 FK `(shop_id, staff_id) → staff(shop_id, id)`로 둘지 | 값이 모두 토큰에서 오므로 단일 FK가 07 5.1 원칙. 복합 FK를 쓰면 I-2 대상이 된다 |
-| 4 | 시연 시드에 시연 정비소(A·B)의 동의 행을 넣을지 | 넣지 않으면 P1 이후 시연 사장 계정이 첫 로그인에서 약관 단계를 거친다. 시드 변경은 `chagok-seed-data`로 따로 |
-| 5 | 검증 체크리스트 (빈 DB 적용 → 재실행 up to date, UNIQUE·FK·NOT NULL 위반 INSERT 실패, V1·V2 정합성) | 6.3 형식으로 그 버전 PR에서 |
+| 1 | 표·칼럼 이름, `terms_version` 길이 | 이름은 이 절 그대로. `terms_version`은 `VARCHAR(20) NOT NULL`. 다른 짧은 코드·번호 칼럼(`role`·`status`·`phone` 등)과 같은 길이다. 버전 형식은 약관 전문 확정 때(04 F-AUTH-04) |
+| 2 | V3에 넣을지, 별도 버전으로 둘지 | **V3에 함께 넣는다.** 별도 버전으로 빼면 V4 추가와 마이그레이션 테스트 재수정이 생기고, P1 스키마를 한 파일로 준비한다는 V3의 목적과 맞지 않는다 |
+| 3 | `staff_id`를 단일 FK로 둘지, 복합 FK로 둘지 | **단일 FK** `staff_id → staff.id`. 값이 모두 토큰에서 오므로 07 5.1 원칙을 따른다(복합 FK를 쓰면 I-2 대상이 됨) |
+| 4 | 시연 시드에 시연 정비소(A·B)의 동의 행을 넣을지 | **넣지 않는다**(A안). P1 이후 시연 사장 계정은 첫 로그인에서 약관 동의 화면을 한 번 거친다. V3 PR은 시드를 바꾸지 않는다 |
+| 5 | 검증 체크리스트 | V3 PR(chagok-backend#134)에서 6.3 형식으로: 빈 DB 새 설치(V1→V3)·같은 DB 재실행(Flyway validate), UNIQUE·FK·NOT NULL 위반 INSERT 실패 |
 
 ## 5. 격리 규칙 (I-xx)
 
@@ -369,8 +373,8 @@ erDiagram
 |---|---|---|
 | `V1__init.sql` | P0-핵심 (`기반` 이슈 B-3) | 9개 테이블, 제약, 인덱스 (6.1~6.3). `staff` UNIQUE(shop_id, id), `reservation.assignee_staff_id NOT NULL` + 복합 FK + 인덱스, `maintenance_record.staff_id` 복합 FK 포함(D-51·D-57) |
 | `V2__p0_remaining.sql` | P0-나머지 | `inspect_result`(+ CHECK 2개), `reservation.status` CHECK에 `IN_PROGRESS`·`NO_SHOW`(`ck_reservation_status`를 지우고 다시 만듦), `customer.version`·`vehicle.version`(`INT NOT NULL DEFAULT 0`), `maintenance_record.updated_at`·`version`·`UNIQUE(shop_id, id)`, `maintenance_record_revision`, `reservation_revision`, `shop.brn`·`shop.shop_address`(`NOT NULL DEFAULT ''`, D-73, #122). **한 파일로**, DB 담당자가 P0-나머지 착수 때(M2 통합 검증 통과 후) 기능 이슈(12 백로그 19·24)보다 먼저 만든다 |
-| `V3__…` | P1 | `staff.active`, 연락 기록 `contact_log`. 약관 동의 기록(4.4)을 여기 넣을지 별도 버전으로 둘지는 DB 담당자 결정 (chagok-backend#134) |
-| (D-56 별도 버전) | P1 | `customer.status`·`anonymized_at`, `vehicle.active`. 05 POL-46(법적 근거 검토, 담당 PM, 미완료) 뒤에 연다. V3를 먼저 머지하므로 같은 버전에 넣지 않는다 |
+| `V3__p1_schema.sql` | P1 | `staff.active`, 연락 기록 `contact_log`(4.3), 약관 동의 기록 `terms_agreement`(4.4). 약관 동의 표를 V3에 넣기로 확정(2026-11-30). 시연 시드는 바꾸지 않는다 (chagok-backend#134) |
+| `V4__p1_d56_schema.sql` | P1 | `customer.status`(+ `ck_customer_status`)·`anonymized_at`(+ `status`와 묶는 `ck_customer_status_anonymized_at`), `vehicle.active`. 기존 행은 기본값(`ACTIVE`·`NULL`·`TRUE`)으로 채운다. 05 POL-46 시연 범위 검토 완료(2026-11-29) 뒤에 연다. V3를 먼저 머지하므로 같은 버전에 넣지 않는다. 인덱스는 더하지 않는다. 시연 시드는 바꾸지 않는다 (chagok-backend#153) |
 
 D-51·D-57·D-58의 V1 변경은 V1 파일 자체에 반영한 뒤 머지됐다(chagok-backend#4, PR #5, 2026-11-23). V2도 `develop`에 머지됐다(chagok-backend#31, PR #92, 2026-11-26). 이미 머지된 마이그레이션은 고치지 않고, 바꿀 것은 다음 버전 파일로 더한다.
 
@@ -394,6 +398,7 @@ D-51·D-57·D-58의 V1 변경은 V1 파일 자체에 반영한 뒤 머지됐다(
 
 - `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4` (콜레이션은 MySQL 8 기본 `utf8mb4_0900_ai_ci`).
 - 제약에 이름을 붙인다: `uk_{테이블}_{칼럼}`, `fk_{자식}_{부모}`, `ck_{테이블}_{칼럼}`, `idx_{테이블}_{칼럼}`. MySQL은 FK·CHECK 이름이 스키마 안에서 유일해야 하고, V2가 `ck_reservation_status`를 `DROP CHECK` 후 다시 만들어야 하므로 이름이 필요하다.
+  - 칼럼이 여럿이면 `_`로 잇는다. 예: 인덱스 `idx_reservation_revision_shop_id_reservation_id_created_at`, CHECK `ck_reservation_revision_kind_status`·`ck_customer_status_anonymized_at`. 이 이름들은 규칙대로이므로 예외가 아니다.
   - 예외 ①: 규칙대로 지은 이름이 MySQL 식별자 최대 길이 64자를 넘으면 마이그레이션이 실패하므로 칼럼 이름을 줄인다(`shop_id` → `shop` 등). 칼럼 구성·순서는 바꾸지 않는다.
   - 예외 ②: 한 테이블이 같은 부모를 FK 두 개로 가리키면 `fk_{자식}_{부모}`가 겹친다(스키마 안에서 유일해야 함). 먼저 있던 FK는 규칙대로 두고(기존 FK 변경 최소화), 나중 FK는 `fk_{자식}_{역할}_{부모}`로 역할을 붙여 구분한다.
   - 예외로 지은 이름은 아래 표에 적는다.
@@ -481,11 +486,11 @@ V1-3~V1-10·V1-13은 SQL로 직접 확인하거나 `@Tag("db")` 테스트로 남
 
 | 정비소 | 이름 | 사업자등록번호 💡 | 주소 💡 | 계정 |
 |---|---|---|---|---|
-| A | 차곡카센터 (02-0000-0001) | 000-00-00001 | 서울특별시 시연구 차곡로 1 (시연용) | 사장 1, 정비사 1 |
-| B | 바른카센터 (02-0000-0002) | 000-00-00002 | 서울특별시 시연구 바른로 2 (시연용) | 사장 1 |
+| A | 차곡카센터 (02-0000-0001) | 0000000001 | 서울특별시 시연구 차곡로 1 (시연용) | 사장 1, 정비사 1 |
+| B | 바른카센터 (02-0000-0002) | 0000000002 | 서울특별시 시연구 바른로 2 (시연용) | 사장 1 |
 | — | — | — | — | 서비스 관리자 1 (`platform_admin`) |
 
-사업자등록번호·주소(`shop.brn`·`shop.shop_address`, V2)는 **시연용 가짜 값**이다. 실제 번호·주소를 쓰지 않고, 번호는 숫자 10자리(하이픈 허용)로 맞춘다.
+사업자등록번호·주소(`shop.brn`·`shop.shop_address`, V2)는 **시연용 가짜 값**이다. 실제 번호·주소를 쓰지 않고, 번호는 숫자 10자리, 하이픈 없이 저장한다.
 
 | 시연 계정 💡 | 이름 💡 | 역할 | 비밀번호 |
 |---|---|---|---|

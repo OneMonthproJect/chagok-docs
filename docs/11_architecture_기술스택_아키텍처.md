@@ -3,7 +3,7 @@
 > 기술 선택·이유·구조. **규칙 자체는 `CONVENTIONS.md`**에 있고, 이 문서는 "왜 그렇게 정했나"와 "언제 다시 정하나"를 적는다.
 
 상태: 작성됨 (2026-11-22 · 최은정(eunjung01230)) — 💡는 M1 설계 확정(결정 20)에서 확정, 2026-11-27 구현 대조 반영(chagok-docs#195)
-근거: 기획안 v12 「기술과 개발 방식」, 결정 2·3·16·17, D-60~D-62(계정 상태 확인, chagok-docs#65), `CONVENTIONS.md`, `CONTRIBUTING.md`
+근거: 기획안 v12 「기술과 개발 방식」, 결정 2·3·16·17, D-60~D-62(계정 상태 확인, chagok-docs#65, 위치 확정 chagok-docs#207), `CONVENTIONS.md`, `CONTRIBUTING.md`
 
 ---
 
@@ -49,7 +49,7 @@ flowchart LR
 ```
 
 - 프론트와 백엔드는 다른 레포(`chagok-frontend`, `chagok-backend`)이고, 계약은 `chagok-docs`의 08 API 명세 하나다.
-- 백엔드 패키지는 세 층이다: `global`(기반) / `domain`(업무, 표를 가짐) / `screen`(여러 도메인을 읽어 화면 하나를 조립, 표 없음). 상세는 CONVENTIONS 2·3장.
+- 백엔드 패키지는 세 층이다: `global`(기반) / `domain`(업무, 표를 가짐) / `screen`(여러 도메인을 읽어 화면 하나를 조립하고, 여러 도메인을 묶는 판정·쓰기도 맡음(D-74), 표 없음). 상세는 CONVENTIONS 2·3장.
 
 ## 3. 구조를 이렇게 정한 이유
 
@@ -59,7 +59,7 @@ flowchart LR
 
 - 다른 도메인은 그 도메인의 `api`(interface·record·enum)로만 부른다. 안쪽을 바꿔도 밖이 무너지지 않는다.
 - 의존 방향 = 외래키 방향. 아래쪽 도메인(customer, item, shop, cycle)은 위쪽을 모른다.
-- 여러 도메인을 읽는 화면은 `screen`에서만 조립하고, 아무도 `screen`을 import하지 않는다. 재점검 대상(target), 방문 중 안내(visit), 예약 상세 패널(booking 💡)이 여기 있다.
+- 여러 도메인을 읽는 화면은 `screen`에서만 조립하고, 아무도 `screen`을 import하지 않는다. 재점검 대상(target), 방문 중 안내(visit), 예약 상세 패널(booking 💡)이 여기 있다. 다른 도메인 값으로 거절을 판정하거나 여러 도메인 표를 한 번에 만드는 쓰기도 `screen`이 각 `api`를 불러 처리한다(P1 `screen/admin`·`screen/lifecycle`, D-74).
 - "방문 완료 → 정비 기록 등록"은 코드 호출이 아니라 프론트의 화면 이동이다. reservation이 maintenance를 부르지 않는다.
 
 ### 3.2 상태를 저장하지 않고 계산한다
@@ -67,7 +67,7 @@ flowchart LR
 미확인/여유/임박/도래, "지난 방문 거절", "지난 점검 주의"는 DB 칼럼이 아니다. 볼 때마다 `domain/cycle` 한 곳에서 계산한다.
 
 - 주기 규칙(임박 기준, 도래 경계)을 바꿔도 데이터 이관이 필요 없다.
-- 차량 상세·방문 접수 미리보기·재점검 대상 목록·홈 요약·예약 상세 패널·문자 초안(P1)·차량 도면(P1)이 같은 결과를 쓴다. 화면마다 판정이 어긋날 수 없다.
+- 차량 상세·방문·정비 기록 미리보기·재점검 대상 목록·홈 요약·예약 상세 패널·문자 초안(P1)·차량 도면(P1)이 같은 결과를 쓴다. 화면마다 판정이 어긋날 수 없다.
 - `cycle`은 다른 도메인·Spring·JPA를 모른다. 입력도 값, 출력도 값이라 DB 없이 단위 테스트(04의 T-xx)가 돈다.
 - 현재 날짜는 `Clock` 빈 하나에서만 얻는다. 테스트에서 날짜를 고정할 수 있다.
 
@@ -83,7 +83,12 @@ flowchart LR
 
 - 토큰은 그대로 **서명·만료(12시간)·클레임**만 담는다. 비활성·첫 비밀번호 변경·약관 동의 여부는 토큰에 넣지 않고, 보호된 정비소 요청마다 서버가 DB에서 확인한다(08 0.6). 그래서 비밀번호를 바꾸거나 약관에 동의하면 같은 토큰으로 바로 다음 단계가 되고, 정비사를 비활성화하면 그 전에 받은 토큰도 다음 요청부터 막힌다(D-62). 리프레시 토큰·무효화 목록·서버 세션은 두지 않는다.
 - **위치**: 인증이 끝난 뒤, 역할 권한(`SecurityConfig` URL 규칙) **전에** 도는 `global/auth`의 요청 확인 한 곳(08 0.6·06 2.1과 같은 순서 — 비활성·임시 비밀번호 상태의 정비사가 사장 전용 API를 불러도 `FORBIDDEN`이 아니라 상태 코드가 나간다). 어떤 API를 제한 상태에서 허용하는지(08 0.6 표)도 그곳 한 곳에 둔다.
-- **의존 방향**: `global`은 `domain`을 import할 수 없다(CONVENTIONS 3·5장, ArchitectureTest). 그래서 `global/auth`에 "계정 상태를 돌려주는" 작은 인터페이스(값은 enum·record)를 두고 `account` 도메인 service가 구현하는 방식을 쓴다(`account` → `global`은 허용 방향). 판정에 쓰는 값(`staff.active`·`password_change_required`·약관 동의 기록)은 `account` 도메인이 읽는다. `account → global` 방향 자체는 이미 허용되어 있다(CONVENTIONS 3장 "모두 ──▶ global"). P1 착수(백로그 30·32·34-3) 전에 형상관리·도메인관리가 확인할 것은 두 가지다: ① global에 인터페이스를 두고 domain이 구현하는 방식(의존 역전)을 CONVENTIONS에 적을지 ② 제한 상태에서 허용할 API 표와 약관 판정을 global에 두는 것이 CONVENTIONS 5장 global 행("업무 규칙 없음")에 걸리는지(걸리면 판정은 account에, global은 결과만) ③ 구현이 하나뿐인 인터페이스라 CONVENTIONS 11장 3번(한 번만 쓰는 인터페이스를 새로 만들지 않음)과 2장의 "계약은 주는 쪽 `api`에" 선택에 대한 예외로 둘지, 다른 방식(예: account의 필터를 `SecurityConfig`가 아닌 다른 등록 방식으로 연결)을 쓸지. 이 문단의 방식은 **제안**이며 아직 정하지 않았다. 규칙과 부딪히면 `결정` 이슈로 올린다(CONVENTIONS 5장 끝).
+- **의존 방향** (확정, chagok-docs#207 (가)): `global`은 `domain`을 import할 수 없다(CONVENTIONS 3·5장, ArchitectureTest). 그래서 `global/auth`에 `AccountStatus` enum(`OK`·`NOT_FOUND`·`INACTIVE`·`PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`)과 `AccountStatusReader` 인터페이스(`read(staffId)` 하나), 이 둘을 쓰는 요청 확인 필터를 두고, `account` 도메인 service가 `AccountStatusReader`를 구현한다(`account → global`은 CONVENTIONS 3장 "모두 ──▶ global"로 이미 허용된 방향).
+  - **나누는 기준**: 업무 판정(비활성·임시 비밀번호·현재 약관 버전 동의, 사장만 약관 D-61)과 08 0.6 순서 1~4는 `account`가 한다. 구현은 `account/service`에 읽기 전용 트랜잭션으로 둔다. `global`에는 ① 결과 enum을 08 0.6 응답 코드로 바꾸기(`SecurityErrorResponder`와 같은 공통 응답) ② 상태별로 열어 둘 URL 표(03·24·52, `global/auth` 한 곳에 상수) ③ 건너뛸 요청 판단만 남는다. ②는 `SecurityConfig` URL 역할 규칙(CONVENTIONS 4장 「역할 확인」)과 같은 종류라 5장 global 행 「업무 규칙 없음」에 걸리지 않는다.
+  - **필터 순서·등록**: `SecurityConfig`가 `new`로 만들어 `addFilterAfter(…, BearerTokenAuthenticationFilter.class)`로 넣는다. `AuthorizationFilter`보다 앞이라 08 0.6 순서(역할·경로 확인보다 먼저)와 맞고, 빈으로 등록하지 않으므로 서블릿 필터로 두 번 돌지 않는다.
+  - **건너뛰는 요청**: `/api/admin/**` 경로(08 0.6, X18 — 계정 상태와 관계없이 역할 규칙이 403 `FORBIDDEN`), 인증이 없는 요청(로그인·`/actuator/health`), ADMIN 토큰은 DB를 읽지 않고 통과시킨다. 경로만 빼는 것으로는 부족하다(관리자 토큰으로 정비소 API를 부르는 경우와 로그인이 DB를 읽지 않아야 한다).
+  - **CONVENTIONS에 적은 것**: 3장 규칙 표에 이 의존 역전 한 곳, 11장 3번에 그 예외. 이 인터페이스는 추상화가 목적이 아니라 의존 방향(global → domain 금지) 때문에 필요하다. 다른 도메인 값이 global에 필요해지면 다시 `결정` 이슈로 올린다.
+  - 택하지 않은 안: account에 필터를 두고 `Filter` 빈으로 주입(도메인에 필터 계층이 생기고, `FilterRegistrationBean`을 빠뜨리면 이중 실행, global이 빈 이름에 숨은 의존), `HandlerInterceptor`·Controller 앞단(`AuthorizationFilter` 뒤라 08 0.6 순서가 깨짐).
 - **비용**: 요청마다 `staff` 한 행(+ 사장이면 약관 동의 기록)을 읽는다. 1~5인 정비소 규모에서는 캐시 없이 시작하고, 느려지면 5장 표대로 다시 정한다.
 - 정비소 정지(`shop.status`)는 이 확인에 넣지 않는다(정지 즉시 차단은 P2, 05 POL-15).
 
@@ -104,7 +109,7 @@ flowchart LR
 
 ### 3.6 동시 수정은 덮어쓰지 않는다
 
-예약은 JPA `@Version`(`reservation.version`)으로 낙관적 잠금을 건다. 화면은 읽은 `version`을 변경 요청에 보내고, 다른 직원이 먼저 바꿨으면 409 `CONCURRENT_MODIFICATION`을 받는다(D-42). 고객·차량 수정과 정비 기록 수정(P0-나머지)도 같은 방식으로 V2에서 `version`을 더했다(`customer`·`vehicle`·`maintenance_record`, chagok-docs#148·#155). 같은 차량에 예약 두 건이 동시에 **등록**되는 경우까지 막는 잠금은 P2다.
+예약은 JPA `@Version`(`reservation.version`)으로 낙관적 잠금을 건다. 화면은 읽은 `version`을 변경 요청에 보내고, 다른 직원이 먼저 바꿨으면 409 `CONCURRENT_MODIFICATION`을 받는다(D-42). 고객·차량 수정과 정비 기록 수정(P0-나머지)도 같은 방식으로 V2에서 `version`을 더했다(`customer`·`vehicle`·`maintenance_record`, chagok-docs#148·#155). 예약 등록·변경(16·19)의 R3(같은 차량 유효 예약 1건)·R15(같은 담당·시각 1건)는 행 잠금으로 지킨다 — 차량 행 → 직원 행(담당·요청자, id 오름차순), 19는 일시를 바꿀 때 차량 행, 재배정일 때 요청자 행도(D-88, 5장).
 
 ### 3.7 캘린더 직접 구현
 
@@ -125,7 +130,10 @@ flowchart LR
 | 상태를 조회 때 계산 | 정비소당 고객·기록이 많아 대상 목록 응답이 느려짐 (예: 고객 1,000명 이상) | 대상 목록 페이징, 계산 결과 캐시 또는 일 단위 저장 검토. 코드에 `// LIMIT:` 주석 |
 | `visit_key`로 방문 묶음 | 방문 단위 정보(방문 메모·사진·예약 연결)가 늘거나 정비 기록 무효 처리가 필요 | 방문 테이블 분리 + Flyway 이관 (P2) |
 | JWT만 사용 (서버 세션 없음), 계정 상태는 요청마다 DB 확인(3.3.1) | 강제 로그아웃·정지 즉시 차단이 필요, 요청마다 하는 계정 확인이 느려짐 | 리프레시 토큰·토큰 무효화 목록 (P2), 계정 상태 캐시 |
-| 동시성 처리 없음 | 같은 차량 또는 같은 담당·같은 시작 시각에 동시 예약 요청이 실제로 생김 | 유일 제약 또는 잠금 (P2, `결정` 이슈) |
+| 예약 등록·변경(16·19)의 R3·R15만 행 잠금(D-88: 차량 행 → 직원 행(담당·요청자, id 오름차순) 순서 — 요청자 행은 등록자·이력 FK의 공유 잠금 때문에 함께 잠가 교착을 막음. 19는 일시를 바꿀 때 차량 행, 재배정일 때 요청자 행). 그 밖의 동시 요청 처리 없음 | 다른 규칙에서 동시 요청 위반이 실제로 생김 | 같은 방식의 잠금 또는 유일 제약 (`결정` 이슈) |
+| 공개 운영 배포 안 함 — 로컬·팀원 PC 시연 환경만 (D-87) | 공개 운영 배포를 하기로 할 때 | 먼저 정할 것: ① HTTPS·인증서 갱신 담당 ② 같은 출처 방식(리버스 프록시 / 백엔드가 `dist` 서빙)과 보안 헤더·CSP ③ 시연 계정 `1234` 제거(D-44·POL-17)·운영 초기 관리자 절차(POL-140) ④ 로그인 시도 제한(D-83)·요청 ID 응답(D-85) 재검토 ⑤ JWT 서명키 운영·앱/Flyway DB 계정 분리·Dependabot 알림 확인(D-86) ⑥ 개인정보 운영 전 결정(05 4.1, D-92 파기 절차) ⑦ `index.html` og:image 절대 URL |
+| 로그인 시도 제한 없음 (D-83) | 공개 운영 배포(D-87) 또는 대량 로그인 시도가 생김 | 지연·차단·잠금 방식을 `결정` 이슈로 (05 POL-10) |
+| 요청 ID는 서버 로그 전용 (D-85) | M3 검증 등에서 화면 오류와 서버 로그를 잇기 어려움 | 응답 헤더로만 내보내기(D-85 선택지 2) |
 | 캘린더 직접 구현 | 드래그 이동·반복 예약이 필요 | 라이브러리 도입 재검토 (P2) |
 | 브라우저 알림 (P1) | 탭을 닫아도 알림이 필요 | 서비스 워커·푸시 구독·서버 스케줄러 (P2) |
 | 토큰 `localStorage`·같은 출처 배포 (D-68) | 한 PC를 여러 사람이 공유하는 정비소가 확인됨 / 프론트·백엔드를 다른 도메인에 배포 | `sessionStorage`·메모리 저장 재검토 / 환경변수 기반 CORS 허용 목록(L3, `결정` 이슈) |

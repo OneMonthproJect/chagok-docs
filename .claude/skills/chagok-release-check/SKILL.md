@@ -53,6 +53,8 @@ gh issue list --repo OneMonthproJect/chagok-backend --state open --label "P1" --
 
 **C. 자동 검사 상태** — 릴리스 PR이 이미 있으면 레포마다 `gh pr checks <번호> --repo OneMonthproJect/<레포>`. 없으면 develop 최신 커밋의 CI 결과를 본다(backend-ci·frontend-ci·pr-check). `ArchitectureTest`·`EndpointGuardTest`가 빌드에 포함돼 통과했는지 따로 확인한다(구조 규칙을 사람 대신 지키는 장치라 꺼져 있으면 막는 항목).
 
+**C-1. 의존성·비밀 (D-86)** — 세 레포의 Dependabot 열린 알림을 본다(`gh api repos/OneMonthproJect/<레포>/dependabot/alerts?state=open`). 심각도 high 이상이 있으면 조치 PR 또는 사유 기록이 있어야 "머지 가능"이다. M5 최종 시연 전에도 같은 확인을 한다.
+
 **C-2. 구조 건강** — 이번 릴리스의 PR 중 pr-check가 "도메인 3개 이상" 경고를 낸 PR을 모은다. 각각 `api`만 추가했는지, 다른 도메인 내부를 고쳤는지 확인해 표로 보고한다. 내부를 고친 PR이 있으면 다음 개발 전에 정리할 항목으로 남긴다.
 
 **D. 문서·코드** — `chagok-spec-sync` 모드 B를 이번 릴리스에서 바뀐 기능 범위로 실행한다. 문서끼리 다른 곳은 `.claude/rules/source-of-truth.md` 순서로 판단하고, 13 changelog의 결정이 본문에 반영되지 않은 곳도 막는 항목 후보로 모은다. 프론트·백엔드가 함께 바뀐 기능은 모드 C(API 계약 점검)도 돌린다. Claude Code면 모드 C는 `chagok-contract-checker` 에이전트에게 맡긴다. 시연 상태가 시드에 기대는 릴리스(M2 통합 검증·M5 최종 시연)는 `chagok-seed-data`의 기대 상태표와 대상 목록이 맞는지 본다. 최소한 07 ↔ Flyway 마이그레이션, 08 ↔ Controller·프론트 `types.ts`, T-xx·X-xx 테스트 존재 여부는 확인한다. 시드에 기대는 릴리스에 M3 MVP 검증도 포함한다.
