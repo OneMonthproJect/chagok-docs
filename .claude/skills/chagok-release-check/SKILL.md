@@ -7,7 +7,7 @@ description: 차곡 형상관리자가 세 레포(chagok-docs·chagok-backend·c
 
 > 경로 표기: `docs/…`·`CONVENTIONS.md`·`CONTRIBUTING.md`는 `chagok-docs` 기준(코드 레포에서는 `../chagok-docs/…`), `chagok-backend/…`·`chagok-frontend/…`는 각 레포 루트 기준이다(`.claude/rules/ai-rules.md`「작업 폴더와 경로」). 필요한 레포가 작업 폴더에 없으면 지어내지 말고 읽지 못한 것으로 보고한다.
 
-CodeRabbit은 코드 품질을 본다. 이 스킬은 **"이 상태로 main에 올려도 되는가"**를 프로젝트 규칙 기준으로 본다. 판단은 형상관리자가 하고, 이 스킬은 근거를 모은다. `main` 머지도 형상관리자가 한다. 이 스킬을 쓰는 AI는 사용자가 대상 레포·PR을 지정해 명시적으로 지시하지 않으면 `main` 대상 PR을 머지하지 않는다(`ai-rules.md` 「AI만의 규칙」, D-71). `main` ↔ `develop` 차이 자체는 문제가 아니다. 단순 최신화·동기화 요청이면 릴리스 PR을 만들지 않고, 마일스톤 릴리스인지 예외 선반영인지 먼저 확인한다.
+CodeRabbit은 코드 품질을 본다. 이 스킬은 **"이 상태로 main에 올려도 되는가"**를 프로젝트 규칙 기준으로 본다. 판단은 형상관리자(`CONTRIBUTING.md` 11장 「현재 상태」 — 대행 중이면 대행자)가 하고, 이 스킬은 근거를 모은다. `main` 머지도 형상관리자가 한다. 보고서의 「막는 것」에 **릴리스 PR 승인자가 11장 「독립 검토」에 맞는지**를 넣는다. 이 스킬을 쓰는 AI는 사용자가 대상 레포·PR을 지정해 명시적으로 지시하지 않으면 `main` 대상 PR을 머지하지 않는다(`ai-rules.md` 「AI만의 규칙」, D-71). `main` ↔ `develop` 차이 자체는 문제가 아니다. 단순 최신화·동기화 요청이면 릴리스 PR을 만들지 않고, 마일스톤 릴리스인지 예외 선반영인지 먼저 확인한다.
 
 **세 레포를 한 릴리스로 본다.** 같은 날 세 레포에 같은 태그를 달기 때문에, 한 레포라도 막는 항목이 있으면 릴리스 전체가 보류다. 작업 폴더에 세 레포가 모두 있어야 한다(없으면 그 레포는 "점검 못 함"으로 표시하고 판정을 조건부 이하로).
 
@@ -52,6 +52,8 @@ gh issue list --repo OneMonthproJect/chagok-backend --state open --label "P1" --
 - M5 최종 시연: 동결 이후 머지된 `feature/` 브랜치가 있으면 표시.
 
 **C. 자동 검사 상태** — 릴리스 PR이 이미 있으면 레포마다 `gh pr checks <번호> --repo OneMonthproJect/<레포>`. 없으면 develop 최신 커밋의 CI 결과를 본다(backend-ci·frontend-ci·pr-check). `ArchitectureTest`·`EndpointGuardTest`가 빌드에 포함돼 통과했는지 따로 확인한다(구조 규칙을 사람 대신 지키는 장치라 꺼져 있으면 막는 항목).
+
+**C-1. 의존성·비밀 (D-86)** — 세 레포의 Dependabot 열린 알림을 본다(`gh api repos/OneMonthproJect/<레포>/dependabot/alerts?state=open`). 심각도 high 이상이 있으면 조치 PR 또는 사유 기록이 있어야 "머지 가능"이다. M5 최종 시연 전에도 같은 확인을 한다.
 
 **C-2. 구조 건강** — 이번 릴리스의 PR 중 pr-check가 "도메인 3개 이상" 경고를 낸 PR을 모은다. 각각 `api`만 추가했는지, 다른 도메인 내부를 고쳤는지 확인해 표로 보고한다. 내부를 고친 PR이 있으면 다음 개발 전에 정리할 항목으로 남긴다.
 
