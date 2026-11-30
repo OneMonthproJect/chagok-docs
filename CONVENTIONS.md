@@ -46,10 +46,11 @@ com.wanted.chagok
 │   ├── item/                service_item (정비 항목·주기)
 │   ├── maintenance/         maintenance_record
 │   ├── reservation/         reservation
+│   ├── contact/             (P1) contact_log 연락 결과 기록 API 29 (chagok-docs#263)
 │   └── cycle/               주기 상태 계산만. 표 없음, Spring·JPA 없음. api/에 값 타입과 ItemCycleCalculator
 │
 └── screen/                  화면 조립 + 여러 도메인을 묶는 판정·쓰기(D-74). 표 없음. 아무도 import하지 않음
-    ├── target/              재점검 대상 목록 (시나리오 A)
+    ├── target/              재점검 대상 목록 (시나리오 A). (P1) 문자 초안 API 28, 대상 목록의 「연락함」 날짜 `contactedAt`(chagok-docs#263)
     ├── visit/               방문·정비 기록 미리보기의 항목 상태·추가 점검 안내 (시나리오 B), 차량 상세의 항목 상태, 고객 상세 API 07(차량별 dueCount·soonCount, chagok-docs#96), (P1) 고객 목록 API 05와 07의 고객 지표 lastVisitDate·visitCount·hasUpcomingCheck(F-CUS-09, chagok-docs#217)
     ├── booking/             예약 상세 패널: 예약 + 고객·차량 + 최근 정비 이력 + 점검 주기 요약 (기획안 v9)
     ├── admin/               (P1) 정비소 개설 API 32: shop·사장 staff·기본 service_item을 한 트랜잭션으로 (D-74)
@@ -101,7 +102,10 @@ reservation ────┬──▶ customer.api
                 ├──▶ item.api         (예약 목적 항목, D-38)
                 └──▶ account.api        (담당 정비사가 우리 정비소 사람인지, D-51)
 account ────────────▶ shop.api
-customer, item, shop, cycle ──▶ (다른 도메인 없음)
+contact (P1) ───────▶ customer.api     (고객이 우리 정비소 것인지, chagok-docs#263 (a))
+screen/target (P1) ─▶ contact.api      (「연락함」 꼬리표용 최근 연락일. 이 방향은 screen/target만, chagok-docs#263 (a))
+screen/target (P1) ─▶ shop.api         (28 문자 초안의 정비소명·연락처, 읽기만. chagok-docs#263 PM 답)
+customer, item, shop, cycle ──▶ (다른 도메인 없음. contact를 부르는 도메인도 없음)
 
 모두 ──▶ global
 ```
