@@ -102,8 +102,7 @@ reservation ────┬──▶ customer.api
                 └──▶ account.api        (담당 정비사가 우리 정비소 사람인지, D-51)
 account ────────────▶ shop.api
 contact (P1) ───────▶ customer.api     (고객이 우리 정비소 것인지, chagok-docs#263 (a))
-screen/target (P1) ─┬▶ contact.api     (「연락함」 꼬리표용 최근 연락일. 이 방향은 screen/target만, chagok-docs#263 (a))
-                    └▶ shop.api        (문자 초안 28의 정비소명·정비소 연락처, 04 F-CON-01)
+screen/target (P1) ─▶ contact.api      (「연락함」 꼬리표용 최근 연락일. 이 방향은 screen/target만, chagok-docs#263 (a))
 customer, item, shop, cycle ──▶ (다른 도메인 없음. contact를 부르는 도메인도 없음)
 
 모두 ──▶ global
