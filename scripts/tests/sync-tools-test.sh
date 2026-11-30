@@ -9,7 +9,7 @@
 #
 # 필요: Git Bash 또는 Linux bash, git, tar(GNU), sha256sum, python3 또는 python(ai-tools 변형 압축 만들기).
 # 실행 전에 git fetch origin (origin/develop·origin/main을 시험 원격의 바탕으로 쓴다).
-# 결과: 마지막 줄 "=== PASS n / FAIL n / SKIP n", FAIL이 있으면 종료 코드 1.
+# 결과: 마지막 줄 "=== PASS n / FAIL n / SKIP n". FAIL이 있으면 종료 코드 1, --offline이 아닌데 SKIP이 있으면 3(통과로 보지 않음).
 set -uo pipefail
 OFFLINE=0; KEEP=0
 for a in "$@"; do case "$a" in --offline) OFFLINE=1 ;; --keep) KEEP=1 ;; *) echo "모르는 옵션: $a" >&2; exit 2 ;; esac; done
@@ -18,8 +18,10 @@ REAL="$(cd "$(dirname "$0")/../.." && pwd)"
 NEWSCRIPTS="$REAL/scripts"
 T="$(mktemp -d)"
 [ $KEEP -eq 1 ] && echo "임시 폴더: $T" || trap 'rm -rf "$T"' EXIT
+# 개인 설정(~/.gitconfig 서명·훅 등)을 타지 않도록 준비 단계부터 시험용 HOME을 쓴다.
+mkdir -p "$T/home"; export HOME="$T/home" GIT_CONFIG_NOSYSTEM=1
 W="$T/ws"; D="$W/chagok-docs"; B="$W/chagok-backend"; F="$W/chagok-frontend"
-PY="$(command -v python3 || command -v python || true)"
+PY=""; for c in python3 python; do command -v "$c" >/dev/null 2>&1 && "$c" -c "import tarfile" >/dev/null 2>&1 && { PY="$c"; break; }; done   # Windows Store 바로가기(실행 안 됨)는 건너뜀
 GC=(-c user.name=t -c user.email=t@t)
 
 # --- 준비: 시험 원격·작업 폴더·옛 형식 사본 (#212 setup.sh)
@@ -47,7 +49,6 @@ for r in chagok-docs chagok-backend chagok-frontend; do git clone -q -b develop 
 git -C "$D" show a1ef976:scripts/sync-claude.sh > "$D/scripts/old-sync.sh"
 (cd "$W" && bash chagok-docs/scripts/old-sync.sh chagok-backend chagok-frontend >/dev/null)
 rm "$D/scripts/old-sync.sh"
-export HOME="$T/home"
 
 pass=0; fail=0; skip=0
 ok() { if eval "$2"; then echo "PASS $1"; pass=$((pass+1)); else echo "FAIL $1"; fail=$((fail+1)); fi; }
@@ -242,13 +243,16 @@ if have ponytail && have caveman && have react-best-practices; then
   ok "S17 remove --force" '[ $rc -eq 0 ] && [ ! -e "$CHAGOK_SKILLS_DIR/caveman" ]'
   sed -i '/^file /d' "$CHAGOK_SKILLS_DIR/vercel-react-best-practices/.chagok-pin"
   out=$(bash chagok-docs/scripts/ai-tools.sh remove react-best-practices 2>&1); rc=$?
+  out2=$(bash chagok-docs/scripts/ai-tools.sh 2>&1)
+  ok "S17 check가 옛 설치 기록 안내" 'echo "$out2" | grep -q "react-best-practices.*옛 설치 기록"'
   ok "S17 옛 설치 기록(파일 목록 없음) remove 거부" '[ $rc -ne 0 ] && [ -d "$CHAGOK_SKILLS_DIR/vercel-react-best-practices" ] && echo "$out" | grep -q "옛 버전"'
   rm -rf "$CHAGOK_SKILLS_DIR/vercel-react-best-practices"
 
   echo "--- S18 ai-tools 거부: 심볼릭 링크, 실행 파일, 내용 해시 불일치 → 아무것도 바뀌지 않음"
   if [ -n "$PY" ]; then
     IFS='|' read -r _ repo sha sub _ <<< "$(pinline ponytail)"; top="${repo#*/}-$sha"; orig="$SRC/$top.tgz"
-    mk() { mkdir -p "$T/src-$1"; "$PY" -I - "$orig" "$T/src-$1/$top.tgz" "$top/$sub" "$1" <<'EOP'
+    wp() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }   # Windows python은 /tmp 같은 MSYS 경로를 못 읽음
+    mk() { mkdir -p "$T/src-$1"; "$PY" -I - "$(wp "$orig")" "$(wp "$T/src-$1/$top.tgz")" "$top/$sub" "$1" <<'EOP'
 import io, sys, tarfile
 src, dst, sub, kind = sys.argv[1:5]
 with tarfile.open(src, "r:gz") as a, tarfile.open(dst, "w:gz") as b:
@@ -259,22 +263,27 @@ with tarfile.open(src, "r:gz") as a, tarfile.open(dst, "w:gz") as b:
         b.addfile(m, io.BytesIO(data) if data is not None else None)
     if kind == "symlink":
         l = tarfile.TarInfo(sub + "/evil"); l.type = tarfile.SYMTYPE; l.linkname = "../../../../etc/passwd"; b.addfile(l)
+    if kind == "hardlink":
+        l = tarfile.TarInfo(sub + "/hard"); l.type = tarfile.LNKTYPE; l.linkname = sub + "/SKILL.md"; b.addfile(l)
 EOP
     }
-    for k in symlink exec modify; do
+    for k in symlink hardlink exec modify; do
       mk $k; s0=$(hs)
       out=$(CHAGOK_AI_TOOLS_SRC="$T/src-$k" bash chagok-docs/scripts/ai-tools.sh install ponytail 2>&1); rc=$?; echo "$out" | sed 's/^/    /'
-      ok "S18 $k 거부·무변경" '[ $rc -ne 0 ] && [ ! -e "$CHAGOK_SKILLS_DIR/ponytail" ] && [ "$s0" = "$(hs)" ]'
+      case $k in modify) why="내용 해시" ;; *) why="링크나 실행 파일" ;; esac
+      ok "S18 $k 거부·무변경(이유: $why)" '[ -s "$T/src-$k/$top.tgz" ] && [ $rc -ne 0 ] && echo "$out" | grep -q "$why" && [ ! -e "$CHAGOK_SKILLS_DIR/ponytail" ] && [ "$s0" = "$(hs)" ]'
     done
   else
-    for k in symlink exec modify; do no "S18 $k" "python 없음"; done
+    for k in symlink hardlink exec modify; do no "S18 $k" "python 없음"; done
   fi
   unset CHAGOK_AI_TOOLS_SRC
 else
-  for t in "S16 install" "S16 중복" "S16 caveman" "S16 react" "S17 remove" "S17 check" "S17 거부" "S17 force" "S17 옛 기록" "S18 symlink" "S18 exec" "S18 modify"; do
+  for t in "S16 install" "S16 중복" "S16 caveman" "S16 react" "S17 remove" "S17 check" "S17 거부" "S17 force" "S17 옛 기록 안내" "S17 옛 기록" "S18 symlink" "S18 hardlink" "S18 exec" "S18 modify"; do
     no "$t" "$([ $OFFLINE -eq 1 ] && echo --offline || echo '고정 커밋을 받지 못함')"
   done
 fi
 
 echo "=== PASS $pass / FAIL $fail / SKIP $skip"
-[ $fail -eq 0 ]
+[ $fail -eq 0 ] || exit 1
+[ $OFFLINE -eq 0 ] && [ $skip -gt 0 ] && { echo "SKIP이 있어 통과로 보지 않습니다(네트워크·python 확인)" >&2; exit 3; }
+exit 0

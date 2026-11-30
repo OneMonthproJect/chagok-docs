@@ -18,6 +18,10 @@ SK="${CHAGOK_SKILLS_DIR:-$HOME/.claude/skills}"
 SRC_DIR="${CHAGOK_AI_TOOLS_SRC:-}"
 
 # 이름|레포|커밋|레포 안 경로|설치 폴더 이름|라이선스|내용 해시(treehash, 고정 커밋의 스킬 폴더 그대로)
+# 검토 기록(2026-11-30, eunjung01230, Claude Code 보조, chagok-docs#265): 세 고정 커밋을 codeload에서 받아 스킬 폴더의 파일 목록을 보고
+#   링크 0·실행 파일 0·최상위 라이선스 파일을 확인하고, 아래 treehash(filelist의 sha256)를 계산했다. SKILL.md 등 내용 자체의 재검토는
+#   하지 않았다(선정·내용 검토는 #208). 고정 커밋이나 해시를 바꾸려면 같은 방법으로 다시 확인하고 형상관리 리뷰(L3)를 받는다.
+# 필요: GNU tar(Git Bash 기본), sha256sum.
 # 라이선스 근거(2026-11-30 확인): ponytail = 레포 LICENSE(MIT). caveman = LICENSE(Apache-2.0) + NOTICE + LICENSE-MIT(3.0 이전 부분).
 #   react-best-practices = 레포에 LICENSE 파일이 없고 SKILL.md 머리말 `license: MIT`·README 「License: MIT」 표기뿐 — 우리가 재배포하지 않고 각자 원본에서 받는다.
 PINS=(
@@ -44,7 +48,8 @@ check() {
     IFS='|' read -r name repo sha sub dir lic hash <<< "$p"
     if [ -f "$SK/$dir/.chagok-pin" ]; then
       if grep -q "$sha" "$SK/$dir/.chagok-pin"; then st="있음(고정 버전 ${sha:0:7})"; else st="있음(다른 고정 버전 — remove 후 install로 교체)"; fi
-      if grep -q '^file ' "$SK/$dir/.chagok-pin"; then
+      if ! grep -q '^file ' "$SK/$dir/.chagok-pin"; then st="$st, 옛 설치 기록(파일 목록·라이선스 고지 없을 수 있음 — remove --force 후 install 권장)"
+      else
         n="$(changed_files "$SK/$dir" | wc -l | tr -d ' ')"
         [ "$n" -gt 0 ] && st="$st, 설치 뒤 손댄 파일 ${n}개"
       fi
@@ -86,16 +91,18 @@ install_one() (
     curl -fsSL "https://codeload.github.com/$repo/tar.gz/$sha" -o "$tmp/src.tgz" || { echo "실패: 내려받지 못했습니다(아무것도 바뀌지 않음)" >&2; return 1; }
   fi
   # 1) 풀기 전에 목록으로 검사: 링크(l·h)·실행 권한(x)이 있으면 거부. Windows에서도 tar 목록의 형식 문자로 판단한다.
-  bad="$(tar -tvzf "$tmp/src.tgz" "$top/$sub" 2>/dev/null | awk '$1 ~ /^[lh]/ || ($1 ~ /^-/ && $1 ~ /x/) {print $NF}')" \
+  bad="$(tar -tvzf "$tmp/src.tgz" "$top/$sub" 2>/dev/null | awk '$1 ~ /^[lh]/ || ($1 ~ /^-/ && $1 ~ /x/) {print}')" \
     || { echo "실패: 압축에서 $sub를 찾지 못했습니다(아무것도 바뀌지 않음)" >&2; return 1; }
-  if [ -n "$bad" ]; then echo "실패: 링크나 실행 파일이 있어 설치하지 않습니다(아무것도 바뀌지 않음): $(echo $bad)" >&2; return 1; fi
+  if [ -n "$bad" ]; then echo "실패: 링크나 실행 파일이 있어 설치하지 않습니다(아무것도 바뀌지 않음):" >&2; printf '  %s\n' "$bad" >&2; return 1; fi
   (cd "$tmp" && tar -xzf src.tgz "$top/$sub") || { echo "실패: 압축에서 $sub를 찾지 못했습니다(아무것도 바뀌지 않음)" >&2; return 1; }
   [ -f "$tmp/$top/$sub/SKILL.md" ] || { echo "실패: SKILL.md 없음(아무것도 바뀌지 않음)" >&2; return 1; }
   # 2) 내용 해시: 고정 커밋의 스킬 폴더가 차곡이 검토한 것과 같은지
   got="$(treehash "$tmp/$top/$sub")"
   [ "$got" = "$hash" ] || { echo "실패: 내용 해시가 고정값과 다릅니다(아무것도 바뀌지 않음). 기대 ${hash:0:12}…, 받은 것 ${got:0:12}… — 형상관리자에게 알려 주세요" >&2; return 1; }
   # 3) 레포 최상위 라이선스 고지(LICENSE*·NOTICE*·COPYING*)를 같이 둔다. 스킬 폴더에 같은 이름이 있으면 그것을 쓴다.
-  (cd "$tmp" && tar -xzf src.tgz --wildcards --no-wildcards-match-slash "$top/LICENSE*" "$top/NOTICE*" "$top/COPYING*" 2>/dev/null) || true
+  # 목록에서 최상위 파일만 골라 이름 그대로 푼다(--wildcards 같은 GNU 전용 옵션 없이).
+  tar -tzf "$tmp/src.tgz" | grep -E "^$top/(LICENSE|NOTICE|COPYING)[^/]*$" > "$tmp/lic.list" || true
+  if [ -s "$tmp/lic.list" ]; then (cd "$tmp" && tar -xzf src.tgz -T lic.list) || { echo "실패: 라이선스 파일을 풀지 못했습니다(아무것도 바뀌지 않음)" >&2; return 1; }; fi
   for f in "$tmp/$top"/LICENSE* "$tmp/$top"/NOTICE* "$tmp/$top"/COPYING*; do
     [ -f "$f" ] && [ ! -e "$tmp/$top/$sub/$(basename "$f")" ] && cp "$f" "$tmp/$top/$sub/"
   done

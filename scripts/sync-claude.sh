@@ -119,7 +119,7 @@ for t in "${targets[@]}"; do
 
   if [ "$MODE" = check ]; then
     if [ $same -eq 1 ]; then echo "최신       $label"
-    elif [ $known -eq 1 ] && [ ${#edited[@]} -gt 0 ]; then echo "손댄 사본  $label — 손으로 고친 파일 ${#edited[@]}개: ${edited[*]}"; rc=1
+    elif [ $known -eq 1 ] && [ ${#edited[@]} -gt 0 ]; then echo "손댄 사본  $label — 손으로 고쳤거나 같은 이름으로 만든 파일 ${#edited[@]}개: ${edited[*]}"; rc=1
     else echo "갱신 필요  $label — 바뀔 파일 ${#write[@]}개, 지울 파일 ${#remove[@]}개"; rc=1; fi
     [ ${#keep[@]} -gt 0 ] && echo "           원본에서 빠졌지만 손댄 파일이라 남김: ${keep[*]}"
     [ "$extra" -gt 0 ] && echo "           관리 대상이 아닌 파일 ${extra}개는 그대로 둡니다"
