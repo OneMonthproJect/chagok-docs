@@ -13,9 +13,10 @@
 - 필요한 스킬만 부르고 이미 돌린 결과는 재사용(GUIDE 24.1), 충돌은 내 작업 브랜치에서 `git merge origin/develop`([05](../05_공통_협업_개발절차.md) 6장), 외부 도구는 선택(GUIDE 11.1).
 
 **역할별 — 형상관리 · BE**
+- **대행(D-93)**: 부재 중에는 eunjung01230이 대행한다(CONTRIBUTING 11장). 복귀하면 대표 이슈(chagok-docs#267)의 인계 메모를 확인하고, 대행자가 올린 종료 PR(「현재 상태」·CODEOWNERS)을 승인한 뒤 `main` push 허용에서 대행자를 뺀다(11장 「시작·종료」). 정상 승인된 대행 기간 작업은 다시 승인하지 않는다.
 - **승인 버전 관리**: develop 머지만으로는 배포되지 않는다. 릴리스(develop → main) 승인이 곧 배포 승인이다. 릴리스 전 확인은 내 PC에서 `update-workspace.sh --ref origin/develop`.
 - **배포·공지**: GUIDE 28.1 순서(릴리스 머지 → 공지 → 팀원 `--check` 회신 28.3). 스킬 본문이 바뀐 릴리스만 claude.ai `.skill` 재배포.
-- **검증 근거·사후 리뷰**: 자기 검증으로 머지된 L2·L3·L3 경로 PR은 사후 리뷰 대상이다. PR의 「실행·재사용·미검증」 기록을 보고, 같은 커밋 결과는 다시 돌리지 않는다. 완료는 GitHub 리뷰 또는 「사후 리뷰: 결과 …」 댓글.
+- **검증 근거·사후 리뷰**: 자기 검증으로 머지된 L2 PR과 리뷰 없이 머지된 L3·L3 경로 PR은 사후 리뷰 대상이다(L3는 머지 전 리뷰가 원칙, CONTRIBUTING 5장·D-93). PR의 「실행·재사용·미검증」 기록을 보고, 같은 커밋 결과는 다시 돌리지 않는다. 완료는 GitHub 리뷰 또는 「사후 리뷰: 결과 …」 댓글.
 - **동기화 오류·복구**: 문제가 생기면 이전 승인 커밋을 공지하고 팀원은 `update-workspace.sh --ref <커밋>`. 실패 문구별 대처는 GUIDE 29장.
 - **RTK(선택)**: 릴리스 점검 때 긴 `git log`·`git diff` 요약에만 `rtk git log …`. 상태를 바꾸는 명령(`git push`·`gh pr merge` 등)에는 붙이지 않는다.
 
@@ -31,7 +32,7 @@ develop PR #<번호>를 사후 리뷰하려고 해. PR 본문의 실행·재사�
 
 | 구분 | 내용 |
 |---|---|
-| 운영 역할 (확정 D-14) | 형상관리 — 이슈 생성·라벨·마일스톤, PR·릴리스, CI, `.github/`·`.claude/`·`scripts/`·CONTRIBUTING·CONVENTIONS 주인(CODEOWNERS `@dyk816`) |
+| 운영 역할 (확정 D-14) | 형상관리 — 이슈 생성·라벨·마일스톤, PR·릴리스, CI, `.github/`·`.claude/`·`scripts/`·CONTRIBUTING·CONVENTIONS 주인(CODEOWNERS `@dyk816`, 대행 중에는 대행자도 — CONTRIBUTING 11장) |
 | 개발 역할 (추천) | BE: `domain/cycle`(1), `domain/account`(2), `screen/visit`(8). 12(target·home)는 김예린에게 이관한 추천안. **FE 2개**: 6-1(S-06 차량 추가), 16(S-04 재점검 대상) — PM 결정, 예외 배치([01](../01_P0_핵심기능_담당배정.md) 개정) |
 | 추가 검증 | 권한·격리 공통(X9·X10·X18, `EndpointGuardTest`), M2 통합 검증 판정, 릴리스 점검 |
 | 주 협업 | 김예린(cycle·account 검증, PM), 이재성(S-01·공통 머리·메뉴 FE), 이영주(API 10의 입력 = 정비 기록, 6-1의 08), 최은정(S-07·S-08 FE, S-06 화면 주인), 김예린(14·11 API = 16의 BE), 이재성(M-02 모달 = 16이 `pages/S04`에서 조립) |

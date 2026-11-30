@@ -9,8 +9,9 @@
 /docs/08_*                        @paaaraaaeaaa
 
 # 세 레포 공통 규칙과 공용 AI 설정 (형상관리)
-/.github/                         @dyk816
-/.claude/                         @dyk816
-/scripts/                         @dyk816
-/CONTRIBUTING.md                  @dyk816
-/CONVENTIONS.md                   @dyk816
+# @eunjung01230은 대행 중에만 둔다(CONTRIBUTING 11장, D-93). 리뷰 요청만 보내고 승인을 강제하지 않는다. 대행이 끝나면 지운다.
+/.github/                         @dyk816 @eunjung01230
+/.claude/                         @dyk816 @eunjung01230
+/scripts/                         @dyk816 @eunjung01230
+/CONTRIBUTING.md                  @dyk816 @eunjung01230
+/CONVENTIONS.md                   @dyk816 @eunjung01230

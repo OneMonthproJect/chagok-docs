@@ -1,6 +1,6 @@
 # AI 공용 규칙 — 차곡 세 레포 공통
 
-> 원본: `chagok-docs/.claude/rules/ai-rules.md`. 코드 레포의 `.claude/rules/`는 `scripts/sync-claude.sh`가 복사한 사본이다. **사본을 고치지 말고 `chagok-docs`에서 고친다.**
+> 원본: `chagok-docs/.claude/rules/ai-rules.md`. 코드 레포의 `.claude/rules/`는 `scripts/sync-claude.sh`가 복사한 사본이다(기본 기준 docs `origin/main`, `CONTRIBUTING.md` 0장, chagok-docs#265 결정 1). **사본을 고치지 말고 `chagok-docs`에서 고친다.**
 > 규칙 자체의 원본은 `CONVENTIONS.md`(코드 구조)·`CONTRIBUTING.md`(협업)·기준 문서(00·04·07·08)이고, 이 파일은 그것을 가리키며 AI에게만 해당하는 것만 적는다.
 
 ## 작업 폴더와 경로
@@ -82,7 +82,7 @@ L3 검증은 대상에 맞는 것만 고른다. 관련 없는 고비용 검증�
 - **`main` 대상 PR 머지 (D-71)**: 사용자가 **대상 레포와 PR 번호를 지정해** `main` 머지를 명시적으로 지시하기 전에는 머지하지 않는다. `gh pr merge`, 자동 머지(`--auto`) 켜기, `gh api`·GraphQL, 다른 자동화 등 경로와 관계없이 같다.
   - 승인으로 보지 않는 것: "전체 작업 진행", "검증하고 마무리", "모든 열린 PR 머지", "세 레포 최신화", "main과 develop 동기화", "마일스톤 작업 완료" 같은 포괄 명령, 작업 완료·PR 검증·CI 통과, 관리자 권한 보유, 과거의 일회성 예외 승인(#46·#77·D-65 등).
   - 승인은 지정한 그 PR 한 번에만 유효하다. 다른 PR·이후 작업으로 넓히지 않는다. 승인이 있어도 필수 CI·검증·보안·릴리스 기준(`CONTRIBUTING.md` 6장, `chagok-release-check`)을 우회하지 않는다.
-  - 명시적 지시 없이 `main` 머지가 필요해 보이면 머지하지 않고 형상관리자(dyk816)에게 인계한다(대상 PR·포함 범위·검증 근거·위험을 정리). 형상관리자가 아닌 계정(eunjung01230 포함)에서는 이것이 기본 동작이다. `main` 대상 PR의 준비·생성·검토·점검은 기존 절차 안에서 할 수 있고, 형상관리자의 권한·업무는 제한하지 않는다.
+  - 명시적 지시 없이 `main` 머지가 필요해 보이면 머지하지 않고 형상관리자(`CONTRIBUTING.md` 11장 「현재 상태」 — 대행 중이면 대행자)에게 인계한다(대상 PR·포함 범위·검증 근거·위험을 정리). 어느 계정에서든 이것이 기본 동작이다. 사용자가 형상관리자여도 그 PR의 작성자이면 11장 「독립 검토」의 승인자 승인이 먼저다. `main` 대상 PR의 준비·생성·검토·점검은 기존 절차 안에서 할 수 있고, 형상관리자의 권한·업무는 제한하지 않는다.
   - 단순 최신화·동기화를 위해 develop → main 릴리스 PR을 만들거나 머지하지 않는다. `main` ↔ `develop` 차이는 정상이다(`CONTRIBUTING.md` 2장).
 - develop 대상 PR: Assignee는 비워 둔다(작성자를 다시 지정하지 않음). 본문 첫 줄은 이슈 전체 완료면 `Closes #n`, 일부만 끝내면 `Refs #n`, PR 자체가 미완이면 Draft로 제안한다. `done-verified`는 `Closes` 최종 PR에만 안내한다(`CONTRIBUTING.md` 5장, D-71).
 - `.env`·`secrets/`·키 파일은 읽거나 출력하지 않는다. 설정은 "있음/없음"까지만 확인한다.
