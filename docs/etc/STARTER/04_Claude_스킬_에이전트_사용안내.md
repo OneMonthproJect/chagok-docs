@@ -103,7 +103,7 @@ Claude Code에서: 열려 있던 세션은 끝내고 **새 세션**으로 코드
 | 프론트 (최은정·이재성) | `issue-coder` → `contract-checker`(`api.ts`·`types.ts`·`mocks/`) → `pr-reviewer` |
 | 형상관리 김동윤 | `pr-review`/`pr-reviewer` → 마일스톤 때 `release-check`, AI 설정 변경 시 동기화 공지·`.skill` 재배포 |
 | DB관리 이영주·이재성 | `spec-sync` B(07 ↔ 마이그레이션) → `seed-data`/`seed-builder` → `pr-reviewer` |
-| 보조 형상·DB관리 최은정 | 대행 범위는 문서에 정의 없음(❓). PR 확인·`done-verified`·Squash merge 등 "확인한 팀원"의 일은 누구나(CONTRIBUTING 5장). 그 밖은 GUIDE 24.8 추천안(정책 아님). 과거 예외 재사용 금지 |
+| 대행 형상관리·보조 DB관리 최은정 | 형상관리 대행은 CONTRIBUTING 11장(D-93): 대행 중이면 형상관리자와 같은 스킬·일, 자기 작업은 PM 승인. 보조 DB관리 대행 범위는 정의 없음(❓, GUIDE 24.8 추천안). 과거 예외 재사용 금지 |
 
 역할·소속은 **확정**(D-14), 기능별 개발 담당은 [01](01_P0_핵심기능_담당배정.md) **추천안**이다(Assignee는 확정 후).
 
