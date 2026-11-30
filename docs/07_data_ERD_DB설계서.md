@@ -398,9 +398,9 @@ D-51·D-57·D-58의 V1 변경은 V1 파일 자체에 반영한 뒤 머지됐다(
 
 - `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4` (콜레이션은 MySQL 8 기본 `utf8mb4_0900_ai_ci`).
 - 제약에 이름을 붙인다: `uk_{테이블}_{칼럼}`, `fk_{자식}_{부모}`, `ck_{테이블}_{칼럼}`, `idx_{테이블}_{칼럼}`. MySQL은 FK·CHECK 이름이 스키마 안에서 유일해야 하고, V2가 `ck_reservation_status`를 `DROP CHECK` 후 다시 만들어야 하므로 이름이 필요하다.
+  - 칼럼이 여럿이면 `_`로 잇는다. 예: 인덱스 `idx_reservation_revision_shop_id_reservation_id_created_at`, CHECK `ck_reservation_revision_kind_status`·`ck_customer_status_anonymized_at`. 이 이름들은 규칙대로이므로 예외가 아니다.
   - 예외 ①: 규칙대로 지은 이름이 MySQL 식별자 최대 길이 64자를 넘으면 마이그레이션이 실패하므로 칼럼 이름을 줄인다(`shop_id` → `shop` 등). 칼럼 구성·순서는 바꾸지 않는다.
   - 예외 ②: 한 테이블이 같은 부모를 FK 두 개로 가리키면 `fk_{자식}_{부모}`가 겹친다(스키마 안에서 유일해야 함). 먼저 있던 FK는 규칙대로 두고(기존 FK 변경 최소화), 나중 FK는 `fk_{자식}_{역할}_{부모}`로 역할을 붙여 구분한다.
-  - 예외 ③: 한 CHECK가 칼럼 두 개를 묶으면 두 칼럼 이름을 이어 `ck_{테이블}_{칼럼1}_{칼럼2}`로 짓는다(6.4의 `ck_reservation_revision_kind_status`, V4의 `ck_customer_status_anonymized_at`).
   - 예외로 지은 이름은 아래 표에 적는다.
 
     | 테이블 | 칼럼 (3장 그대로) | 규칙대로의 이름 | 실제 이름 |
