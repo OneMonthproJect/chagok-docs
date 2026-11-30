@@ -63,7 +63,7 @@ CI는 작업 요약에 통과·실패·건너뜀 수를 남기고 리포트를 �
 |---|---|---|---|
 | T1~T13 | P0-핵심 | 미확인·여유·임박·도래 경계, 월말·윤년, km 판정, 기준 기록 선택 | 통과 |
 | T14·T15 | P0-나머지 | 지난 방문 거절, 지난 점검 주의 | 통과 |
-| T16·T17 | P1 | 월평균 주행거리 추정 | 미구현 |
+| T16~T20 | P1 | 월평균 주행거리 추정(T18~T20 경계: 월평균 0 이하, 같은 날만, 외부 확인 주행거리) | 미구현 |
 
 4~6장 「통과」의 근거(2026-11-27): chagok-backend develop `753cd3c`(릴리스 PR chagok-backend#128의 head) CI run 45957852545의 `test-report`(build, 604개)·`db-test-report`(db-test, 227개) — 모두 통과, SKIPPED 0, 실패 0. 테스트 이름(`@DisplayName`)에 그 ID가 든 테스트가 실행·통과한 것을 「통과」로 적었다(R22·X16은 그 행 설명. 행 내용의 일부는 이름에 ID가 없는 같은 시나리오 테스트가 함께 확인한다 — 예: X12의 18·19는 `ReservationServiceDbTest`, X7의 홈은 `HomeSeedHttpDbTest`). 프론트(chagok-frontend develop `9491f19`, `frontend-ci` run 45966240312)에도 이름에 ID가 든 테스트가 있으나 Mock 기준이라 서버 검증 근거로 세지 않았다.
 

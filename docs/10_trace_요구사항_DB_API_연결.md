@@ -40,7 +40,7 @@ ID가 바뀌면 원본 문서를 먼저 고치고 이 표를 맞춘다. 이 표�
 | F-RSV-10 | P0-나머지 | REQ-29 | reservation / reservation (version), reservation_revision(STATUS·MEMO, V2) | 40, 41 | S-02 패널 | R25~R29, X14 |
 | F-CUS-06 | P0-나머지 | REQ-20 | customer, vehicle / customer, vehicle (version, V2) | 22, 23 | S-06, S-07 | X12 |
 | F-CUS-07 | P0-나머지 | (NFR) | customer / — | 04, 05, 14, 15 | S-02, S-04, S-05 | |
-| F-CYC-03 | P1 | REQ-21 | maintenance_record / — | 10, 14 | — | T16, T17 |
+| F-CYC-03 | P1 | REQ-21 | maintenance_record / — | 10, 14 | — | T16~T20 |
 | F-CUS-08 | P1 | REQ-22 | (10의 응답) | 10 | S-07 | |
 | F-CUS-09 | P1 | REQ-35 | customer, vehicle, maintenance_record, service_item, reservation / — | 05, 07 | S-05, S-06 | |
 | F-CUS-10 | P1 | REQ-33 | customer, vehicle, reservation, maintenance_record / customer(status, V3), vehicle(active, V3) | 43~47 (05 `includeInactive`) | S-06, S-07 | K1~K5, K8, K9, X15 |
