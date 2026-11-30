@@ -202,8 +202,8 @@ erDiagram
 
 - UNIQUE(shop_id, id): 복합 FK 부모 키 (reservation_item이 참조, V2부터 reservation_revision도 참조)
 - 인덱스: (shop_id, reserved_at), (shop_id, vehicle_id, status, reserved_at) — 유효 예약 확인이자 vehicle 복합 FK 인덱스 (이전 `(vehicle_id, status, reserved_at)` 앞에 `shop_id`를 붙임), (shop_id, assignee_staff_id, reserved_at) — 담당 중복 확인이자 staff 복합 FK 인덱스
-- "같은 차량 유효 예약 1건"(D-22)은 서버에서 확인한다. **유효 예약** = 상태 `RESERVED` + 예약 **날짜** ≥ 오늘, 또는 `IN_PROGRESS`(V2부터). 날짜 조건이 들어가 DB 유일 제약으로 막지 않는다. 동시 등록까지 막는 것은 P2.
-- **담당 중복**(D-51, P0-나머지)은 서버에서 확인한다. 같은 `shop_id`·`assignee_staff_id`·`reserved_at`에 `RESERVED` 또는 `IN_PROGRESS` 예약이 자기 자신을 빼고 있으면 `MECHANIC_SLOT_CONFLICT`. 같은 시각 다른 담당은 허용한다. 상태 조건이 있어 DB 유일 제약은 두지 않는다. 동시 등록까지 막는 것은 P2.
+- "같은 차량 유효 예약 1건"(D-22)은 서버에서 확인한다. **유효 예약** = 상태 `RESERVED` + 예약 **날짜** ≥ 오늘, 또는 `IN_PROGRESS`(V2부터). 날짜 조건이 들어가 DB 유일 제약으로 막지 않는다. 동시 요청은 예약 등록·변경(16·19)에서 차량 행 → 직원 행(담당·요청자, id 오름차순) 잠금으로 막는다(19는 일시를 바꿀 때 차량 행, 재배정일 때 요청자 행, D-88, 11 3.6). 스키마 변경 없음.
+- **담당 중복**(D-51, P0-나머지)은 서버에서 확인한다. 같은 `shop_id`·`assignee_staff_id`·`reserved_at`에 `RESERVED` 또는 `IN_PROGRESS` 예약이 자기 자신을 빼고 있으면 `MECHANIC_SLOT_CONFLICT`. 같은 시각 다른 담당은 허용한다. 상태 조건이 있어 DB 유일 제약은 두지 않는다. 동시 요청은 위와 같은 잠금으로 막는다(D-88).
 - 정비 기록과 잇는 컬럼은 없다(M1 결정 C). 방문 완료 → 정비 기록은 화면 이동이고, 저장 순서·실패 처리는 05 POL-95.
 
 ### 3.9 `reservation_item` — 예약 목적으로 고른 항목 (D-38)
