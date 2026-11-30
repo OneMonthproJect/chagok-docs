@@ -43,15 +43,15 @@ ID가 바뀌면 원본 문서를 먼저 고치고 이 표를 맞춘다. 이 표�
 | F-CYC-03 | P1 | REQ-21 | maintenance_record / — | 10, 14 | — | T16~T20 |
 | F-CUS-08 | P1 | REQ-22 | (10의 응답) | 10 | S-07 | |
 | F-CUS-09 | P1 | REQ-35 | customer, vehicle, maintenance_record, service_item, reservation / — | 05, 07 | S-05, S-06 | |
-| F-CUS-10 | P1 | REQ-33 | customer, vehicle, reservation, maintenance_record / customer(status, V3), vehicle(active, V3) | 43~47 (05 `includeInactive`) | S-06, S-07 | K1~K5, K8, K9, X15 |
-| F-CUS-11 | P1 | REQ-34 | customer, vehicle, reservation, maintenance_record / customer(status·anonymized_at, V3) | 48, 49 | S-09 | K6~K9, X15 |
+| F-CUS-10 | P1 | REQ-33 | customer, vehicle, reservation, maintenance_record / customer(status, D-56 별도 버전), vehicle(active, D-56 별도 버전) | 43~47 (05 `includeInactive`) | S-06, S-07 | K1~K5, K8, K9, X15 |
+| F-CUS-11 | P1 | REQ-34 | customer, vehicle, reservation, maintenance_record / customer(status·anonymized_at, D-56 별도 버전) | 48, 49 | S-09 | K6~K9, X15 |
 | F-CON-01 | P1 | REQ-23 | customer, vehicle, maintenance_record, shop / — | 28 | S-04 | |
 | F-CON-02 | P1 | REQ-24 | — / contact_log (P1 추가) | 29 | S-04 | |
 | F-NTF-01 | P1 | REQ-32 | — (브라우저 저장) | — | S-09 | |
 | F-ADM-01 | P1 | REQ-41 | staff(아이디 중복) / shop, staff, service_item | 31, 32 | S-10 | L1~L4, X18 |
 | F-ADM-02 | P1 | REQ-42 | — / shop, staff | 33, 34, 35 | S-10 | L4, L15, X18 |
 | F-AUTH-03 | P1 | REQ-26 | staff / staff(password_change_required) | 03, 24 | S-01 | L4~L8, L12, L16, X20 |
-| F-AUTH-04 | P1 | REQ-37 | staff, terms_agreement(07 4.4 초안) / terms_agreement | 03, 52 | S-01 | L9~L12, X21 |
+| F-AUTH-04 | P1 | REQ-37 | staff, terms_agreement(07 4.4, V3) / terms_agreement | 03, 52 | S-01 | L9~L12, X21 |
 | F-STF-01 | P1 | REQ-30·36·38 | reservation, staff / staff(active V3, password_change_required) | 25, 26, 50, 51 | S-09 | K10, L1~L4, L13, L14, X15, X16, X19 |
 | F-ITEM-01 | P1 | REQ-31 | — / service_item | 13, 27 | S-09 | |
 | F-STAT-01 | P1 | REQ-25 | customer, maintenance_record / — | 30 | S-02 | |
@@ -65,7 +65,7 @@ X16(서비스 관리자 토큰으로 36~52 → 403)은 36~52를 쓰는 모든 �
 | platform_admin | (시드), P1 없음 | — |
 | shop | F-ADM-01·02 (P1) | 32~34 |
 | staff | F-STF-01(`active`·재발급), F-AUTH-03, F-ADM-01·02 (P1) | 24, 26, 32, 35, 50, 51 |
-| terms_agreement (P1, 07 4.4 초안 — DB 담당자 검토 전) | F-AUTH-04 | 52 (03·계정 상태 확인에서 읽기) |
+| terms_agreement (P1, V3, 07 4.4) | F-AUTH-04 | 52 (03·계정 상태 확인에서 읽기) |
 | customer | F-CUS-02·06, F-CUS-10·11 (P1: `status`·`anonymized_at`, 삭제) | 06, 22, 43~45, 49 |
 | vehicle | F-CUS-02·03·06, F-MNT-01(연식·최근 주행거리), F-RSV-09(연식·최근 주행거리), F-CUS-10 (P1: `active`) | 06, 08, 12, 23, 39, 46, 47 |
 | service_item | F-ITEM-01, F-ADM-01 (P1) | 27, 32 |
@@ -111,4 +111,5 @@ X16(서비스 관리자 토큰으로 36~52 → 403)은 36~52를 쓰는 모든 �
 |---|---|---|---|
 | `V1__init.sql` | P0-핵심 (B-3) | 9개 테이블, 복합 FK 8개(+ `reservation`·`maintenance_record`의 담당 정비사 → `staff`), 부모 UNIQUE(shop_id, id) 5개(`staff` 추가), `reservation.assignee_staff_id`, CHECK·인덱스 | P0-핵심 전부 |
 | `V2__p0_remaining.sql` (07 6.4) | P0-나머지 (12 백로그 V2) | `inspect_result`, `NO_SHOW`, `IN_PROGRESS`, `customer.version`, `vehicle.version`, `maintenance_record.updated_at`·`version`·UNIQUE, `maintenance_record_revision`, `reservation_revision`, `shop.brn`·`shop.shop_address`(D-73) | F-MNT-03·04, F-CYC-02, F-RSV-08·09·10, F-CUS-06, F-ADM-01(P1, 칼럼만 먼저) |
-| `V3__…` | P1 | `customer.status`·`anonymized_at`, `vehicle.active`, `staff.active`, `contact_log` 등. 약관 동의 기록(07 4.4)은 V3 또는 별도 버전 — DB 담당자 결정 | F-CUS-10·11, F-STF-01, F-CON-02, F-AUTH-04 등 |
+| `V3__p1_schema.sql` | P1 | `staff.active`, `contact_log`, `terms_agreement`(07 4.4, V3에 포함 확정 2026-11-30) | F-STF-01, F-CON-02, F-AUTH-04 |
+| (D-56 별도 버전) | P1 | `customer.status`·`anonymized_at`, `vehicle.active` — V3에 넣지 않는다(07 6장, 12 6장 D-56 착수 조건) | F-CUS-10·11 |
