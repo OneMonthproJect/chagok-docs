@@ -45,8 +45,8 @@ ID가 바뀌면 원본 문서를 먼저 고치고 이 표를 맞춘다. 이 표�
 | F-CUS-09 | P1 | REQ-35 | customer, vehicle, maintenance_record, service_item, reservation / — | 05, 07 | S-05, S-06 | |
 | F-CUS-10 | P1 | REQ-33 | customer, vehicle, reservation, maintenance_record / customer(status, V4), vehicle(active, V4) | 43~47 (05 `includeInactive`) | S-06, S-07 | K1~K5, K8, K9, X15 |
 | F-CUS-11 | P1 | REQ-34 | customer, vehicle, reservation, maintenance_record / customer(status·anonymized_at, V4) | 48, 49 | S-09 | K6~K9, X15 |
-| F-CON-01 | P1 | REQ-23 | customer, vehicle, maintenance_record, shop / — | 28 | S-04 | |
-| F-CON-02 | P1 | REQ-24 | — / contact_log (P1 추가) | 29 | S-04 | |
+| F-CON-01 | P1 | REQ-23 | customer, vehicle, maintenance_record, shop / — | 28 | S-04 | N1, N2, X15 |
+| F-CON-02 | P1 | REQ-24 | customer / contact_log (P1 추가) | 29, 14(`contactedAt`) | S-04 | N3~N9, X15 |
 | F-NTF-01 | P1 | REQ-32 | — (브라우저 저장) | — | S-09 | |
 | F-ADM-01 | P1 | REQ-41 | staff(아이디 중복) / shop, staff, service_item | 31, 32 | S-10 | L1~L4, X18 |
 | F-ADM-02 | P1 | REQ-42 | — / shop, staff | 33, 34, 35 | S-10 | L4, L15, X18 |
