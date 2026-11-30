@@ -96,7 +96,8 @@
 
 | 순서 | 기능 ID | 레포 | 이슈 제목 (안) | 착수 전에 정할 것 |
 |---|---|---|---|---|
-| V3 | — | BE | [기반] Flyway `V3` (07 6장: `staff.active`, 연락 기록 `contact_log`, 약관 동의 기록 `terms_agreement`. D-56 칼럼은 넣지 않는다) — DB 담당자 | P0-나머지 완료 뒤. chagok-backend#134. D-56 칼럼은 아래 착수 조건에 따라 별도 버전 |
+| V3 | — | BE | [기반] Flyway `V3` (07 6장: `staff.active`, 연락 기록 `contact_log`, 약관 동의 기록 `terms_agreement`. D-56 칼럼은 넣지 않는다) — DB 담당자 | P0-나머지 완료 뒤. chagok-backend#134. D-56 칼럼은 아래 V4 행 |
+| V4 | — | BE | [기반] Flyway D-56 버전 (07 6장 `V4__p1_d56_schema.sql`: `customer.status`·`anonymized_at`, `vehicle.active`) — DB 담당자 | V3 머지 뒤. chagok-backend#153. 34-1·34-2가 이 칼럼을 쓴다 |
 | 26 | F-CYC-03 | BE | [F-CYC-03] 월평균 주행거리 추정 + T16·T17 | — |
 | 27 | F-CUS-08 | FE | [F-CUS-08] 차량 약식 도면 | 도면 그림 준비 |
 | 28 | F-CON-01·02 | BE | [F-CON-01] 문자 초안·연락 결과 (contact_log, API 28·29) | — (D-59: 결과 값 6개, "연락함" 꼬리표 30일) |
@@ -106,15 +107,15 @@
 | 32 | F-STF-01, F-ITEM-01 | BE | [F-STF-01] 정비사 계정·재발급·기준표 (API 25~27, 51) + L1~L4 (L13은 30의 계정 상태 확인이 머지된 뒤에 확인하고, 그 전에는 미검증) | V3(chagok-backend#134, `staff.active`). L13만 30 뒤 (D-59: 새 항목 추가 없음, P2. D-60: 아이디·비밀번호 규칙) |
 | 33 | F-STF-01, F-ITEM-01, F-NTF-01 | FE | [F-ITEM-01] S-09 설정(정비사 추가·재발급 포함) + 아침 알림 | — (D-59: 알림 설정은 브라우저 저장, 서버·API 없음) |
 | 34 | F-STAT-01 | BE·FE | [F-STAT-01] 신규·재방문 집계 | — (D-59: 재방문 정의는 04 F-STAT-01, 화면은 홈 S-02 하단 "고객 집계" 카드). 방문 판정은 34-4와 같은 `maintenance.api` 메서드(CONVENTIONS 4장, chagok-docs#217) |
-| 34-1 | F-CUS-10 | BE | [F-CUS-10] 고객·차량 비활성화·삭제 (API 43~47, 05 `includeInactive`) + K1~K5·K8·K9 | D-56 마이그레이션 필요(V3가 아닌 별도 버전, 07 6장). POL-46 시연 범위 검토 완료(05 4.1). 판정·쓰기 조립은 `screen/lifecycle`(D-74) |
-| 34-2 | F-CUS-11 | BE | [F-CUS-11] 보관 기간 경과 고객 목록·익명화 (API 48·49, 차량 번호 가림 D-82) + K6·K7 + 34-4 응답(API 05·07 지표)에서 익명화 고객 제외(04 F-CUS-09, chagok-docs#201) | D-56 마이그레이션 필요(V3가 아닌 별도 버전, 07 6장). POL-46 시연 범위 검토 완료(05 4.1). 판정·쓰기 조립은 `screen/lifecycle`(D-74) |
+| 34-1 | F-CUS-10 | BE | [F-CUS-10] 고객·차량 비활성화·삭제 (API 43~47, 05 `includeInactive`) + K1~K5·K8·K9 | D-56 마이그레이션 `V4__p1_d56_schema.sql` 선행(chagok-backend#153, 07 6장). POL-46 시연 범위 검토 완료(05 4.1). 판정·쓰기 조립은 `screen/lifecycle`(D-74) |
+| 34-2 | F-CUS-11 | BE | [F-CUS-11] 보관 기간 경과 고객 목록·익명화 (API 48·49, 차량 번호 가림 D-82) + K6·K7 + 34-4 응답(API 05·07 지표)에서 익명화 고객 제외(04 F-CUS-09, chagok-docs#201) | D-56 마이그레이션 `V4__p1_d56_schema.sql` 선행(chagok-backend#153, 07 6장). POL-46 시연 범위 검토 완료(05 4.1). 판정·쓰기 조립은 `screen/lifecycle`(D-74) |
 | 34-3 | F-STF-01 | BE | [F-STF-01] 정비사 비활성화 (API 50, `ACCOUNT_INACTIVE`, 비활성화 전 토큰 차단 D-62) + K10·L14·X19 | V3·32·30(계정 상태 확인) 필요. K10 판정은 `screen/lifecycle`(D-74) |
 | 34-4 | F-CUS-09 | BE | [F-CUS-09] 고객 단위 지표 (API 05·07 응답 `lastVisitDate`·`visitCount`·`hasUpcomingCheck`) | — (D-56 칼럼 없이 착수 가능. 「익명화된 고객 제외」(04 F-CUS-09)는 익명화가 처음 생기는 34-2에서 더함, chagok-docs#201). 05·07 모두 `screen/visit`에서 조립(chagok-docs#217). 방문 판정은 34와 같은 `maintenance.api` 메서드(고객(차량) id 묶음, CONVENTIONS 4장), `hasUpcomingCheck` = 어느 차량이든 07 `dueCount + soonCount > 0`(05·07 일치 테스트). 08 05·07 표의 지표 타입·null은 착수 문서 PR에서 |
 | 34-5 | F-CUS-10·11 | FE | [F-CUS-10] S-05·06·07 비활성화·삭제 버튼·"비활성 포함", S-09 "보관 기간 경과 고객" 탭·정비사 비활성화 | 34-1~34-3 필요. POL-46 시연 범위 검토 완료(05 4.1) — 고객·차량 비활성화·삭제·익명화(F-CUS-10·11) 부분 전체(04 F-CUS-10·11 「구현 착수 조건」). 정비사 비활성화 버튼(F-STF-01, 34-3)만 POL-46과 무관 |
 | 34-6 | F-CUS-09 | FE | [F-CUS-09] S-05 목록 줄·S-06 상단 지표 | 34-4 필요 |
 | 35 | — | 전원 | M3 MVP 검증 → `v0.8-m3-mvp` | |
 
-- **D-56 착수 조건**: 34-1·34-2·34-5(그리고 D-56 칼럼 `customer.status`·`anonymized_at`·`vehicle.active`를 더하는 별도 마이그레이션 이슈, V3와 같은 버전에 넣지 않는다)의 구현 이슈는 05 POL-46 시연 범위 검토 완료(2026-11-29, 05 4.1)로 열 수 있다. 운영 전 남는 것(05 4.1)은 실제 고객정보 취급 전.
+- **D-56 착수 조건**: 34-1·34-2·34-5(그리고 D-56 칼럼 `customer.status`·`anonymized_at`·`vehicle.active`를 더하는 마이그레이션 이슈 — V4, chagok-backend#153. V3와 같은 버전에 넣지 않는다)의 구현 이슈는 05 POL-46 시연 범위 검토 완료(2026-11-29, 05 4.1)로 열 수 있다. 운영 전 남는 것(05 4.1)은 실제 고객정보 취급 전.
 - **계정·온보딩 선행 과제 (D-60~D-62)** — P1 이슈는 M2 통합 검증 통과 전에 열지 않는다(CONTRIBUTING 3장).
 
 | 선행 과제 | 담당 | 막는 것 | 상태 (2026-11-23) |

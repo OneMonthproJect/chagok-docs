@@ -112,7 +112,9 @@ erDiagram
 
 - UNIQUE(shop_id, id): 복합 FK 부모 키 (vehicle이 참조, 5.1). 정비소별 최근 등록순 목록(05 API)에도 쓰인다.
 - 인덱스: (shop_id, phone), (shop_id, name) 💡
-- **P1에 추가 (D-56, V3가 아니라 05 POL-46 검토 뒤의 별도 마이그레이션 버전)**: `status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK IN ('ACTIVE','INACTIVE','ANONYMIZED')`, `anonymized_at DATETIME NULL`. 익명화하면 이름 "(삭제된 고객)", `phone` 빈 문자열 `''`, `consent` 해제, `anonymized_at` 기록(1장).
+- **P1에 추가 (D-56, `V4__p1_d56_schema.sql`, 05 POL-46 시연 범위 검토 완료 뒤)**: `status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK IN ('ACTIVE','INACTIVE','ANONYMIZED')`(`ck_customer_status`), `anonymized_at DATETIME NULL`. 익명화하면 이름 "(삭제된 고객)", `phone` 빈 문자열 `''`, `consent` 해제, `anonymized_at` 기록(1장).
+  - 둘을 묶는 CHECK `ck_customer_status_anonymized_at`: `(status = 'ANONYMIZED') = (anonymized_at IS NOT NULL)`. 익명화는 되돌릴 수 없고 익명화하면 시각을 기록하므로(04 F-CUS-11) 한쪽만 바뀐 행을 DB가 막는다. 익명화 서버 코드는 `status`와 `anonymized_at`을 한 번의 저장으로 바꾼다.
+  - `status`에는 인덱스를 두지 않는다. 조회는 항상 `shop_id`로 먼저 좁히고(위 인덱스), `status` 걸러내기는 그 결과 안에서 하며 값이 거의 `ACTIVE`라 인덱스 효과가 작다. 느린 조회가 실제로 생기면 새 버전으로 더한다.
 
 ### 3.5 `vehicle` — 차량 (고객 1:N)
 
@@ -131,7 +133,7 @@ erDiagram
 - UNIQUE(shop_id, id): 복합 FK 부모 키 (maintenance_record·reservation이 참조)
 - 익명화(F-CUS-11)되면 그 고객 차량의 `plate_number`를 `익명-{vehicleId}`로 바꾼다(D-82, 05 POL-43). 칼럼·제약은 그대로(VARCHAR(20) 안, UNIQUE 없음)
 - 인덱스: (shop_id, plate_number), (shop_id, customer_id) — 뒤의 것은 복합 FK 인덱스이자 고객의 차량 목록 조회용 (이전 `(customer_id)` 대체)
-- **P1에 추가 (D-56, V3가 아니라 05 POL-46 검토 뒤의 별도 마이그레이션 버전)**: `active BOOLEAN NOT NULL DEFAULT TRUE` — 차량은 영구 보존이라 비활성화만 있다(이력 없는 차량은 이력 없는 고객 삭제 때 함께만 삭제).
+- **P1에 추가 (D-56, `V4__p1_d56_schema.sql`, 05 POL-46 시연 범위 검토 완료 뒤)**: `active BOOLEAN NOT NULL DEFAULT TRUE` — 차량은 영구 보존이라 비활성화만 있다(이력 없는 차량은 이력 없는 고객 삭제 때 함께만 삭제). `active`에는 인덱스를 두지 않는다(3.4 `status`와 같은 이유).
 
 ### 3.6 `service_item` — 정비 항목·주기 (정비소별)
 
@@ -234,7 +236,7 @@ erDiagram
 | P0-나머지 (V2) | `reservation_revision` | 지난 예약 정정·담당 재배정 이력 (D-53), 4.2 |
 | P0-나머지 (V2) | `shop.brn`·`shop.shop_address` | 서비스 관리자 화면(S-10)에서 정비소를 만들 때 입력하는 사업자등록번호·정비소 주소. 쓰는 화면·API는 P1, 칼럼만 V2에 먼저 (D-73, #122), 3.2 |
 | P1 (V3) | `staff.active` | 정비사 비활성화 (D-57) |
-| P1 (D-56 별도 버전, 05 POL-46 이후) | `customer.status`·`anonymized_at`, `vehicle.active` | 고객·차량 비활성화·익명화 (D-56). 머지된 버전은 고치지 않으므로 V3에 넣지 않는다 |
+| P1 (V4) | `customer.status`·`anonymized_at`, `vehicle.active` | 고객·차량 비활성화·익명화 (D-56). 머지된 버전은 고치지 않으므로 V3에 넣지 않고 V4로 더한다 |
 | P1 (V3) | 연락 기록 표 💡 `contact_log` | 4.3. F-CON-02 착수 때 |
 | P1 (V3) | 약관 동의 기록 표 `terms_agreement` | 4.4. V3에 포함하기로 확정(2026-11-30 DB 담당자 결정, F-AUTH-04, D-61) |
 | P2 | 방문 테이블 분리, 동의 이력, 노쇼 관리, **정비 기록 무효 처리** 등 | 상세 기획안 13장 |
@@ -372,7 +374,7 @@ erDiagram
 | `V1__init.sql` | P0-핵심 (`기반` 이슈 B-3) | 9개 테이블, 제약, 인덱스 (6.1~6.3). `staff` UNIQUE(shop_id, id), `reservation.assignee_staff_id NOT NULL` + 복합 FK + 인덱스, `maintenance_record.staff_id` 복합 FK 포함(D-51·D-57) |
 | `V2__p0_remaining.sql` | P0-나머지 | `inspect_result`(+ CHECK 2개), `reservation.status` CHECK에 `IN_PROGRESS`·`NO_SHOW`(`ck_reservation_status`를 지우고 다시 만듦), `customer.version`·`vehicle.version`(`INT NOT NULL DEFAULT 0`), `maintenance_record.updated_at`·`version`·`UNIQUE(shop_id, id)`, `maintenance_record_revision`, `reservation_revision`, `shop.brn`·`shop.shop_address`(`NOT NULL DEFAULT ''`, D-73, #122). **한 파일로**, DB 담당자가 P0-나머지 착수 때(M2 통합 검증 통과 후) 기능 이슈(12 백로그 19·24)보다 먼저 만든다 |
 | `V3__p1_schema.sql` | P1 | `staff.active`, 연락 기록 `contact_log`(4.3), 약관 동의 기록 `terms_agreement`(4.4). 약관 동의 표를 V3에 넣기로 확정(2026-11-30). 시연 시드는 바꾸지 않는다 (chagok-backend#134) |
-| (D-56 별도 버전) | P1 | `customer.status`·`anonymized_at`, `vehicle.active`. 05 POL-46(법적 근거 검토, 담당 PM, 미완료) 뒤에 연다. V3를 먼저 머지하므로 같은 버전에 넣지 않는다 |
+| `V4__p1_d56_schema.sql` | P1 | `customer.status`(+ `ck_customer_status`)·`anonymized_at`(+ `status`와 묶는 `ck_customer_status_anonymized_at`), `vehicle.active`. 기존 행은 기본값(`ACTIVE`·`NULL`·`TRUE`)으로 채운다. 05 POL-46 시연 범위 검토 완료(2026-11-29) 뒤에 연다. V3를 먼저 머지하므로 같은 버전에 넣지 않는다. 인덱스는 더하지 않는다. 시연 시드는 바꾸지 않는다 (chagok-backend#153) |
 
 D-51·D-57·D-58의 V1 변경은 V1 파일 자체에 반영한 뒤 머지됐다(chagok-backend#4, PR #5, 2026-11-23). V2도 `develop`에 머지됐다(chagok-backend#31, PR #92, 2026-11-26). 이미 머지된 마이그레이션은 고치지 않고, 바꿀 것은 다음 버전 파일로 더한다.
 
@@ -396,6 +398,7 @@ D-51·D-57·D-58의 V1 변경은 V1 파일 자체에 반영한 뒤 머지됐다(
 
 - `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4` (콜레이션은 MySQL 8 기본 `utf8mb4_0900_ai_ci`).
 - 제약에 이름을 붙인다: `uk_{테이블}_{칼럼}`, `fk_{자식}_{부모}`, `ck_{테이블}_{칼럼}`, `idx_{테이블}_{칼럼}`. MySQL은 FK·CHECK 이름이 스키마 안에서 유일해야 하고, V2가 `ck_reservation_status`를 `DROP CHECK` 후 다시 만들어야 하므로 이름이 필요하다.
+  - 칼럼이 여럿이면 `_`로 잇는다. 예: 인덱스 `idx_reservation_revision_shop_id_reservation_id_created_at`, CHECK `ck_reservation_revision_kind_status`·`ck_customer_status_anonymized_at`. 이 이름들은 규칙대로이므로 예외가 아니다.
   - 예외 ①: 규칙대로 지은 이름이 MySQL 식별자 최대 길이 64자를 넘으면 마이그레이션이 실패하므로 칼럼 이름을 줄인다(`shop_id` → `shop` 등). 칼럼 구성·순서는 바꾸지 않는다.
   - 예외 ②: 한 테이블이 같은 부모를 FK 두 개로 가리키면 `fk_{자식}_{부모}`가 겹친다(스키마 안에서 유일해야 함). 먼저 있던 FK는 규칙대로 두고(기존 FK 변경 최소화), 나중 FK는 `fk_{자식}_{역할}_{부모}`로 역할을 붙여 구분한다.
   - 예외로 지은 이름은 아래 표에 적는다.
