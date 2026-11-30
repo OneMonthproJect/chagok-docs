@@ -1206,7 +1206,8 @@ chagok-pr-review로 다른 팀원의 PR #<번호>를 리뷰하고, 내가 직접
 ### 28.1 스킬·규칙을 고칠 때와 배포 (형상관리 소유)
 
 1. `chagok-docs`에서 `chore/#번호-update-skills` 브랜치와 PR로 고칩니다(`.claude/`는 형상관리 CODEOWNERS, 등급은 20장 — 스킬 호출 조건·절차는 L2, settings.json은 L3). 코드 레포의 복사본은 고치지 않습니다.
-2. **develop 머지만으로는 팀원에게 배포되지 않습니다.** 동기화 기본 기준이 docs `origin/main`이므로, 형상관리자가 develop → main 릴리스 PR을 승인·머지한 뒤에 배포됩니다(14장). 릴리스 전 미리 보려면 `--ref origin/develop`(형상관리·작성자 확인용).
+2. **develop 머지만으로는 팀원에게 배포되지 않습니다.** 동기화 기본 기준이 docs `origin/main`이므로, 형상관리자가 develop → main 릴리스 PR을 승인·머지한 뒤에 배포됩니다(14장, chagok-docs#265 결정 1 — PM 승인 2026-11-30). 릴리스 전 미리 보려면 `--ref origin/develop`(형상관리·작성자 확인용). `.claude` 변경이 develop에 쌓이면 형상관리자가 릴리스를 앞당깁니다.
+   - **예외 — `scripts/`**: 이 기준은 복사되는 `.claude/` 사본에만 해당합니다. `scripts/`(`update-workspace.sh`·`sync-claude.sh`·`ai-tools.sh`)는 팀원이 docs develop을 받으면(fast-forward) 그 다음 실행부터 바로 develop 버전이 돕니다. 그래서 `scripts/` 변경은 L3이고, 형상관리 리뷰 없이 develop에 머지하지 않습니다(ai-rules 작업 등급).
 3. 릴리스 머지 후 형상관리자가 팀에 공지합니다: "작업을 마친 뒤 `bash chagok-docs/scripts/update-workspace.sh` → `--check` 결과 회신(28.3) → Claude Code 새 세션". 공지에 적용 커밋(`origin/main` SHA)을 적으면 팀원이 15장 결과와 맞춰 볼 수 있습니다.
 4. 문제가 생기면 형상관리자가 이전 승인 커밋을 공지하고, 팀원은 `bash chagok-docs/scripts/update-workspace.sh --ref <이전 커밋>`으로 되돌립니다(29장 「복구」).
 5. **claude.ai `.skill` 재배포**: 스킬 폴더가 바뀐 릴리스만. 바뀐 스킬 폴더(`chagok-docs/.claude/skills/<이름>/`)로 `.skill` 파일을 다시 만들어 배포하고, claude.ai 사용자는 같은 이름으로 덮어써 등록합니다. 규칙(`rules/`)·에이전트만 바뀌었으면 필요 없습니다.
