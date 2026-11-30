@@ -265,20 +265,26 @@ with tarfile.open(src, "r:gz") as a, tarfile.open(dst, "w:gz") as b:
         l = tarfile.TarInfo(sub + "/evil"); l.type = tarfile.SYMTYPE; l.linkname = "../../../../etc/passwd"; b.addfile(l)
     if kind == "hardlink":
         l = tarfile.TarInfo(sub + "/hard"); l.type = tarfile.LNKTYPE; l.linkname = sub + "/SKILL.md"; b.addfile(l)
+    # 최상위 라이선스 파일 자리에 링크를 더한다(스킬 폴더 밖이라 1) 목록 검사에 걸리지 않는 경로)
+    top = sub.split("/")[0]
+    if kind == "licsymlink":
+        l = tarfile.TarInfo(top + "/LICENSE-EVIL"); l.type = tarfile.SYMTYPE; l.linkname = "../../../../etc/passwd"; b.addfile(l)
+    if kind == "lichardlink":
+        l = tarfile.TarInfo(top + "/NOTICE-EVIL"); l.type = tarfile.LNKTYPE; l.linkname = sub + "/SKILL.md"; b.addfile(l)
 EOP
     }
-    for k in symlink hardlink exec modify; do
+    for k in symlink hardlink exec modify licsymlink lichardlink; do
       mk $k; s0=$(hs)
       out=$(CHAGOK_AI_TOOLS_SRC="$T/src-$k" bash chagok-docs/scripts/ai-tools.sh install ponytail 2>&1); rc=$?; echo "$out" | sed 's/^/    /'
-      case $k in modify) why="내용 해시" ;; *) why="링크나 실행 파일" ;; esac
+      case $k in modify) why="내용 해시" ;; lic*) why="라이선스 파일이 링크" ;; *) why="링크나 실행 파일" ;; esac
       ok "S18 $k 거부·무변경(이유: $why)" '[ -s "$T/src-$k/$top.tgz" ] && [ $rc -ne 0 ] && echo "$out" | grep -q "$why" && [ ! -e "$CHAGOK_SKILLS_DIR/ponytail" ] && [ "$s0" = "$(hs)" ]'
     done
   else
-    for k in symlink hardlink exec modify; do no "S18 $k" "python 없음"; done
+    for k in symlink hardlink exec modify licsymlink lichardlink; do no "S18 $k" "python 없음"; done
   fi
   unset CHAGOK_AI_TOOLS_SRC
 else
-  for t in "S16 install" "S16 중복" "S16 caveman" "S16 react" "S17 remove" "S17 check" "S17 거부" "S17 force" "S17 옛 기록 안내" "S17 옛 기록" "S18 symlink" "S18 hardlink" "S18 exec" "S18 modify"; do
+  for t in "S16 install" "S16 중복" "S16 caveman" "S16 react" "S17 remove" "S17 check" "S17 거부" "S17 force" "S17 옛 기록 안내" "S17 옛 기록" "S18 symlink" "S18 hardlink" "S18 exec" "S18 modify" "S18 licsymlink" "S18 lichardlink"; do
     no "$t" "$([ $OFFLINE -eq 1 ] && echo --offline || echo '고정 커밋을 받지 못함')"
   done
 fi

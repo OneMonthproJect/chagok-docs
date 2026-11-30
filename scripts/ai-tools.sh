@@ -9,7 +9,7 @@
 #
 # 스킬 설치는 파일 복사뿐이다. 훅·settings·권한·플러그인·MCP를 바꾸지 않고, 이미 있으면 건너뛴다.
 # 설치 전에 고정 커밋의 스킬 폴더를 검사한다: 내용 해시가 아래 고정값과 다르거나, 심볼릭·하드 링크나
-# 실행 파일이 있으면 설치하지 않는다. 레포 최상위의 LICENSE*·NOTICE*·COPYING*는 함께 복사한다.
+# 실행 파일이 있으면 설치하지 않는다. 레포 최상위의 LICENSE*·NOTICE*·COPYING*는 함께 복사한다(이것도 링크면 거부).
 # RTK·Context7(별도 CLI·MCP)은 실행하지 않고 공식 설치 명령만 보여 준다. 쓰는 조건은 ai-rules.md 「외부 도구」, GUIDE 11장.
 set -euo pipefail
 
@@ -34,8 +34,8 @@ CTX7_VER=0.13.1
 
 pin() { local p; for p in "${PINS[@]}"; do [ "${p%%|*}" = "$1" ] && { echo "$p"; return 0; }; done; return 1; }
 
-# 폴더 안 파일마다 "sha256 상대경로" 한 줄(정렬). .chagok-pin은 뺀다. OS와 관계없이 같은 값이 나오게 표준 입력으로 해시한다.
-filelist() { (cd "$1" && find . -type f ! -name .chagok-pin -print0 | LC_ALL=C sort -z | while IFS= read -r -d '' f; do printf '%s %s\n' "$(sha256sum < "$f" | cut -c1-64)" "${f#./}"; done); }
+# 폴더 안 파일마다 "sha256 상대경로" 한 줄(정렬). 최상위 .chagok-pin만 뺀다(하위 폴더의 같은 이름은 검사 대상). OS와 관계없이 같은 값이 나오게 표준 입력으로 해시한다.
+filelist() { (cd "$1" && find . -type f ! -path ./.chagok-pin -print0 | LC_ALL=C sort -z | while IFS= read -r -d '' f; do printf '%s %s\n' "$(sha256sum < "$f" | cut -c1-64)" "${f#./}"; done); }
 treehash() { filelist "$1" | sha256sum | cut -c1-64; }
 # 설치 때 기록한 파일 목록과 지금 폴더를 비교해 달라진 파일(바뀜·추가·삭제)의 경로를 찍는다.
 # diff는 차이가 있으면 1을 돌려주므로(set -e·pipefail) 종료 코드를 무시한다.
@@ -102,9 +102,14 @@ install_one() (
   # 3) 레포 최상위 라이선스 고지(LICENSE*·NOTICE*·COPYING*)를 같이 둔다. 스킬 폴더에 같은 이름이 있으면 그것을 쓴다.
   # 목록에서 최상위 파일만 골라 이름 그대로 푼다(--wildcards 같은 GNU 전용 옵션 없이).
   tar -tzf "$tmp/src.tgz" | grep -E "^$top/(LICENSE|NOTICE|COPYING)[^/]*$" > "$tmp/lic.list" || true
-  if [ -s "$tmp/lic.list" ]; then (cd "$tmp" && tar -xzf src.tgz -T lic.list) || { echo "실패: 라이선스 파일을 풀지 못했습니다(아무것도 바뀌지 않음)" >&2; return 1; }; fi
+  if [ -s "$tmp/lic.list" ]; then
+    # 라이선스 파일도 풀기 전에 목록으로 링크(l·h)를 거부한다(1)과 같은 기준). 푼 뒤에도 [ -L ]로 한 번 더 거른다.
+    badlic="$(tar -tvzf "$tmp/src.tgz" -T "$tmp/lic.list" 2>/dev/null | awk '$1 ~ /^[lh]/ {print}')"
+    if [ -n "$badlic" ]; then echo "실패: 라이선스 파일이 링크라 설치하지 않습니다(아무것도 바뀌지 않음):" >&2; printf '  %s\n' "$badlic" >&2; return 1; fi
+    (cd "$tmp" && tar -xzf src.tgz -T lic.list) || { echo "실패: 라이선스 파일을 풀지 못했습니다(아무것도 바뀌지 않음)" >&2; return 1; }
+  fi
   for f in "$tmp/$top"/LICENSE* "$tmp/$top"/NOTICE* "$tmp/$top"/COPYING*; do
-    [ -f "$f" ] && [ ! -e "$tmp/$top/$sub/$(basename "$f")" ] && cp "$f" "$tmp/$top/$sub/"
+    [ -f "$f" ] && [ ! -L "$f" ] && [ ! -e "$tmp/$top/$sub/$(basename "$f")" ] && cp "$f" "$tmp/$top/$sub/"
   done
   { printf 'repo %s\nsha %s\npath %s\nlicense %s\ntreehash %s\ninstalled-by chagok-docs/scripts/ai-tools.sh\n' "$repo" "$sha" "$sub" "$lic" "$hash"
     filelist "$tmp/$top/$sub" | sed 's/^/file /'; } > "$tmp/$top/$sub/.chagok-pin"
