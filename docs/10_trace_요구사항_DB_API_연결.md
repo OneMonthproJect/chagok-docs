@@ -43,8 +43,8 @@ ID가 바뀌면 원본 문서를 먼저 고치고 이 표를 맞춘다. 이 표�
 | F-CYC-03 | P1 | REQ-21 | maintenance_record / — | 10, 14 | — | T16~T21 |
 | F-CUS-08 | P1 | REQ-22 | (10의 응답) | 10 | S-07 | |
 | F-CUS-09 | P1 | REQ-35 | customer, vehicle, maintenance_record, service_item, reservation / — | 05, 07 | S-05, S-06 | |
-| F-CUS-10 | P1 | REQ-33 | customer, vehicle, reservation, maintenance_record / customer(status, D-56 별도 버전), vehicle(active, D-56 별도 버전) | 43~47 (05 `includeInactive`) | S-06, S-07 | K1~K5, K8, K9, X15 |
-| F-CUS-11 | P1 | REQ-34 | customer, vehicle, reservation, maintenance_record / customer(status·anonymized_at, D-56 별도 버전) | 48, 49 | S-09 | K6~K9, X15 |
+| F-CUS-10 | P1 | REQ-33 | customer, vehicle, reservation, maintenance_record / customer(status, V4), vehicle(active, V4) | 43~47 (05 `includeInactive`) | S-06, S-07 | K1~K5, K8, K9, X15 |
+| F-CUS-11 | P1 | REQ-34 | customer, vehicle, reservation, maintenance_record / customer(status·anonymized_at, V4) | 48, 49 | S-09 | K6~K9, X15 |
 | F-CON-01 | P1 | REQ-23 | customer, vehicle, maintenance_record, shop / — | 28 | S-04 | |
 | F-CON-02 | P1 | REQ-24 | — / contact_log (P1 추가) | 29 | S-04 | |
 | F-NTF-01 | P1 | REQ-32 | — (브라우저 저장) | — | S-09 | |
@@ -112,4 +112,4 @@ X16(서비스 관리자 토큰으로 36~52 → 403)은 36~52를 쓰는 모든 �
 | `V1__init.sql` | P0-핵심 (B-3) | 9개 테이블, 복합 FK 8개(+ `reservation`·`maintenance_record`의 담당 정비사 → `staff`), 부모 UNIQUE(shop_id, id) 5개(`staff` 추가), `reservation.assignee_staff_id`, CHECK·인덱스 | P0-핵심 전부 |
 | `V2__p0_remaining.sql` (07 6.4) | P0-나머지 (12 백로그 V2) | `inspect_result`, `NO_SHOW`, `IN_PROGRESS`, `customer.version`, `vehicle.version`, `maintenance_record.updated_at`·`version`·UNIQUE, `maintenance_record_revision`, `reservation_revision`, `shop.brn`·`shop.shop_address`(D-73) | F-MNT-03·04, F-CYC-02, F-RSV-08·09·10, F-CUS-06, F-ADM-01(P1, 칼럼만 먼저) |
 | `V3__p1_schema.sql` | P1 | `staff.active`, `contact_log`, `terms_agreement`(07 4.4, V3에 포함 확정 2026-11-30) | F-STF-01, F-CON-02, F-AUTH-04 |
-| (D-56 별도 버전) | P1 | `customer.status`·`anonymized_at`, `vehicle.active` — V3에 넣지 않는다(07 6장, 12 6장 D-56 착수 조건) | F-CUS-10·11 |
+| `V4__p1_d56_schema.sql` | P1 | `customer.status`·`anonymized_at`, `vehicle.active` — V3에 넣지 않는다(07 6장, 12 6장 D-56 착수 조건) | F-CUS-10·11 |
