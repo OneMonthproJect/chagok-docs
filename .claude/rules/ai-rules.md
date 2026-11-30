@@ -1,6 +1,6 @@
 # AI 공용 규칙 — 차곡 세 레포 공통
 
-> 원본: `chagok-docs/.claude/rules/ai-rules.md`. 코드 레포의 `.claude/rules/`는 `scripts/sync-claude.sh`가 복사한 사본이다. **사본을 고치지 말고 `chagok-docs`에서 고친다.**
+> 원본: `chagok-docs/.claude/rules/ai-rules.md`. 코드 레포의 `.claude/rules/`는 `scripts/sync-claude.sh`가 복사한 사본이다(기본 기준 docs `origin/main`, `CONTRIBUTING.md` 0장, chagok-docs#265 결정 1). **사본을 고치지 말고 `chagok-docs`에서 고친다.**
 > 규칙 자체의 원본은 `CONVENTIONS.md`(코드 구조)·`CONTRIBUTING.md`(협업)·기준 문서(00·04·07·08)이고, 이 파일은 그것을 가리키며 AI에게만 해당하는 것만 적는다.
 
 ## 작업 폴더와 경로

@@ -13,7 +13,7 @@
 | `chagok-frontend` | React 화면 | 프론트 기능(화면 하나), 프론트 버그, 프론트 `기반` |
 
 - **원본은 한 곳에만.** 기준 문서·협업 규칙·코드 규칙·공용 AI 설정은 `chagok-docs`에만 둡니다. 코드 레포에 복사해 커밋하지 않습니다.
-- 세 레포는 작업 폴더 `chagok/` 안에 나란히 clone합니다(`scripts/setup-workspace.sh`). 코드 레포의 AI 설정은 `scripts/sync-claude.sh`로 복사해 쓰고, 복사본은 커밋되지 않습니다.
+- 세 레포는 작업 폴더 `chagok/` 안에 나란히 clone합니다(`scripts/setup-workspace.sh`). 코드 레포의 AI 설정은 `scripts/sync-claude.sh`로 복사해 쓰고, 복사본은 커밋되지 않습니다. 기본 복사 기준은 docs `origin/main`(릴리스된 버전)이라 develop 머지만으로는 팀원에게 퍼지지 않습니다(chagok-docs#265 결정 1, GUIDE 28.1).
 - 다른 레포의 이슈·PR은 `OneMonthproJect/chagok-docs#12`처럼 레포 이름을 붙여 적습니다. 진행 상태는 Organization의 Projects 보드 하나로 세 레포를 함께 봅니다.
 
 ## 1. 한눈에 보기
@@ -193,6 +193,7 @@ GitHub 기본 브랜치는 `main`, 팀원 PR이 모이는 통합 브랜치는 `d
 6. 모든 지적에 처리 결과(수정·미룸·반영 안 함)를 답글로 남기고 해결 처리. CodeRabbit 리뷰는 머지 차단 조건이 아니며, 최종 판단은 형상관리자가 한다
 7. 세 레포 main을 함께 받아 빈 DB에서 시나리오 A·B와 격리 시연 확인 후 **Merge commit**으로 머지
 8. 세 레포에 같은 태그 생성 → GitHub Release의 "Generate release notes"로 변경 목록 자동 작성
+9. `chagok-docs`의 `.claude/rules·skills·agents`가 바뀐 릴리스면 형상관리자가 팀에 동기화 공지를 하고, 스킬 폴더가 바뀌었으면 `.skill`을 재배포한다(GUIDE 28.1). 이 사본은 0장대로 docs `origin/main` 기준이라 이 릴리스가 팀원 배포 시점이다(chagok-docs#265 결정 1). CONTRIBUTING·CONVENTIONS·`scripts/`는 사본이 아니어서 팀원이 docs develop을 받으면 바로 적용된다
 
 CodeRabbit은 지적만 하고 머지하지 않는다. 이슈 close는 팀원 PR이 develop에 머지될 때 `issue-close`가 하고, 릴리스 PR에서는 일어나지 않는다(`issue-close`는 develop 대상 PR만 보고, 릴리스 PR에는 닫는 키워드가 없다). 브랜치 자동 삭제를 꺼 두었으므로 릴리스 PR을 머지해도 `develop`은 남는다. 릴리스 PR 화면의 Delete branch는 누르지 않는다.
 
