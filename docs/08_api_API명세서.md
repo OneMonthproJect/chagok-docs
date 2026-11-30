@@ -767,7 +767,7 @@ P0-나머지 요청 예시:
 | activeReservation | 유효 예약 `{ reservationId, reservedAt }` 또는 null ("예약 있음"). 유효 예약 = `RESERVED` + 예약 날짜 ≥ 오늘, 또는 `IN_PROGRESS`(P0-나머지) (D-22, D-52, 16의 R3과 같은 기준) |
 | contactedAt | (P1, chagok-docs#263) 그 고객의 가장 최근 연락 기록(29)의 날짜(date, `contact_log.contacted_at`의 서울 날짜). 기록한 날 D부터 D+29일까지 값이 있고 D+30일부터 `null`(「연락함(날짜)」 꼬리표 30일, D-59, 04 F-CON-02). 결과 값과 관계없이 모든 기록을 센다. 고객 단위 값이라 같은 고객의 차량 줄에는 같은 값. 대상 판정·정렬에는 영향 없음. 예: `"contactedAt": "2026-11-21"` |
 
-`targetItems[]`의 `status`·`nextDueDate`는 10을 주행거리 없이 부른 결과와 같고(`baseDate` = 10의 `baseRecord.date`), 대상 판정은 날짜 기준이다(F-CYC-01: P0에서 km만 넘은 차량은 뜨지 않음).
+`targetItems[]`의 `status`·`nextDueDate`는 10을 주행거리 없이 부른 결과와 같고(`baseDate` = 10의 `baseRecord.date`), 대상 판정은 날짜 기준이다(F-CYC-01: P0에서 km만 넘은 차량은 뜨지 않음). P1부터 F-CYC-03 예상일 포함(`dueReason` `DATE`).
 
 ```json
 {
@@ -1482,8 +1482,8 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 28 | — | `{ customerId, phone(전체), text }` | 14 대상 고객만(미동의·대상 항목 없음 포함 그 밖은 404). `text` 끝에는 수신거부 안내 한 줄(「수신을 원하지 않으시면 {정비소 연락처}로 알려 주세요」)이 고정으로 붙는다(D-81, 05 POL-115). 상세 8.3 |
 | 29 | `{ customerId, result, memo? }` | `{ contactId }` | `result`는 6개 값: 예약함 `RESERVED`·부재 `ABSENT`·이미 정비함 `ALREADY_DONE`·연락함 `CONTACTED`·번호 오류 `WRONG_NUMBER`·연락 거부 `REFUSED` (04 F-CON-02). "연락 거부"는 화면이 동의 해제 확인 대화상자를 띄우고 자동 해제하지 않는다. 상세 8.3 |
 | 30 | `?from=&to=` | `{ newCustomers, returningCustomers }` | 재방문 정의는 04 F-STAT-01 한 곳(그 기간에 방문 기록이 있고 그 이전에도 방문 기록이 있는 고객). 화면은 홈(S-02) "고객 집계" 카드. 표·JSON은 8.2 |
-| 31 | — | `[{ shopId, name, status, createdAt }]` | 정비소 안의 숫자는 주지 않음 |
-| 32 | `{ name, phone, owner: { loginId, name, temporaryPassword } }` | `{ shopId, ownerStaffId }` | 기본 기준표 6행을 함께 생성. 사장 아이디·임시 비밀번호는 26과 같은 규칙, 아이디 중복이면 409 `CONFLICT`이고 정비소도 만들지 않음(한 트랜잭션). 사업자등록번호·정비소 주소 필드는 10장 ❓8. 상세 8.1 |
+| 31 | — | `[{ shopId, name, status, createdAt }]` | 정비소 안의 숫자는 주지 않음. 사업자등록번호·정비소 주소(`brn`·`shopAddress`)도 주지 않음(8.1 32) |
+| 32 | `{ name, phone, brn, shopAddress, owner: { loginId, name, temporaryPassword } }` | `{ shopId, ownerStaffId }` | 기본 기준표 6행을 함께 생성. 사장 아이디·임시 비밀번호는 26과 같은 규칙, 아이디 중복이면 409 `CONFLICT`이고 정비소도 만들지 않음(한 트랜잭션). `brn`(사업자등록번호)·`shopAddress`(정비소 주소)는 필수(D-73). 상세 8.1 |
 | 33·34 | — | `{ shopId, status }` | 정지·재개 |
 | 35 | `{ temporaryPassword }` | 없음 | 사장 계정 `password_change_required = true`. 임시 비밀번호는 비밀번호 규칙(8.1) |
 | 43·44 | — | (P1 착수 PR에서 확정) | 고객 비활성화·활성화 (F-CUS-10, 사장). 에러 `NOT_FOUND`, `HAS_ACTIVE_RESERVATION`(43), `FORBIDDEN`. POL-46 확인 후 구현 착수 |
@@ -1546,6 +1546,8 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 {
   "name": "새길카센터",
   "phone": "02-0000-0003",
+  "brn": "123-45-67890",
+  "shopAddress": "서울시 새길구 새길로 1",
   "owner": { "loginId": "owner_new01", "name": "정사장", "temporaryPassword": "********" }
 }
 ```
@@ -1556,7 +1558,41 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 정비소·사장 계정(`password_change_required = true`)·기본 기준표 6행을 한 트랜잭션으로 만든다. 에러: `INVALID_INPUT`, `CONFLICT`(사장 아이디 중복 — 정비소도 만들지 않음), `FORBIDDEN`(사장·정비사 토큰, X18)
 
-- 정비소 정보로 사업자등록번호·정비소 주소도 받는다(D-73, 저장 칼럼 07 3.2 `shop.brn`·`shop.shop_address`). 요청 필드 이름·필수 여부·형식 검증·`INVALID_INPUT` 조건은 정하지 않았다(10장 ❓8). 정한 뒤 위 JSON 예시와 함께 채운다.
+**사업자등록번호·정비소 주소** (D-73, 저장 칼럼 07 3.2 `shop.brn`·`shop.shop_address`, chagok-docs#126 PM 채택)
+
+| 요청 | 타입 | 필수 | 검증 | 저장 |
+|---|---|---|---|---|
+| brn | string | ○ | 앞뒤 공백을 뺀 뒤 숫자와 하이픈만 받는다. 하이픈을 뺀 뒤 **숫자 10자리**. 검증번호(체크섬) 계산은 하지 않는다 | 하이픈을 뺀 숫자 10자리(예시는 `1234567890`). UNIQUE 없음(07 3.2) |
+| shopAddress | string | ○ | 앞뒤 공백을 뺀 뒤 1~200자. 주소 검색·외부 API 없음 | 앞뒤 공백을 뺀 값 |
+
+- 어긋나면 400 `INVALID_INPUT`. 다른 칸 오류와 함께 `fieldErrors`에 모은다(0.2). 문구는 화면 blur 검사(09 S-10)와 같다.
+
+  | field | 경우 | reason |
+  |---|---|---|
+  | `brn` | 없음·빈 값·공백만 | 필수 입력입니다. |
+  | `brn` | (값이 있을 때) 하이픈을 뺀 뒤 숫자 10자리가 아님, 숫자·하이픈 밖의 문자 | 사업자등록번호는 숫자 10자리로 입력해 주세요. |
+  | `shopAddress` | 없음·공백만 | 필수 입력입니다. |
+  | `shopAddress` | 공백을 뺀 뒤 200자 초과 | 200자 이하로 입력해 주세요. |
+
+  한 칸에는 문구 하나만 넣는다(빈 값이면 필수 문구만).
+
+  ```json
+  {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "INVALID_INPUT",
+      "message": "입력값을 확인해 주세요.",
+      "fieldErrors": [
+        { "field": "brn", "reason": "사업자등록번호는 숫자 10자리로 입력해 주세요." },
+        { "field": "shopAddress", "reason": "필수 입력입니다." }
+      ],
+      "details": null
+    }
+  }
+  ```
+
+- 두 값은 정비소 목록(31)에 넣지 않는다(개인사업자의 사업자등록번호는 개인정보일 수 있어 노출을 늘리지 않음). 이 필수·검증 규칙은 32로 만드는 새 정비소부터이고, V2 이전에 있던 행(빈 문자열 `''`)은 그대로 둔다. 시연 시드 정비소는 이 저장 형식과 같은 숫자 10자리 가짜 값이다(07 3.2·7.1).
 
 #### 35 POST `/api/admin/shops/{shopId}/owner-password-reset` — 사장 임시 비밀번호 재발급 (서비스 관리자)
 
@@ -1634,7 +1670,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 ### 8.3 28·29 문자 초안·연락 결과 기록 (P1, F-CON-01·02, chagok-docs#263)
 
-사장·정비사(06, D-57). 로그인 계정의 정비소만(요청의 `shopId`는 읽지 않음, X8). 28은 `screen/target`이 조립하고, 29는 `domain/contact`가 `customer.api`로 소속만 확인하고 저장한다(CONVENTIONS 3장, chagok-docs#263 (a)). 두 API 모두 새 에러 코드는 없다.
+사장·정비사(06, D-57). 로그인 계정의 정비소만(요청의 `shopId`는 읽지 않음, X8). 28은 `screen/target`이 조립하고(정비소명·정비소 연락처는 `shop.api`에서 읽기만, chagok-docs#263 PM 답), 29는 `domain/contact`가 `customer.api`로 소속만 확인하고 저장한다(CONVENTIONS 3장, chagok-docs#263 (a)). 두 API 모두 새 에러 코드는 없다.
 
 #### 28 GET `/api/targets/{customerId}/message-draft` — 문자 초안
 
@@ -1718,7 +1754,7 @@ X4·X5·X11·X17의 DB 쪽 방어(복합 FK)는 07 6.3 V1-3~V1-5로 따로 확�
 
 P1 착수 때 정하기로 했던 항목(연락 결과 값, "연락함" 유지 기간, 알림 저장 위치, 재방문 정의, 새 항목 추가)은 D-59로 확정했다(8장 27·29·30, F-NTF-01은 브라우저 저장이라 API 없음).
 
-P0-핵심 API 계약 점검(chagok-docs#56)에서 남긴 ❓ 6건과 chagok-docs#50(API 24 역할, 사장·정비사 → 서비스 관리자 API 403, 격리 시험 범위·B 정비소 예약 데이터)은 **D-63(2026-11-23 팀 회의, chagok-docs#65)으로 확정**했다. 그 반영에서 새로 생긴 ❓는 아래 7번 하나였고, 8번은 D-73(chagok-docs#128)에서 남겼다.
+P0-핵심 API 계약 점검(chagok-docs#56)에서 남긴 ❓ 6건과 chagok-docs#50(API 24 역할, 사장·정비사 → 서비스 관리자 API 403, 격리 시험 범위·B 정비소 예약 데이터)은 **D-63(2026-11-23 팀 회의, chagok-docs#65)으로 확정**했다. 그 반영에서 새로 생긴 ❓는 아래 7번 하나였다. D-73(chagok-docs#128)에서 남긴 8번(사업자등록번호·정비소 주소의 요청 필드·검증·목록 표시)은 chagok-docs#126 PM 채택(2026-11-29)으로 8.1 32·09 S-10에 정하고 지웠다.
 
 | 옛 ❓ | 위치 | 확정 (D-63) | 반영 |
 |---|---|---|---|
@@ -1736,7 +1772,6 @@ P0-핵심 API 계약 점검(chagok-docs#56)에서 남긴 ❓ 6건과 chagok-docs
 | ❓ | 위치 | 정할 것 | 막는 이슈 (12 백로그) |
 |---|---|---|---|
 | 7 | 8.1 51 | 비활성 정비사를 재발급 대상으로 했을 때 응답(허용 / 400 / 404 등). D-60·D-62는 정하지 않았다 | 정비사 계정 BE(32) |
-| 8 | 8.1 32, 09 S-10 | 사업자등록번호·정비소 주소의 요청 필드 이름·필수 여부·형식 검증(`INVALID_INPUT` 조건), S-10 입력란의 blur 검사·오류 문구, 정비소 목록(31)에 두 값을 보여 줄지. 칼럼은 D-73으로 V2에 있다(07 3.2). `brn` 저장 형식은 숫자 10자리(입력은 하이픈 허용, 저장은 하이픈 제거)로 확정(2026-11-30, 07 3.2). 요청 필드 이름·필수 여부·오류 조건은 P1 API 32 착수 때 정한다 | 정비소 개설 BE(30)·FE(31) |
 | 9 | 8.3 29, 8장 45, 07 4.3 | (chagok-docs#263 PR 리뷰에서 나옴) ① 비활성·익명화 고객(D-56, V4 뒤)에게 29 기록을 허용할지(04 F-CUS-10은 새 예약·정비 기록 불가만 정함). ② 29는 대상 여부를 보지 않아 이력(정비 기록·예약)이 없는 고객에게도 `contact_log`가 생길 수 있다. 45 고객 삭제는 「이력 없음 → 자식부터 삭제」인데 `contact_log` FK가 `RESTRICT`(V3)라 지우지 않으면 500이 된다 — 연락 기록을 이력으로 볼지(→ 409 `HAS_HISTORY`) 함께 지울지 | 34-1(chagok-backend#154, 45), 28(chagok-backend#138) |
 
 D-19(화면 세부)는 그 후속(00 D-19)에서 정한다.
