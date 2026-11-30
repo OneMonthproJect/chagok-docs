@@ -8,7 +8,7 @@
 #   작업 폴더(chagok/)에서   bash chagok-docs/scripts/sync-claude.sh chagok-backend chagok-frontend
 #   코드 레포 루트에서       bash ../chagok-docs/scripts/sync-claude.sh
 #   읽기 전용 확인           --check            (파일·Git 상태를 바꾸지 않음)
-#   승인 버전 지정·복구      --ref <커밋|origin/develop>   (origin/develop·origin/main에 머지된 커밋만)
+#   버전 지정·복구           --ref <커밋|origin/develop>   (origin/develop·origin/main에 머지된 커밋만 받음. 승인 증명은 아님)
 #   손으로 고친 사본이 있어도 진행  --force     (고친 파일은 작업 폴더 .claude-sync-backup/에 보관)
 # 원격 최신을 받으려면 먼저 git -C chagok-docs fetch origin (update-workspace.sh가 함께 한다).
 set -euo pipefail
@@ -98,6 +98,10 @@ for t in "${targets[@]}"; do
       [ -f "$C/$f" ] || continue
       if ! cmp -s "$TMP/prev$n/.claude/$f" "$C/$f"; then edited+=("$f"); fi
     done < "$TMP/prev.list"
+    # 원본에 새로 생긴 파일과 같은 이름의 개인 파일: 지난번에 복사한 것이 아니므로 손댄 파일과 같게 보호한다.
+    for f in "${write[@]+"${write[@]}"}"; do
+      [ -f "$C/$f" ] && ! grep -qxF -- "$f" "$TMP/prev.list" && edited+=("$f")
+    done
     while IFS= read -r f; do
       grep -qxF -- "$f" "$TMP/new.list" && continue
       [ -f "$C/$f" ] || continue
@@ -125,7 +129,7 @@ for t in "${targets[@]}"; do
   if [ $same -eq 1 ]; then
     if [ $recok -eq 1 ] || [ "$prevver" = "$VER" ]; then echo "최신(복사 안 함) $label"; continue; fi
   elif [ $known -eq 1 ] && [ ${#edited[@]} -gt 0 ] && [ $FORCE -eq 0 ]; then
-    echo "건너뜀: $name — 사본을 손으로 고친 파일이 있습니다: ${edited[*]}"
+    echo "건너뜀: $name — 사본을 손으로 고쳤거나 원본과 같은 이름으로 만든 파일이 있습니다: ${edited[*]}"
     echo "        고친 내용이 필요하면 chagok-docs 원본으로 옮기고, 버려도 되면 --force로 다시 실행하세요(백업됨)."
     rc=1; continue
   fi
@@ -137,7 +141,8 @@ for t in "${targets[@]}"; do
     if [ ${#edited[@]} -gt 0 ]; then
       bk="$WS/.claude-sync-backup/$name-$stamp"
       for f in "${edited[@]}"; do mkdir -p "$bk/$(dirname "$f")"; cp -p "$C/$f" "$bk/$f"; done
-      echo "백업: 손댄 파일 ${#edited[@]}개 → $bk"
+      if [ $known -eq 1 ]; then echo "백업: 손댄 파일 ${#edited[@]}개 → $bk"
+      else echo "백업: 이전 동기화 기록이 없어 원본과 다른 기존 파일 ${#edited[@]}개를 덮어쓰기 전에 보관 → $bk"; fi
     fi
     for s in "${SUBS[@]}"; do
       if [ -d "$C/$s" ]; then cp -a "$C/$s" "$work/stage/$s"; else mkdir -p "$work/stage/$s"; fi
