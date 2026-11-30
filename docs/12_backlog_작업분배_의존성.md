@@ -97,6 +97,7 @@
 | 순서 | 기능 ID | 레포 | 이슈 제목 (안) | 착수 전에 정할 것 |
 |---|---|---|---|---|
 | V3 | — | BE | [기반] Flyway `V3` (07 6장: `staff.active`, 연락 기록 `contact_log`, 약관 동의 기록 `terms_agreement`. D-56 칼럼은 넣지 않는다) — DB 담당자 | P0-나머지 완료 뒤. chagok-backend#134. D-56 칼럼은 아래 착수 조건에 따라 별도 버전 |
+| V4 | — | BE | [기반] Flyway D-56 버전 (07 6장 `V4__p1_d56_schema.sql`: `customer.status`·`anonymized_at`, `vehicle.active`) — DB 담당자 | V3 머지 뒤. chagok-backend#153. 34-1·34-2가 이 칼럼을 쓴다 |
 | 26 | F-CYC-03 | BE | [F-CYC-03] 월평균 주행거리 추정 + T16·T17 | — |
 | 27 | F-CUS-08 | FE | [F-CUS-08] 차량 약식 도면 | 도면 그림 준비 |
 | 28 | F-CON-01·02 | BE | [F-CON-01] 문자 초안·연락 결과 (contact_log, API 28·29) | — (D-59: 결과 값 6개, "연락함" 꼬리표 30일) |
