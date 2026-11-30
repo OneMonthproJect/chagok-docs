@@ -25,7 +25,9 @@
 | 정비소 | 요청에 `shopId`를 받지 않는다. 토큰의 `shop_id`만 쓴다 (I-3) |
 | 공통 오류 | 정비소 API(03~23, 36~52, 그 밖의 P1 정비소 API)는 모두 401 `AUTH_REQUIRED`(토큰 없음·만료)·403 `FORBIDDEN`(서비스 관리자 토큰)·500 `INTERNAL_ERROR`가 날 수 있다. P1부터 403 `PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`·`ACCOUNT_INACTIVE`(0.6)도 날 수 있다. 서비스 관리자 API(31~35)는 사장·정비사 토큰이면 403 `FORBIDDEN`(X18). 각 API의 "에러" 줄에는 그 밖의 것만 적는다 |
 | 요청 본문 안의 id | 경로 id와 본문 `vehicleId`(16)는 그 정비소 것이 아니면 404 `NOT_FOUND`. 본문의 정비 항목 id(`records[].itemId`, `purpose.itemIds`)는 없음·남의 것·쓰지 않는 항목 모두 400 `INVALID_INPUT` + `fieldErrors` (같은 응답이라 남의 것인지 드러나지 않음, X11). **담당 정비사 id(`assigneeId`, `mechanicId`, P0-나머지)도 없음·남의 것·비활성 모두 400 `INVALID_INPUT` + `fieldErrors`** (X13) |
-| 주행거리·연식 (D-63 B03·B04) | 주행거리(`mileage`·`latestMileage`·`externalMileage`, 10의 쿼리 `mileage` 포함)는 **정수 0~2,000,000**(km). 연식(`modelYear`)은 **1980 ~ 현재 연도 + 1**이고 현재 연도는 서버 `Clock`(Asia/Seoul)으로 계산한다. 범위 밖·정수가 아닌 값은 400 `INVALID_INPUT` + 그 필드의 `fieldErrors`. 둘 다 선택 입력이며 차량에 비어 있으면 정비 시작 때 필수(D-58)인 것은 그대로 |
+| 입력 상한 (D-84) | 검색어 `q`(05)는 공백·하이픈을 빼기 전 50자 이하, `records[]`(12)·`purpose.itemIds`(16·19)는 20개 이하. 넘으면 형식 검증 단계(소유 확인보다 먼저)에서 400 `INVALID_INPUT`, `fieldErrors[].field`는 `q`·`records`·`purpose.itemIds`. 새 에러 코드·응답 모양 없음 |
+| 요청 ID (D-85) | 서버가 요청마다 만드는 요청 ID는 서버 로그 전용이다. 응답 본문·헤더에 넣지 않는다 |
+| 주행거리·연식 (D-63 B03·B04) | 주행거리(`mileage`·`latestMileage`·`externalMileage`, 10의 쿼리 `mileage` 포함)는 **정수 0~2,000,000**(km). 연식(`modelYear`)은 **1980 ~ 현재 연도 + 1**이고 현재 연도는 서버 `Clock`(Asia/Seoul)으로 계산한다. 범위 밖은 400 `INVALID_INPUT` + 그 필드의 `fieldErrors`. 정수가 아닌 값은 요청 본문이면 0.2(본문을 읽을 수 없음)대로 400 `INVALID_INPUT` + `fieldErrors` 빈 배열, 쿼리(10의 `mileage`)면 그 필드의 `fieldErrors`(지금 `GlobalExceptionHandler` 동작, chagok-docs#227). 둘 다 선택 입력이며 차량에 비어 있으면 정비 시작 때 필수(D-58)인 것은 그대로 |
 | 예시 값 | 07 시드 구성의 값. 오늘(D)은 예시에서 `2026-11-24`로 둔다. 담당 정비사 이름은 시드 계정 이름(사장 `owner_a` 박사장, 정비사 `mech_a` 김정비) |
 
 ### 0.2 공통 응답
@@ -579,7 +581,7 @@ P1부터 응답에 `active`가 붙는다. 고객이 익명화되었으면 `custo
 }
 ```
 
-예시는 6개 중 2개만 적었다. 실제 응답은 쓰는 항목 전부(`sortOrder` 순). 에러: `NOT_FOUND` (X6), `INVALID_INPUT`(음수)
+예시는 6개 중 2개만 적었다. 실제 응답은 쓰는 항목 전부(`sortOrder` 순). 에러: `NOT_FOUND` (X6), `INVALID_INPUT`(범위 밖)
 
 P0-나머지부터 `items[]`마다 `lastDecline`·`lastCaution`이 붙는다(해당 없으면 `null`). 두 값은 상태를 바꾸지 않는다(F-CYC-02). 둘 다 "그 항목의 가장 최근 기록" 하나에서 나오므로 **한 항목에 동시에 붙지 않는다**. `lastDecline`은 기준 기록(교체·외부)이 아직 없어도(거절만 있어도) 붙는다(`baseRecord`는 `null`, `status`는 `UNKNOWN`). 예: 07 7.2 시드 11바0006(차량 6)의 엔진오일 — 기준은 교체 D-8M이라 도래이고, 그 뒤 거절 D-1M이 있어 `lastDecline`이 붙는다(오늘 D = 2026-11-24 기준 값).
 
