@@ -1491,7 +1491,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 46·47 | — | (P1 착수 PR에서 확정) | 차량 비활성화·활성화 (F-CUS-10, 사장). 차량은 비활성화만(물리 삭제 없음). 에러 `NOT_FOUND`, `HAS_ACTIVE_RESERVATION`(46), `FORBIDDEN`. POL-46 확인 후 구현 착수 |
 | 48 | `?page=&size=` | `items: [ { customerId, name(마스킹 없음), lastVisitDate, baseDate, vehicles } ]` | 보관 기간 경과 고객 목록 (F-CUS-11, 사장). 쪽 나누기 사용(0.1). POL-46 확인 후 구현 착수 |
 | 49 | — | `{ customerId, anonymizedAt }` | 익명화 (F-CUS-11, 사장, 되돌릴 수 없음). 이름·연락처와 함께 그 고객 차량의 `plateNumber`를 `익명-{vehicleId}`로 바꾼다(D-82, 05 POL-43). 에러 `NOT_FOUND`, `RETENTION_NOT_REACHED`, `HAS_ACTIVE_RESERVATION`, `FORBIDDEN`. POL-46 시연 범위 검토 완료(05 4.1) |
-| 50 | — | (P1 착수 PR에서 확정) | 정비사 비활성화 (F-STF-01, 사장). 에러 `HAS_ACTIVE_RESERVATION`(그 정비사가 담당한 유효 예약이 있음), 사장 본인은 400 `INVALID_INPUT`, `FORBIDDEN`. 비활성 정비사는 로그인할 수 없고(`ACCOUNT_INACTIVE`) 36 담당 후보에서 빠진다. **비활성화 전에 받은 토큰으로 부르는 정비소 API도 403 `ACCOUNT_INACTIVE`**(0.6, D-62) |
+| 50 | — | `{ staffId, active }` (`active`는 항상 `false`) | 정비사 비활성화 (F-STF-01, 사장). 상세 8.1. 에러 `HAS_ACTIVE_RESERVATION`(그 정비사가 담당한 유효 예약이 있음), 사장 본인은 400 `INVALID_INPUT`, `FORBIDDEN`. 비활성 정비사는 로그인할 수 없고(`ACCOUNT_INACTIVE`) 36 담당 후보에서 빠진다. **비활성화 전에 받은 토큰으로 부르는 정비소 API도 403 `ACCOUNT_INACTIVE`**(0.6, D-62) |
 | 51 | `{ temporaryPassword }` | 없음 | 정비사 임시 비밀번호 재발급 (F-STF-01, 사장, D-60 A09). 상세 8.1 |
 | 52 | `{ termsVersion }` | `{ shopId, termsVersion, acceptedAt }` | 서비스 이용약관 동의 (F-AUTH-04, 사장, D-61). 상세 8.1 |
 
@@ -1608,6 +1608,27 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 - 그 사장이 이미 받은 토큰은 다음 요청부터 403 `PASSWORD_CHANGE_REQUIRED`(0.6). 그 정비소에 현재 약관 버전 동의 기록이 있으면 약관은 다시 묻지 않는다.
 - 에러: `NOT_FOUND`(없는 정비소), `INVALID_INPUT`(비밀번호 규칙), `FORBIDDEN`(사장·정비사 토큰, X18)
 
+#### 50 POST `/api/staff/{staffId}/deactivate` — 정비사 비활성화 (사장, F-STF-01, D-57·D-62)
+
+요청 본문 없음. 응답은 비활성화된 계정의 id와 상태다. 화면(S-09)은 성공하면 25 목록을 다시 읽는다.
+
+```json
+{ "success": true, "data": { "staffId": 2, "active": false }, "error": null }
+```
+
+| 응답 data | 설명 |
+|---|---|
+| staffId | 비활성화한 정비사 계정 id (경로 값 그대로) |
+| active | 항상 `false` |
+
+- 대상은 **그 정비소의 정비사**다. 사장만 호출할 수 있고 정비사 토큰은 403 `FORBIDDEN`이다.
+- **유효 예약이 있으면 못 한다.** 그 정비사가 담당(`assignee_staff_id`)인 유효 예약(`RESERVED` + 예약 날짜 ≥ 오늘, 또는 `IN_PROGRESS`, 14·16과 같은 정의)이 하나라도 있으면 409 `HAS_ACTIVE_RESERVATION`이고 비활성화하지 않는다. 사장이 먼저 19로 재배정한다. 취소·완료·노쇼 예약, 날짜가 지난 `RESERVED`("처리 필요") 예약은 막지 않는다. ❓10 `error.details` 모양(초안: `reservationId` 하나 — 그 가운데 가장 이른 예약, 16의 `RESERVATION_ACTIVE_EXISTS`와 같은 모양).
+- 사장 계정이 대상이면 400 `INVALID_INPUT`(`fieldErrors`는 `staffId`). 없는 계정·다른 정비소 계정은 404 `NOT_FOUND`(X15).
+- ❓10 **이미 비활성인 정비사**를 다시 보낼 때(초안: 상태를 바꾸지 않고 200과 같은 응답, 이때 유효 예약 확인도 하지 않음 — 멱등). 재활성화 API는 없다(F-STF-01).
+- 효과(서버가 `staff.active`로 판정): 01 로그인 403 `ACCOUNT_INACTIVE` / 비활성화 전에 받은 토큰도 다음 요청부터 403 `ACCOUNT_INACTIVE`(0.6의 2번, D-62, X19, 같은 정비소 다른 계정은 영향 없음) / 36 담당 후보에서 제외(단 `colorIndex`는 비활성 포함 계정 id 순서 그대로) / 16·19·12·37의 담당·`mechanicId`로 보내면 없는 id와 같은 400(0.1, X13) / **과거 예약·기록의 담당 이름은 그대로 보임**(활성 여부로 거르지 않음).
+- 에러: `NOT_FOUND`(X15), `INVALID_INPUT`(대상이 사장), `FORBIDDEN`(정비사 토큰), `HAS_ACTIVE_RESERVATION`.
+- ❓11 25 정비사 목록에 `active`를 더할지(지금 `[{ staffId, loginId, name, role }]`). 더하지 않으면 S-09가 비활성 계정에 「비활성」 꼬리표를 보일 수 없다.
+
 #### 51 POST `/api/staff/{staffId}/password-reset` — 정비사 임시 비밀번호 재발급 (사장)
 
 ```json
@@ -1720,6 +1741,26 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 에러: 28·29 모두 `INVALID_INPUT`, `NOT_FOUND`, (P1 공통) `FORBIDDEN`(서비스 관리자 토큰). 다른 정비소 고객은 X15.
 
+### 8.4 48·49 보관 기간 경과 고객·익명화 (P1, F-CUS-11, 34-2)
+
+8장 표의 48·49 모양은 그대로다. 여기에는 확정된 49 JSON 예시만 적고, 정하지 않은 것은 10장 ❓12·❓13에 둔다.
+
+#### 49 POST `/api/customers/{customerId}/anonymize` — 익명화 (사장, 되돌릴 수 없음)
+
+요청 본문 없음.
+
+```json
+{ "success": true, "data": { "customerId": 7, "anonymizedAt": "2026-11-30T10:00:00" }, "error": null }
+```
+
+| 응답 data | 설명 |
+|---|---|
+| customerId | 익명화한 고객 id (경로 값 그대로) |
+| anonymizedAt | 익명화 일시(0.1 일시 형식). 07 `customer.anonymized_at`과 같은 값 |
+
+- 에러는 8장 표 49 그대로: `NOT_FOUND`, `RETENTION_NOT_REACHED`, `HAS_ACTIVE_RESERVATION`, `FORBIDDEN`. ❓13 이미 익명화한 고객을 다시 보낼 때의 응답, `CONCURRENT_MODIFICATION`을 49 에러에 넣을지.
+- 48은 ❓12(`items[].vehicles` 원소 모양, `lastVisitDate`의 null 허용)가 정해진 뒤 표·JSON을 채운다.
+
 ## 9. 격리·인증 테스트 (X-xx)
 
 시드: A 정비소 사장 토큰으로 B 정비소 데이터 요청 (07 7.4). **B 정비소 예약**(X3·X12·X14)은 시연 시드에 넣지 않고 테스트 픽스처로 그 테스트 안에서 만든다(D-63 B12, 07 7.4).
@@ -1773,5 +1814,9 @@ P0-핵심 API 계약 점검(chagok-docs#56)에서 남긴 ❓ 6건과 chagok-docs
 |---|---|---|---|
 | 7 | 8.1 51 | 비활성 정비사를 재발급 대상으로 했을 때 응답(허용 / 400 / 404 등). D-60·D-62는 정하지 않았다 | 정비사 계정 BE(32) |
 | 9 | 8.3 29, 8장 45, 07 4.3 | (chagok-docs#263 PR 리뷰에서 나옴) ① 비활성·익명화 고객(D-56, V4 뒤)에게 29 기록을 허용할지(04 F-CUS-10은 새 예약·정비 기록 불가만 정함). ② 29는 대상 여부를 보지 않아 이력(정비 기록·예약)이 없는 고객에게도 `contact_log`가 생길 수 있다. 45 고객 삭제는 「이력 없음 → 자식부터 삭제」인데 `contact_log` FK가 `RESTRICT`(V3)라 지우지 않으면 500이 된다 — 연락 기록을 이력으로 볼지(→ 409 `HAS_HISTORY`) 함께 지울지 | 34-1(chagok-backend#154, 45), 28(chagok-backend#138) |
+| 10 | 8.1 50 | (PM 초안 chagok-docs#216 8번에서 나옴) ① 이미 비활성인 정비사 재요청을 200 멱등으로 둘지(대안: 409) ② `HAS_ACTIVE_RESERVATION`의 `error.details`를 `reservationId` 하나(가장 이른 예약)로 둘지(대안: 전체 목록·건수) | 34-3(chagok-backend#152), 34-5(chagok-frontend#134) |
+| 11 | 8장 25, 8.1 50 | 25 정비사 목록에 `active`를 더할지(PM 초안 추천: 더함). 더하지 않으면 S-09가 「비활성」 꼬리표를 보일 수 없다 | 33(chagok-frontend#115), 34-5(chagok-frontend#134) |
+| 12 | 8장 48 | ① `items[].vehicles` 원소 모양(chagok-backend#154 문의 중) ② `lastVisitDate`의 null 허용 — 04 F-CUS-11 「방문이 없으면 기준일 = 등록일」이라 방문 없는 고객이 있을 수 있음(`baseDate`는 항상 값 있음) | 34-2(chagok-backend#155), 34-5(chagok-frontend#134) |
+| 13 | 8.4 49 | ① 이미 익명화한 고객을 다시 보낼 때: 200 멱등(처음 `anonymizedAt` 그대로) / 404 / 409 새 코드 ② 49는 요청에 `version`이 없는데 22·23 수정과 겹칠 때 409 `CONCURRENT_MODIFICATION`을 49 에러에 넣을지, 서버가 버전 확인 없이 처리할지(익명화 우선) | 34-2(chagok-backend#155), 34-5(chagok-frontend#134) |
 
 D-19(화면 세부)는 그 후속(00 D-19)에서 정한다.
