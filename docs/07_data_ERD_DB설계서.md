@@ -2,7 +2,7 @@
 
 > 테이블·관계·제약조건·격리 규칙·시드 구성 — **테이블·컬럼·제약·격리 I-xx·시드표의 원본**
 
-상태: 작성됨 (2026-11-22 · 최은정(eunjung01230)) — M1 설계 확정(2026-11-23, chagok-docs#46). 확정 후 바꾸려면 `결정` 이슈 → 이 문서 + 13 changelog → 새 Flyway 버전 파일. 2026-11-23 D-60~D-63 반영(chagok-docs#65): 약관 동의 기록 표는 **초안(4.4), DB 담당자 검토 전**이며 마이그레이션을 만들지 않았다
+상태: 작성됨 (2026-11-22 · 최은정(eunjung01230)) — M1 설계 확정(2026-11-23, chagok-docs#46). 확정 후 바꾸려면 `결정` 이슈 → 이 문서 + 13 changelog → 새 Flyway 버전 파일. 2026-11-23 D-60~D-63 반영(chagok-docs#65): 약관 동의 기록 표는 **4.4로 확정(2026-11-30 DB 담당자 결정), V3에 포함(chagok-backend#134)**
 근거: 00·04, 상세 기획안 v11 10장, 결정 D-04·D-05·D-07·D-11·D-17·D-21~D-27·D-36·D-38·D-42, **D-51~D-59(2026-11-23 회의 결정: 담당 정비사·진행중·지난 예약 정정·정비 기록 수정·삭제·보관·역할 개정·필수 입력·P1 미결 확정)**, M1 결정 A~D (13 changelog, chagok-docs#12), D-60~D-63 (계정·약관·세부 정책, chagok-docs#65)
 DB: MySQL 8 (InnoDB, utf8mb4), Flyway. 💡 = 제안값(M1 설계 확정 chagok-docs#46에서 P0-핵심 15건 확정, 💡 해제)
 
@@ -235,7 +235,7 @@ erDiagram
 | P1 (V3) | `staff.active` | 정비사 비활성화 (D-57) |
 | P1 (D-56 별도 버전, 05 POL-46 이후) | `customer.status`·`anonymized_at`, `vehicle.active` | 고객·차량 비활성화·익명화 (D-56). 머지된 버전은 고치지 않으므로 V3에 넣지 않는다 |
 | P1 (V3) | 연락 기록 표 💡 `contact_log` | 4.3. F-CON-02 착수 때 |
-| P1 (V3 또는 별도 버전, **DB 담당자 결정**) | 약관 동의 기록 표 💡 `terms_agreement` | 4.4 초안. F-AUTH-04 착수 전 DB 담당자 검토 (D-61) |
+| P1 (V3) | 약관 동의 기록 표 `terms_agreement` | 4.4. V3에 포함하기로 확정(2026-11-30 DB 담당자 결정, F-AUTH-04, D-61) |
 | P2 | 방문 테이블 분리, 동의 이력, 노쇼 관리, **정비 기록 무효 처리** 등 | 상세 기획안 13장 |
 
 ### 4.1 `maintenance_record_revision` — 정비 기록 수정 이력 (P0-나머지, V2, D-55)
@@ -298,16 +298,16 @@ erDiagram
 - 인덱스: (shop_id, customer_id, contacted_at) — 복합 FK 인덱스이자 "연락함(날짜)" 꼬리표 조회용, (staff_id).
 - 수정·삭제하지 않는다. `updated_at` 없음. "연락함" 꼬리표는 `contacted_at`이 30일 이내인 가장 최근 기록으로 계산한다(저장하지 않음).
 
-### 4.4 `terms_agreement` — 서비스 이용약관 동의 기록 (P1, **초안 — DB 담당자 검토 전**, D-61)
+### 4.4 `terms_agreement` — 서비스 이용약관 동의 기록 (P1, V3, D-61)
 
-사장이 정비소를 대표해 서비스 이용약관에 동의한 기록(D-61 A08). 최소 기록만 둔다(전자서명·다중 동의·약관 본문 저장 없음). 이름·타입·버전 번호는 DB 담당자 검토에서 정한다.
+사장이 정비소를 대표해 서비스 이용약관에 동의한 기록(D-61 A08). 최소 기록만 둔다(전자서명·다중 동의·약관 본문 저장 없음). 표·칼럼 이름과 타입은 DB 담당자가 확정했다(2026-11-30, 아래 결정 표). 약관 버전 값의 형식은 약관 전문을 확정할 때 정한다(04 F-AUTH-04).
 
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | id | BIGINT | PK | |
 | shop_id | BIGINT | NOT NULL, FK → shop.id | 동의한 정비소 (I-1) |
 | staff_id | BIGINT | NOT NULL, FK → staff.id | 동의한 사장. 토큰의 계정이라 단일 FK (5.1 원칙, `created_by_staff_id`와 같음) |
-| terms_version | VARCHAR(20) 💡 | NOT NULL | 동의한 약관 버전(서버 설정의 현재 버전, 08 52) |
+| terms_version | VARCHAR(20) | NOT NULL | 동의한 약관 버전(서버 설정의 현재 버전, 08 52) |
 | accepted_at | DATETIME | NOT NULL | 동의 시각 (서버 `Clock`) |
 | created_at | DATETIME | NOT NULL | |
 
@@ -315,15 +315,15 @@ erDiagram
 - 수정·삭제하지 않는다(`updated_at` 없음). 정비사 행은 없다(정비사에게는 필수 동의가 없음).
 - 판정: 사장 요청 때 "그 정비소에 현재 버전 행이 있는가"(08 0.6 4번).
 
-**DB 담당자 검토 항목** (승인 전에는 마이그레이션·시드를 만들거나 DB에 적용하지 않는다)
+**DB 담당자 결정 (2026-11-30, 담당 softy20, 승인 godgeul-glitch, chagok-backend#134 이슈 댓글)**
 
-| # | 검토할 것 | 메모 |
+| # | 검토한 것 | 결정 |
 |---|---|---|
-| 1 | 표·칼럼 이름, `terms_version` 길이 | 버전 형식은 약관 전문 확정 때(04 F-AUTH-04) |
-| 2 | V3에 넣을지, 별도 버전으로 둘지 | 이미 적용된 V1은 고치지 않음. V2(P0-나머지)에는 넣지 않음 |
-| 3 | `staff_id`를 단일 FK로 둘지, 복합 FK `(shop_id, staff_id) → staff(shop_id, id)`로 둘지 | 값이 모두 토큰에서 오므로 단일 FK가 07 5.1 원칙. 복합 FK를 쓰면 I-2 대상이 된다 |
-| 4 | 시연 시드에 시연 정비소(A·B)의 동의 행을 넣을지 | 넣지 않으면 P1 이후 시연 사장 계정이 첫 로그인에서 약관 단계를 거친다. 시드 변경은 `chagok-seed-data`로 따로 |
-| 5 | 검증 체크리스트 (빈 DB 적용 → 재실행 up to date, UNIQUE·FK·NOT NULL 위반 INSERT 실패, V1·V2 정합성) | 6.3 형식으로 그 버전 PR에서 |
+| 1 | 표·칼럼 이름, `terms_version` 길이 | 이름은 이 절 그대로. `terms_version`은 `VARCHAR(20) NOT NULL`. 다른 짧은 코드·번호 칼럼(`role`·`status`·`phone` 등)과 같은 길이다. 버전 형식은 약관 전문 확정 때(04 F-AUTH-04) |
+| 2 | V3에 넣을지, 별도 버전으로 둘지 | **V3에 함께 넣는다.** 별도 버전으로 빼면 V4 추가와 마이그레이션 테스트 재수정이 생기고, P1 스키마를 한 파일로 준비한다는 V3의 목적과 맞지 않는다 |
+| 3 | `staff_id`를 단일 FK로 둘지, 복합 FK로 둘지 | **단일 FK** `staff_id → staff.id`. 값이 모두 토큰에서 오므로 07 5.1 원칙을 따른다(복합 FK를 쓰면 I-2 대상이 됨) |
+| 4 | 시연 시드에 시연 정비소(A·B)의 동의 행을 넣을지 | **넣지 않는다**(A안). P1 이후 시연 사장 계정은 첫 로그인에서 약관 동의 화면을 한 번 거친다. V3 PR은 시드를 바꾸지 않는다 |
+| 5 | 검증 체크리스트 | V3 PR(chagok-backend#134)에서 6.3 형식으로: 빈 DB 새 설치(V1→V3)·같은 DB 재실행(Flyway validate), UNIQUE·FK·NOT NULL 위반 INSERT 실패 |
 
 ## 5. 격리 규칙 (I-xx)
 
@@ -370,7 +370,7 @@ erDiagram
 |---|---|---|
 | `V1__init.sql` | P0-핵심 (`기반` 이슈 B-3) | 9개 테이블, 제약, 인덱스 (6.1~6.3). `staff` UNIQUE(shop_id, id), `reservation.assignee_staff_id NOT NULL` + 복합 FK + 인덱스, `maintenance_record.staff_id` 복합 FK 포함(D-51·D-57) |
 | `V2__p0_remaining.sql` | P0-나머지 | `inspect_result`(+ CHECK 2개), `reservation.status` CHECK에 `IN_PROGRESS`·`NO_SHOW`(`ck_reservation_status`를 지우고 다시 만듦), `customer.version`·`vehicle.version`(`INT NOT NULL DEFAULT 0`), `maintenance_record.updated_at`·`version`·`UNIQUE(shop_id, id)`, `maintenance_record_revision`, `reservation_revision`, `shop.brn`·`shop.shop_address`(`NOT NULL DEFAULT ''`, D-73, #122). **한 파일로**, DB 담당자가 P0-나머지 착수 때(M2 통합 검증 통과 후) 기능 이슈(12 백로그 19·24)보다 먼저 만든다 |
-| `V3__…` | P1 | `staff.active`, 연락 기록 `contact_log`. 약관 동의 기록(4.4)을 여기 넣을지 별도 버전으로 둘지는 DB 담당자 결정 (chagok-backend#134) |
+| `V3__p1_schema.sql` | P1 | `staff.active`, 연락 기록 `contact_log`(4.3), 약관 동의 기록 `terms_agreement`(4.4). 약관 동의 표를 V3에 넣기로 확정(2026-11-30). 시연 시드는 바꾸지 않는다 (chagok-backend#134) |
 | (D-56 별도 버전) | P1 | `customer.status`·`anonymized_at`, `vehicle.active`. 05 POL-46(법적 근거 검토, 담당 PM, 미완료) 뒤에 연다. V3를 먼저 머지하므로 같은 버전에 넣지 않는다 |
 
 D-51·D-57·D-58의 V1 변경은 V1 파일 자체에 반영한 뒤 머지됐다(chagok-backend#4, PR #5, 2026-11-23). V2도 `develop`에 머지됐다(chagok-backend#31, PR #92, 2026-11-26). 이미 머지된 마이그레이션은 고치지 않고, 바꿀 것은 다음 버전 파일로 더한다.
