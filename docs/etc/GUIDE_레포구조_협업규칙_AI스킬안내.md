@@ -586,7 +586,7 @@ bash chagok-docs/scripts/update-workspace.sh --check
 | 실행·검증 | 빌드·테스트·git·gh 명령 실행 가능 (settings.json의 deny·ask 적용) | 실행 불가. 검증은 사람이 로컬에서 |
 | 권한 장치 | settings.json deny: Read 도구로 `.env`류·`secrets/`·`*.pem` 읽기, `git push origin main/develop…`·`git push --force/-f…` 형태, `gh issue delete`·`gh api` DELETE. ask: 커밋·push·PR 생성·머지·리뷰·코멘트·이슈 생성·태그·Release, 브랜치·worktree·stash 삭제, 원격 ref prune, PR·이슈·라벨 상태 변경, `gh api` 쓰기 (정확한 패턴은 19.1) | 없음. 사람이 판단 |
 
-**claude.ai용 `.skill` 배포 현황 (2026-11-24)**: `.claude/`를 고친 PR이 머지되면 공지와 `.skill` 재배포가 필요합니다(docs `CLAUDE.md`, docs PR 템플릿·pr-check 경고). `.claude/`의 주인은 형상관리(CONTRIBUTING 8장)이므로 배포 확인도 형상관리자에게 합니다. PR #76 이후 `chagok-issue-coder`·`chagok-bug-fix` 재배포가 필요하다고 기록됐으나 **재배포 완료 근거는 확인되지 않았습니다(미확인).** claude.ai를 쓰는 팀원은 형상관리자에게 최신 `.skill`을 받았는지 확인합니다. Claude Code만 쓰면 `.skill`은 필요 없습니다.
+**claude.ai용 `.skill` 배포 현황 (2026-11-24)**: `.claude/` 변경이 `main`에 릴리스되면 공지가 필요하고, 스킬 폴더가 바뀌었으면 `.skill`도 재배포합니다(28.1, chagok-docs#265 결정 1). `.claude/`의 주인은 형상관리(CONTRIBUTING 8장)이므로 배포 확인도 형상관리자에게 합니다. PR #76 이후 `chagok-issue-coder`·`chagok-bug-fix` 재배포가 필요하다고 기록됐으나 **재배포 완료 근거는 확인되지 않았습니다(미확인).** claude.ai를 쓰는 팀원은 형상관리자에게 최신 `.skill`을 받았는지 확인합니다. Claude Code만 쓰면 `.skill`은 필요 없습니다.
 
 ## 17. 스킬과 에이전트의 차이
 
@@ -1207,7 +1207,7 @@ chagok-pr-review로 다른 팀원의 PR #<번호>를 리뷰하고, 내가 직접
 
 1. `chagok-docs`에서 `chore/#번호-update-skills` 브랜치와 PR로 고칩니다(`.claude/`는 형상관리 CODEOWNERS, 등급은 20장 — 스킬 호출 조건·절차는 L2, settings.json은 L3). 코드 레포의 복사본은 고치지 않습니다.
 2. **develop 머지만으로는 팀원에게 배포되지 않습니다.** 동기화 기본 기준이 docs `origin/main`이므로, 형상관리자가 develop → main 릴리스 PR을 승인·머지한 뒤에 배포됩니다(14장, chagok-docs#265 결정 1 — PM 승인 2026-11-30). 릴리스 전 미리 보려면 `--ref origin/develop`(형상관리·작성자 확인용). `.claude` 변경이 develop에 쌓이면 형상관리자가 릴리스를 앞당깁니다.
-   - **예외 — `scripts/`**: 이 기준은 복사되는 `.claude/` 사본에만 해당합니다. `scripts/`(`update-workspace.sh`·`sync-claude.sh`·`ai-tools.sh`)는 팀원이 docs develop을 받으면(fast-forward) 그 다음 실행부터 바로 develop 버전이 돕니다. 그래서 `scripts/` 변경은 L3이고, 형상관리 리뷰 없이 develop에 머지하지 않습니다(ai-rules 작업 등급).
+   - **예외 — `scripts/`**: 이 기준은 복사되는 `.claude/rules·skills·agents` 사본에만 해당합니다. `scripts/`는 docs 작업 트리에서 그대로 실행되므로, `update-workspace.sh`가 docs develop을 fast-forward하면 **같은 실행 안에서** 이어 부르는 `sync-claude.sh`·`ai-tools.sh`가 바로 develop 버전으로 돌고, `update-workspace.sh` 자신은 다음 실행부터 develop 버전이 됩니다. 그래서 `scripts/` 변경은 L3이고, 형상관리 리뷰 없이 develop에 머지하지 않습니다(ai-rules 작업 등급).
 3. 릴리스 머지 후 형상관리자가 팀에 공지합니다: "작업을 마친 뒤 `bash chagok-docs/scripts/update-workspace.sh` → `--check` 결과 회신(28.3) → Claude Code 새 세션". 공지에 적용 커밋(`origin/main` SHA)을 적으면 팀원이 15장 결과와 맞춰 볼 수 있습니다.
 4. 문제가 생기면 형상관리자가 이전 승인 커밋을 공지하고, 팀원은 `bash chagok-docs/scripts/update-workspace.sh --ref <이전 커밋>`으로 되돌립니다(29장 「복구」).
 5. **claude.ai `.skill` 재배포**: 스킬 폴더가 바뀐 릴리스만. 바뀐 스킬 폴더(`chagok-docs/.claude/skills/<이름>/`)로 `.skill` 파일을 다시 만들어 배포하고, claude.ai 사용자는 같은 이름으로 덮어써 등록합니다. 규칙(`rules/`)·에이전트만 바뀌었으면 필요 없습니다.
@@ -1346,6 +1346,7 @@ L1~L3는 구현 전 계획 승인이 필요합니다. L0만 한 줄 알리고 �
 
 | 날짜 | 레포 | 바뀐 것 |
 |---|---|---|
+| 2026-11-30 | chagok-docs#265 | 결정 1 기록(PR A): 28.1 배포 기준 근거·릴리스 앞당김, `scripts/` 예외(develop ff 즉시 실행·L3), 16장 `.skill` 재배포 시점을 릴리스 뒤로 |
 | 2026-11-28 | chagok-docs#208 | AI 개발 환경 최적화: 11.1 외부 도구(선택·고정 버전·호출 조건, `ai-tools.sh`), 13장 한 명령 최신화(`update-workspace.sh`, 작업 중 레포 건너뜀), 14장 동기화 기준을 승인·릴리스된 `origin/main`으로(`--ref` 승인 버전·복구, 내용 같으면 복사 안 함, 개인 파일 보존, 실패 시 원상), 15장 `--check` 확인, 21·22·24.1 검증 재사용·토큰 습관, 28장 릴리스 후 배포·되돌리기·회신 양식, 29장 복구·토큰·충돌 FAQ, 30장 개인 가이드 링크 |
 | 2026-11-24 | chagok-docs#86 | D-66~D-68 반영(2026-11-23 팀 회의 결정, 전원 참석, 기록 최은정): 6.1 브랜치 정리를 확정 규칙(머지 후 유지·형상관리 승인 후 정리)으로, 8장 CodeRabbit 필요 판정, 25장 PR 없는 AI 작업 기록, 27장 결정 대기 → 확정(branch-audit은 계속 미구현) |
 | 2026-11-24 | chagok-docs#81 | 개발 착수용 총정리본으로 개편: 상태 표기(확정·결정 대기·미구현·미검증), 지금 단계(M1 통과·기반 머지), 팀 역할(D-14), 브랜치 정리 현행 규칙·#72 결정 대기·STARTER 00·05 불일치·안전 권장(정책 아님), Claude Code 설치·인증 구분, 최초 클론·기존 클론 최신화·개별/일괄 동기화·버전 확인 명령, Claude Code ↔ claude.ai, 스킬 8개·에이전트 4개 상세(지시문 제한 ↔ settings 강제), L0~L3(ai-rules·레포 CLAUDE.md, ErrorCode 표기 차이 ❓), 착수~머지 19단계, 검증 용어, 역할별 순서·명령어, AI 사용 기록(#60, #74 대기), 미구현·미확정, 재배포·회신 양식, FAQ. 테스트 ID는 번호 대신 04·08 원본을 가리키게 함. 「팀 회의에서 정할 것」은 확정(D-20·D-22·D-51·D-14)과 대기·미확인(D-15, 영역별 담당, 시연 DB 이름 💡, Claude Code 사용자 명단, 강사 확인)으로 나눠 1·4·5·27장에 반영. 자가 점검(chagok-pr-reviewer) 지적 반영: settings deny 패턴 범위를 정확히, 에이전트 필수/조건 구분, 보조 역할 추천안 표시 |
