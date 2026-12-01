@@ -100,7 +100,7 @@
 | `INVALID_INPUT` | 400 | 검증 실패, 잘못된 JSON, 타입 불일치, 30분 단위 아님 | P0-핵심 |
 | `RESERVATION_PAST_DATE` | 400 | 예약 날짜가 어제 이전 (D-23) | P0-핵심 |
 | `RESERVATION_ACTIVE_EXISTS` | 409 | 같은 차량에 유효 예약(예약 + 예약 날짜 ≥ 오늘, 또는 진행중)이 있음 (D-22, D-52) | P0-핵심 |
-| `INVALID_STATUS_TRANSITION` | 409 | 허용되지 않은 예약·고객·차량·정비사 상태 변경. P1: 이미 그 상태인데 같은 요청(43~47, 이미 익명화한 고객에 49, 이미 비활성인 정비사에 50 — chagok-docs#216), 익명화 고객에 43·44·45·29, 비활성 고객 차량의 비활성화·활성화(46·47), 비활성 고객·차량에 새 예약·예약 변경·방문 접수·정비 기록·차량 추가(16·19·39·12·08) (D-56, chagok-docs#282) | P0-핵심 |
+| `INVALID_STATUS_TRANSITION` | 409 | 허용되지 않은 예약·고객·차량·정비사·정비소 상태 변경. P1: 이미 그 상태인데 같은 요청(43~47, 이미 익명화한 고객에 49, 이미 비활성인 정비사에 50, 이미 정지·이용 중인 정비소에 33·34 — chagok-docs#216), 익명화 고객에 43·44·45·29, 비활성 고객 차량의 비활성화·활성화(46·47), 비활성 고객·차량에 새 예약·예약 변경·방문 접수·정비 기록·차량 추가(16·19·39·12·08) (D-56, chagok-docs#282) | P0-핵심 |
 | `CONFLICT` | 409 | 유일 제약 위반 (P1 계정 발급 26·32의 아이디 중복 등) | P0-핵심 |
 | `CONCURRENT_MODIFICATION` | 409 | 읽은 뒤 다른 직원이 먼저 바꿈 (`version` 불일치, D-42) | P0-핵심 |
 | `INTERNAL_ERROR` | 500 | 그 밖 | P0-핵심 |
@@ -1478,7 +1478,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 ## 8. P1 API
 
-요청·응답의 큰 모양만 정한다. **표와 JSON 예시는 그 기능의 P1 착수 PR에서 이 문서에 채운다**(CONTRIBUTING 7장, D-63 C07). D-59 항목의 ❓는 없음(51의 옛 ❓7은 8.1에서 정했다). 계정·온보딩 API(24·26·32·35·51·52, 03의 P1 필드)는 D-60~D-62로 8.1에 요청·응답·오류·JSON까지 정했다. 50·51은 8.1, 48·49는 8.4에 요청·응답·오류·JSON까지 정했다(PM 초안과 PM 답 chagok-docs#216). 43~49(D-56)는 05 POL-46 시연 범위 검토가 끝나(2026-11-29, 05 4.1) 구현을 시작할 수 있다. 43~47(F-CUS-10)은 8.5에 요청·응답·오류·JSON까지 정했다.
+요청·응답의 큰 모양만 정한다. **표와 JSON 예시는 그 기능의 P1 착수 PR에서 이 문서에 채운다**(CONTRIBUTING 7장, D-63 C07). D-59 항목의 ❓는 없음(51의 옛 ❓7은 8.1에서 정했다). 계정·온보딩 API(24·26·32·35·51·52, 03의 P1 필드)는 D-60~D-62로 8.1에 요청·응답·오류·JSON까지 정했다. 서비스 관리자의 정비소 목록·정지·재개(31·33·34)도 8.1에 정했다(chagok-docs#216, F-ADM-01·02 착수 문서 보완). 50·51은 8.1, 48·49는 8.4에 요청·응답·오류·JSON까지 정했다(PM 초안과 PM 답 chagok-docs#216). 43~49(D-56)는 05 POL-46 시연 범위 검토가 끝나(2026-11-29, 05 4.1) 구현을 시작할 수 있다. 43~47(F-CUS-10)은 8.5에 요청·응답·오류·JSON까지 정했다.
 
 | 번호 | 요청 | 응답 data | 메모 |
 |---|---|---|---|
@@ -1489,9 +1489,9 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 28 | — | `{ customerId, phone(전체), text }` | 14 대상 고객만(미동의·대상 항목 없음 포함 그 밖은 404). `text` 끝에는 수신거부 안내 한 줄(「수신을 원하지 않으시면 {정비소 연락처}로 알려 주세요」)이 고정으로 붙는다(D-81, 05 POL-115). 상세 8.3 |
 | 29 | `{ customerId, result, memo? }` | `{ contactId }` | `result`는 6개 값: 예약함 `RESERVED`·부재 `ABSENT`·이미 정비함 `ALREADY_DONE`·연락함 `CONTACTED`·번호 오류 `WRONG_NUMBER`·연락 거부 `REFUSED` (04 F-CON-02). "연락 거부"는 화면이 동의 해제 확인 대화상자를 띄우고 자동 해제하지 않는다. 상세 8.3 |
 | 30 | `?from=&to=` | `{ newCustomers, returningCustomers }` | 재방문 정의는 04 F-STAT-01 한 곳(그 기간에 방문 기록이 있고 그 이전에도 방문 기록이 있는 고객). 화면은 홈(S-02) "고객 집계" 카드. 표·JSON은 8.2 |
-| 31 | — | `[{ shopId, name, status, createdAt }]` | 정비소 안의 숫자는 주지 않음. 사업자등록번호·정비소 주소(`brn`·`shopAddress`)도 주지 않음(8.1 32) |
+| 31 | — | `[{ shopId, name, status, createdAt }]` | 정비소 안의 숫자는 주지 않음. 사업자등록번호·정비소 주소(`brn`·`shopAddress`)도 주지 않음(8.1 32). 정지 정비소 포함, `shopId` 오름차순. 상세 8.1 |
 | 32 | `{ name, phone, brn, shopAddress, owner: { loginId, name, temporaryPassword } }` | `{ shopId, ownerStaffId }` | 기본 기준표 6행을 함께 생성. 사장 아이디·임시 비밀번호는 26과 같은 규칙, 아이디 중복이면 409 `CONFLICT`이고 정비소도 만들지 않음(한 트랜잭션). `brn`(사업자등록번호)·`shopAddress`(정비소 주소)는 필수(D-73). 상세 8.1 |
-| 33·34 | — | `{ shopId, status }` | 정지·재개 |
+| 33·34 | — (본문 없음) | `{ shopId, status }` | 정지(33)·재개(34). 정지는 로그인만 막는다(기존 토큰은 P2). 이미 그 상태면 409 `INVALID_STATUS_TRANSITION`, 없는 정비소 404. 상세 8.1 |
 | 35 | `{ temporaryPassword }` | 없음 | 사장 계정 `password_change_required = true`. 임시 비밀번호는 비밀번호 규칙(8.1) |
 | 43·44 | — (본문 없음) | `{ customerId, status }` | 고객 비활성화(43)·활성화(44) (F-CUS-10, 사장). 상세 8.5 |
 | 45 | — (본문 없음) | 없음 | 고객 삭제 `DELETE` (F-CUS-10, 사장). 이력(정비 기록·예약(취소·노쇼 포함)·연락 기록)이 없을 때만, 이력 없는 차량도 함께 삭제. 상세 8.5 |
@@ -1547,6 +1547,36 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 역할은 `MECHANIC` 고정, `shop_id`는 토큰의 정비소, `password_change_required = true`, `active = true`(V3). `name`은 1~50자. 에러: `INVALID_INPUT`, `CONFLICT`(아이디 중복), `FORBIDDEN`(정비사 토큰)
 
+#### 31 GET `/api/admin/shops` — 정비소 목록 (서비스 관리자, F-ADM-01)
+
+요청 값이 없다. 쪽 나누기를 쓰지 않고 `data`가 배열이다(0.1, 25와 같은 방식).
+
+```json
+{
+  "success": true,
+  "data": [
+    { "shopId": 1, "name": "차곡카센터", "status": "ACTIVE", "createdAt": "2026-11-01T09:00:00" },
+    { "shopId": 2, "name": "바른카센터", "status": "ACTIVE", "createdAt": "2026-11-01T09:00:00" },
+    { "shopId": 3, "name": "새길카센터", "status": "SUSPENDED", "createdAt": "2026-11-24T10:00:00" }
+  ],
+  "error": null
+}
+```
+
+정비소 1·2는 시드(07 7.1), 3은 32 예시로 만든 뒤 33으로 정지한 가상 정비소다. `createdAt` 값은 예시다.
+
+| 응답 data[] | 타입 | 설명 |
+|---|---|---|
+| shopId | number | 정비소 id |
+| name | string | 정비소 이름(07 3.2 `shop.name`) |
+| status | string | `ACTIVE` 이용 중 · `SUSPENDED` 정지(0.4, 07 3.2 CHECK와 같음) |
+| createdAt | string(datetime) | 정비소를 만든 일시(0.1 일시 형식, 07 3.2 `shop.created_at`) |
+
+- **나오는 정비소**: 모든 정비소. 정지한 정비소도 `SUSPENDED`로 나온다(재개 34를 하려면 목록에 보여야 한다). 시드 정비소(`created_by_admin_id`가 NULL)도 나온다.
+- **정렬**: `shopId` 오름차순(25와 같은 방식). 정비소가 없으면 `data: []`.
+- **주지 않는 값**: 정비소 연락처·사업자등록번호·주소(8.1 32), 사장 계정 정보, 정비소 안의 고객·차량·이력·예약 수(04 F-ADM-01, 06, 09 S-10 「정비소 안의 숫자는 보여주지 않는다」).
+- 에러: 그 밖의 것 없음(0.1 공통 오류 — 사장·정비사 토큰 403 `FORBIDDEN` X18, 토큰 없음·만료 401 `AUTH_REQUIRED`).
+
 #### 32 POST `/api/admin/shops` — 정비소 개설 + 사장 계정 발급 (서비스 관리자)
 
 ```json
@@ -1600,6 +1630,30 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
   ```
 
 - 두 값은 정비소 목록(31)에 넣지 않는다(개인사업자의 사업자등록번호는 개인정보일 수 있어 노출을 늘리지 않음). 이 필수·검증 규칙은 32로 만드는 새 정비소부터이고, V2 이전에 있던 행(빈 문자열 `''`)은 그대로 둔다. 시연 시드 정비소는 이 저장 형식과 같은 숫자 10자리 가짜 값이다(07 3.2·7.1).
+
+#### 33·34 POST `/api/admin/shops/{shopId}/suspend`·`/resume` — 정비소 이용 정지·재개 (서비스 관리자, F-ADM-02)
+
+요청 본문이 없다. 응답은 바뀐 정비소의 id와 상태다. 화면(S-10)은 성공하면 31을 다시 읽는다.
+
+| 번호 | 요청 | 응답 data | 하는 일 |
+|---|---|---|---|
+| 33 | `POST /api/admin/shops/{shopId}/suspend` | `{ shopId, status }` | 정비소를 `SUSPENDED`로. 응답 `status`는 `SUSPENDED` |
+| 34 | `POST /api/admin/shops/{shopId}/resume` | `{ shopId, status }` | 정비소를 `ACTIVE`로. 응답 `status`는 `ACTIVE` |
+
+```json
+{ "success": true, "data": { "shopId": 3, "status": "SUSPENDED" }, "error": null }
+```
+
+```json
+{ "success": true, "data": { "shopId": 3, "status": "ACTIVE" }, "error": null }
+```
+
+위 예시는 순서대로 33·34다.
+
+- **효과 (04 F-ADM-02, 05 POL-15)**: 정지하면 그 정비소의 사장·정비사 계정은 01 로그인이 403 `SHOP_SUSPENDED`다. 정비소 데이터와 계정은 그대로 둔다. **이미 발급된 토큰은 막지 않는다**(P2, 0.6·POL-15 — 비활성 정비사의 기존 토큰 차단 POL-146과 다르다). 재개하면 다시 로그인할 수 있다. 사장 비밀번호 재발급(35)은 정비소 상태와 관계없이 할 수 있다.
+- **같은 요청을 한 번 더 부르면 오류다**(멱등으로 두지 않는다, 8.5 43~47·8.1 50과 같다). 이미 `SUSPENDED`인 정비소에 33, 이미 `ACTIVE`인 정비소에 34는 409 `INVALID_STATUS_TRANSITION`이고 상태를 바꾸지 않는다. 화면은 409를 받으면 31을 다시 읽는다.
+- **서버가 확인하는 순서**(8.5와 같은 「형식 → 대상 → 지금 상태」): 경로 `shopId` 형식(400 `INVALID_INPUT`, 0.3 타입 불일치) → 정비소가 없으면 404 `NOT_FOUND` → 지금 상태(409 `INVALID_STATUS_TRANSITION`) → 저장. 사장·정비사 토큰(403 `FORBIDDEN`, X18)은 그보다 앞의 경로 규칙에서 막는다. 서비스 관리자는 정비소에 속하지 않으므로 정비소 소유 확인(`getOwned`)은 없다.
+- 에러: `INVALID_INPUT`(경로 형식), `NOT_FOUND`(없는 정비소), `INVALID_STATUS_TRANSITION`(이미 그 상태). 새 에러 코드는 없다.
 
 #### 35 POST `/api/admin/shops/{shopId}/owner-password-reset` — 사장 임시 비밀번호 재발급 (서비스 관리자)
 
