@@ -299,8 +299,8 @@ erDiagram
 | created_at | DATETIME | NOT NULL | |
 
 - 인덱스: (shop_id, customer_id, contacted_at) — 복합 FK 인덱스이자 "연락함(날짜)" 꼬리표 조회용, (staff_id).
-- 수정·삭제하지 않는다. `updated_at` 없음. "연락함" 꼬리표는 `contacted_at`이 30일 이내인 가장 최근 기록으로 계산한다(저장하지 않음).
-- 연락 기록이 있는 고객은 이력이 있는 고객이라 삭제(08 45)할 수 없다. FK가 `RESTRICT`라 지우면 500이므로 서버가 먼저 409 `HAS_HISTORY`로 막는다(chagok-docs#282, 1장). 비활성 고객에게도 기록할 수 있고 익명화한 고객에게는 기록하지 않는다(08 8.3). 익명화 때 `memo` 처리는 F-CUS-11(chagok-backend#155)에서 정한다.
+- 수정·삭제하지 않는다. `updated_at` 없음. 단 고객을 익명화할 때(08 49)는 그 고객의 `memo`만 비운다(PM 답, chagok-backend#155). "연락함" 꼬리표는 `contacted_at`이 30일 이내인 가장 최근 기록으로 계산한다(저장하지 않음).
+- 연락 기록이 있는 고객은 이력이 있는 고객이라 삭제(08 45)할 수 없다. FK가 `RESTRICT`라 지우면 500이므로 서버가 먼저 409 `HAS_HISTORY`로 막는다(chagok-docs#282, 1장). 비활성 고객에게도 기록할 수 있고 익명화한 고객에게는 기록하지 않는다(08 8.3). 익명화 때 `memo`는 비우고 나머지 칼럼은 그대로 둔다(PM 답, chagok-backend#155, 2026-12-01). 정비 기록·예약의 메모는 보존한다.
 
 ### 4.4 `terms_agreement` — 서비스 이용약관 동의 기록 (P1, V3, D-61)
 
