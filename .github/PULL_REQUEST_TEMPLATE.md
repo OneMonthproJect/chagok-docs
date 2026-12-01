@@ -19,7 +19,7 @@ Closes #
 - [ ] 기준 문서(00·04·07·08)가 바뀌었다면 13 changelog에 한 줄 남겼다
 - [ ] 08을 바꿨다면 표와 JSON 예시 블록을 함께 고쳤다
 - [ ] 문서끼리 다른 곳을 `.claude/rules/source-of-truth.md` 순서와 반대로 고치지 않았다
-- [ ] `.claude/`·`CONTRIBUTING.md`·`CONVENTIONS.md`를 바꿨다면: 머지 후 팀 공지(`sync-claude.sh` 다시 실행, `.skill` 재배포)
+- [ ] `.claude/`(rules·skills·agents)를 바꿨다면: `main` 릴리스 뒤 팀 공지(`update-workspace.sh` 다시 실행 — 기준 `origin/main`, 스킬 폴더가 바뀐 릴리스만 `.skill` 재배포). `CONTRIBUTING.md`·`CONVENTIONS.md`·`scripts/`는 develop을 받으면 바로 적용된다(GUIDE 28.1, CONTRIBUTING 6장)
 
 ## AI 사용
 - [ ] 없음

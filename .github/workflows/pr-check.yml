@@ -136,7 +136,7 @@ jobs:
             echo "::warning::기준 문서(00·04·07·08)가 바뀌었습니다. 기획 변경이면 13 changelog에 한 줄 남겨 주세요."
           fi
           if has '^\.claude/(rules|skills|agents)/'; then
-            echo "::warning::공용 AI 설정이 바뀝니다. 머지 후 팀에 'chagok-docs pull → sync-claude.sh 다시 실행'을 공지하고 claude.ai용 .skill도 다시 배포해 주세요."
+            echo "::warning::공용 AI 설정이 바뀝니다. 팀원 배포는 main 릴리스 뒤입니다(기준 origin/main). 릴리스 후 'update-workspace.sh 다시 실행'을 공지하고, 스킬이 바뀌었으면 claude.ai용 .skill도 다시 배포해 주세요(GUIDE 28.1)."
           fi
           if has '^(CONTRIBUTING|CONVENTIONS)\.md$'; then
             echo "::warning::세 레포 공통 규칙이 바뀝니다. 코드 레포의 pr-check·CODEOWNERS·.coderabbit.yaml과 어긋나지 않는지 확인해 주세요."

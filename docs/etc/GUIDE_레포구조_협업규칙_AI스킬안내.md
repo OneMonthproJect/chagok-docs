@@ -336,7 +336,7 @@ PR을 열면 형식·비밀값·DB 규칙·빌드를 GitHub Actions가 자동으
 | 마이그레이션이 바뀌었는데 「문서 PR」에 `chagok-docs` 링크 없음 | backend | ❌ |
 | Controller · DTO · ErrorCode 변경인데 문서 PR 링크 없음 / cycle 변경인데 테스트 변경 없음 / 도메인 3개 이상 | backend | 경고 |
 | `features/*/api · types` 변경인데 문서 PR 링크 없음, 새 페이지, feature 3개 이상 | frontend | 경고 |
-| 기준 문서(00 · 04 · 07 · 08) 변경인데 13 changelog 없음, 공용 AI 설정·공통 규칙 변경 | docs | 경고 (머지 후 팀 공지 안내) |
+| 기준 문서(00 · 04 · 07 · 08) 변경인데 13 changelog 없음, 공용 AI 설정·공통 규칙 변경 | docs | 경고 (공용 AI 설정은 `main` 릴리스 뒤 팀 공지 안내, 28.1) |
 | Wrapper 검증 → `./gradlew build`(DB 없는 테스트, ArchitectureTest) → DB 테스트(빈 MySQL, Flyway, 앱 기동). 통과·실패·**건너뜀(검증 안 됨)** 요약 | backend `backend-ci` | 모든 PR, develop·main push. ❌ |
 | `npm ci` → `npm run lint` → `npm test` → `npm run build` | frontend `frontend-ci` | 모든 PR, develop·main push. ❌ |
 | 릴리스 PR 제목·본문의 닫는 키워드, 포함 커밋이 열린 이슈를 닫는 키워드 | 세 레포 | ❌ (D-49) |
@@ -445,13 +445,14 @@ M1 설계 확정 이후 명세를 바꾸는 순서 (CONTRIBUTING 7장, **확정*
 
 **설치하지 않아도 차곡 개발은 그대로 됩니다.** 차곡 스킬 8개·에이전트 4개가 기본이고, 아래 도구는 필요한 사람만 개인 폴더에 설치합니다. 지킬 것(차곡 규칙 우선, 상태 바꾸는 명령에 RTK 금지, 보안 근거 축약 금지 등)은 `ai-rules.md` 「외부 도구」가 원본입니다.
 
-설치 상태 확인(읽기 전용)과 스킬 설치·제거는 `scripts/ai-tools.sh`로 합니다. 스킬은 **검토한 커밋에 고정**해 `~/.claude/skills/`에 파일만 복사하고, 훅·settings·권한은 건드리지 않습니다. 이미 있으면 건너뜁니다.
+설치 상태 확인(읽기 전용)과 스킬 설치·제거는 `scripts/ai-tools.sh`로 합니다. 스킬은 **검토한 커밋에 고정**해 `~/.claude/skills/`에 파일만 복사하고, 훅·settings·권한은 건드리지 않습니다. 이미 있으면 건너뜁니다. 설치 전에 받은 스킬 폴더의 **내용 해시**를 스크립트의 고정값과 비교하고, 심볼릭·하드 링크나 실행 파일이 있으면 설치하지 않습니다. 레포 최상위의 `LICENSE*`·`NOTICE*`·`COPYING*`는 함께 복사합니다(Apache-2.0의 NOTICE 고지). 설치한 파일 목록은 `.chagok-pin`에 남습니다. 이 해시는 받은 내용이 **고정 커밋의 내용과 같은지**만 확인할 뿐 원본 레포의 안전을 보증하지 않습니다(검토 기록은 `ai-tools.sh` 머리 주석, 고정 커밋을 바꿀 때는 형상관리 리뷰). 이 확인이 들어가기 전(#265 이전)에 설치한 스킬은 `check`에 「옛 설치 기록」으로 나오고, `remove --force` 후 다시 `install`하면 됩니다. GNU tar가 필요합니다(Git Bash 기본).
 
 ```bash
 # 작업 폴더(chagok/)에서
 bash chagok-docs/scripts/ai-tools.sh                       # 상태만 확인
 bash chagok-docs/scripts/ai-tools.sh install ponytail      # 고른 것만 설치 (caveman · react-best-practices도 같은 방식)
-bash chagok-docs/scripts/ai-tools.sh remove ponytail       # 이 스크립트로 설치한 것만 제거
+bash chagok-docs/scripts/ai-tools.sh remove ponytail       # 이 스크립트로 설치했고 손대지 않은 것만 제거
+bash chagok-docs/scripts/ai-tools.sh remove --force ponytail  # 설치 뒤 고친·추가한 파일이 있어도 제거(필요한 파일은 먼저 옮김)
 ```
 
 | 도구 | 언제 부르나 (필요할 때만) | 출처 · 고정 버전 · 라이선스 | 설치 | 제거 |
@@ -459,7 +460,7 @@ bash chagok-docs/scripts/ai-tools.sh remove ponytail       # 이 스크립트로
 | RTK | 긴 `git log`·`git diff` 출력 요약. lint·test·`--stat`은 실측상 오히려 늘어 쓰지 않음 | [rtk-ai/rtk](https://github.com/rtk-ai/rtk) 1.2.1, Apache-2.0(엔진 일부 BUSL-1.1) | `winget install --id rtk-ai.rtk -e --version 1.2.1` (패키지·버전은 `winget show`로 확인, 설치 자체는 기존 설치본이라 재실행 안 함). **`rtk init`(훅)·`rtk telemetry enable`은 하지 않음** | `winget uninstall --id rtk-ai.rtk -e` (미실행) |
 | Ponytail | 일반 구현·기존 코드 재사용·국소 버그 수정에서 `/ponytail lite` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) `ebd8654`, MIT | `ai-tools.sh install ponytail` (스킬만. 공식 플러그인판은 매 세션 켜져 쓰지 않음) | `ai-tools.sh remove ponytail` |
 | Caveman | 진행 상황·인계·결과 보고를 짧게 `/caveman`. 정책·보안 근거·검증 결과는 줄이지 않음 | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) `e74a11c`, Apache-2.0 | `ai-tools.sh install caveman` (스킬만. 플러그인·CLI판은 훅·상시 모드·텔레메트리가 켜져 쓰지 않음) | `ai-tools.sh remove caveman` |
-| React Best Practices | React 구조·Hook·렌더링·데이터 요청·성능 변경. `server-*`·RSC·Next.js 전용 규칙은 적용 안 함 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices) `5a37a63`, MIT(SKILL.md 표기) | `ai-tools.sh install react-best-practices` (폴더 이름 `vercel-react-best-practices`) | `ai-tools.sh remove react-best-practices` |
+| React Best Practices | React 구조·Hook·렌더링·데이터 요청·성능 변경. `server-*`·RSC·Next.js 전용 규칙은 적용 안 함 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices) `5a37a63`, MIT(SKILL.md 머리말·README 표기. 레포에 LICENSE 파일은 없음 — 우리는 재배포하지 않고 각자 원본에서 받음) | `ai-tools.sh install react-best-practices` (폴더 이름 `vercel-react-best-practices`) | `ai-tools.sh remove react-best-practices` |
 | Context7 | 라이브러리 버전 차이·새 API·불확실한 기술 정보. 레포의 실제 버전 우선, 질의에 코드·개인정보 넣지 않음 | [upstash/context7](https://github.com/upstash/context7) `ctx7` 0.13.1, MIT. **외부 서버로 질의, OAuth·API 키** | `npx ctx7@0.13.1 setup --claude` (공식 명령. **이 PR에서 실행해 보지 않음 — 미검증**) | `npx ctx7@0.13.1 remove` (미검증) |
 | Playwright MCP | UI·사용자 흐름 변경의 브라우저 확인(이미 쓰는 것). worktree마다 자기 포트·브라우저 | Claude Code 공식 플러그인 `playwright@claude-plugins-official` | `/plugin`에서 설치 | `/plugin`에서 끔 |
 | `/security-review` | L3 인증·권한·개인정보·격리 변경의 **추가** 검토. L3 검증·pr-reviewer·CODEOWNER 리뷰를 대신하지 않음 | Claude Code 기본 명령 | 없음 | — |
@@ -546,9 +547,14 @@ bash chagok-docs/scripts/sync-claude.sh --check chagok-backend chagok-frontend  
 
 | 옵션 | 쓰는 때 |
 |---|---|
-| `--ref <커밋>` | 형상관리자가 공지한 **승인 버전**으로 맞추거나, 문제가 생겨 **이전 승인 버전으로 되돌릴 때**. `origin/develop`·`origin/main`에 머지된 커밋만 받습니다(미머지 커밋은 거부). 형상관리자가 릴리스 전 develop 설정을 미리 확인할 때는 `--ref origin/develop` |
+| `--ref <커밋>` | 형상관리자가 공지한 **승인 버전**으로 맞추거나, 문제가 생겨 **이전 승인 버전으로 되돌릴 때**. `origin/develop`·`origin/main`에 머지된 커밋만 받습니다(미머지 커밋은 거부). **머지됐는지만 확인할 뿐 승인 증명은 아닙니다** — 어느 커밋이 승인 버전인지는 형상관리자 공지(28.1)로 정합니다. 형상관리자가 릴리스 전 develop 설정을 미리 확인할 때는 `--ref origin/develop` |
 | `--check` | 파일·Git 상태를 바꾸지 않고 `최신` / `갱신 필요` / `손댄 사본`만 보여 줌 |
 | `--force` | 손으로 고친 사본이 있어도 진행. 고친 파일은 작업 폴더 `.claude-sync-backup/`에 보관 |
+
+덮어쓰기 규칙:
+- 지난 동기화 기록(`.claude/.synced-from`)이 있으면, 그때 복사한 내용과 다른 파일과 **원본에 새로 생긴 파일과 같은 이름으로 내가 만든 파일**을 「손댄 파일」로 봅니다. 손댄 파일이 있으면 그 레포는 건너뛰고(`--force`면 백업 뒤 덮어씀), 원본에 없는 개인 파일은 지우지 않습니다.
+- 기록이 없거나 그 커밋을 찾지 못하면(처음 설치, 기록 삭제) 손댔는지 알 수 없으므로 `--force` 없이도 진행하되, **원본과 다른 기존 파일은 덮어쓰기 전에 `.claude-sync-backup/`에 보관**하고 그 밖의 파일은 지우지 않습니다.
+- 시험: `bash chagok-docs/scripts/tests/sync-tools-test.sh`(임시 폴더에서만, 네트워크 없이는 `--offline`).
 
 - `update-workspace.sh`도 같은 `--ref`·`--check`·`--force`를 받습니다.
 - `chagok-docs`에서는 동기화하지 않습니다(원본이 그 레포에 있음).
@@ -1217,7 +1223,7 @@ chagok-pr-review로 다른 팀원의 PR #<번호>를 리뷰하고, 내가 직접
 
 | 대상 | 상태 | 근거 |
 |---|---|---|
-| Claude Code 공용 원본 | 배포 중 = docs `origin/main` `1b563ff`. develop `6db1cec`에 #208 PR A(ai-rules·에이전트 2개)가 들어가 main과 다름 — 릴리스 대기 | `git diff origin/main origin/develop -- .claude` |
+| Claude Code 공용 원본 | 배포 중 = docs `origin/main` `175144b`(#259 릴리스, 2026-11-30). develop(`aa75345` 기준)은 `ai-rules.md`·`chagok-pr-review`·`chagok-release-check` 스킬 문구가 main과 달라 다음 릴리스 대기 | `git diff origin/main origin/develop -- .claude` |
 | 작성자 PC 복사본 (backend·frontend) | **확인함** — `.synced-from` `a1ef976 (develop)`, `update-workspace.sh --check` 결과 `최신`(새 스크립트, 읽기 전용) | #208 PR B 본문 |
 | 다른 팀원 PC | **미확인** | 릴리스 공지 후 각자 15장 결과 회신 |
 | claude.ai `.skill` | #208은 스킬 본문을 바꾸지 않아 재배포 대상 아님. 이전 재배포(issue-coder·bug-fix)는 **미확인** | 형상관리자 확인 필요 |
@@ -1293,7 +1299,7 @@ L1~L3는 구현 전 계획 승인이 필요합니다. L0만 한 줄 알리고 �
 | `건너뜀: … (chagok-backend·chagok-frontend에서만 복사합니다)` | 코드 레포 루트에서 실행했는지, 일괄이면 작업 폴더에서 레포 이름을 정확히 줬는지 |
 | `중단: chagok-docs에서 '…'를 찾지 못했습니다` | `git -C chagok-docs fetch origin` 뒤 다시 실행. 아무것도 바뀌지 않은 상태 |
 | `중단: … 머지되지 않은 커밋입니다` | `--ref`에 미머지 커밋을 줌. 형상관리자가 공지한 승인 커밋을 씀 |
-| `건너뜀: … 사본을 손으로 고친 파일이 있습니다` | 고친 내용이 필요하면 `chagok-docs` 원본으로 PR. 버려도 되면 `bash chagok-docs/scripts/update-workspace.sh --force`(작업 폴더 `.claude-sync-backup/`에 백업) |
+| `건너뜀: … 사본을 손으로 고쳤거나 원본과 같은 이름으로 만든 파일이 있습니다` | 고친 내용이 필요하면 `chagok-docs` 원본으로 PR. 버려도 되면 `bash chagok-docs/scripts/update-workspace.sh --force`(작업 폴더 `.claude-sync-backup/`에 백업) |
 | `실패: … 원래대로 되돌렸습니다. 임시 폴더는 지워도 됩니다` | 그 레포 파일을 연 Claude 세션·편집기를 닫고 다시 실행. 안내된 `.claude-sync-work/…`는 지워도 됨 |
 | `실패: … 되돌리기도 끝나지 못했습니다` | **임시 폴더를 지우지 않습니다.** 원래 파일이 `.claude-sync-work/…/old/`에 있습니다. 안내대로 `.claude/`로 옮기거나 형상관리자에게 문의 |
 | `No such file or directory` (`../chagok-docs`) | 세 레포가 한 폴더에 나란히 있는지 |
@@ -1347,6 +1353,7 @@ L1~L3는 구현 전 계획 승인이 필요합니다. L0만 한 줄 알리고 �
 | 날짜 | 레포 | 바뀐 것 |
 |---|---|---|
 | 2026-11-30 | chagok-docs#265 | 결정 1 기록(PR A): 28.1 배포 기준 근거·릴리스 앞당김, `scripts/` 예외(develop ff 즉시 실행·L3), 16장 `.skill` 재배포 시점을 릴리스 뒤로 |
+| 2026-11-30 | chagok-docs#265 | #212 사후 리뷰 후속(PR B): 11.1 `ai-tools.sh` 설치 검사(내용 해시·링크·실행 파일)·라이선스 고지 복사·`remove --force`·옛 설치 안내, 14장 `--ref`는 승인 증명 아님·덮어쓰기 규칙(같은 이름 개인 파일 보호, 기록 없을 때 백업)·시험 스크립트, 29장 FAQ 문구 |
 | 2026-11-28 | chagok-docs#208 | AI 개발 환경 최적화: 11.1 외부 도구(선택·고정 버전·호출 조건, `ai-tools.sh`), 13장 한 명령 최신화(`update-workspace.sh`, 작업 중 레포 건너뜀), 14장 동기화 기준을 승인·릴리스된 `origin/main`으로(`--ref` 승인 버전·복구, 내용 같으면 복사 안 함, 개인 파일 보존, 실패 시 원상), 15장 `--check` 확인, 21·22·24.1 검증 재사용·토큰 습관, 28장 릴리스 후 배포·되돌리기·회신 양식, 29장 복구·토큰·충돌 FAQ, 30장 개인 가이드 링크 |
 | 2026-11-24 | chagok-docs#86 | D-66~D-68 반영(2026-11-23 팀 회의 결정, 전원 참석, 기록 최은정): 6.1 브랜치 정리를 확정 규칙(머지 후 유지·형상관리 승인 후 정리)으로, 8장 CodeRabbit 필요 판정, 25장 PR 없는 AI 작업 기록, 27장 결정 대기 → 확정(branch-audit은 계속 미구현) |
 | 2026-11-24 | chagok-docs#81 | 개발 착수용 총정리본으로 개편: 상태 표기(확정·결정 대기·미구현·미검증), 지금 단계(M1 통과·기반 머지), 팀 역할(D-14), 브랜치 정리 현행 규칙·#72 결정 대기·STARTER 00·05 불일치·안전 권장(정책 아님), Claude Code 설치·인증 구분, 최초 클론·기존 클론 최신화·개별/일괄 동기화·버전 확인 명령, Claude Code ↔ claude.ai, 스킬 8개·에이전트 4개 상세(지시문 제한 ↔ settings 강제), L0~L3(ai-rules·레포 CLAUDE.md, ErrorCode 표기 차이 ❓), 착수~머지 19단계, 검증 용어, 역할별 순서·명령어, AI 사용 기록(#60, #74 대기), 미구현·미확정, 재배포·회신 양식, FAQ. 테스트 ID는 번호 대신 04·08 원본을 가리키게 함. 「팀 회의에서 정할 것」은 확정(D-20·D-22·D-51·D-14)과 대기·미확인(D-15, 영역별 담당, 시연 DB 이름 💡, Claude Code 사용자 명단, 강사 확인)으로 나눠 1·4·5·27장에 반영. 자가 점검(chagok-pr-reviewer) 지적 반영: settings deny 패턴 범위를 정확히, 에이전트 필수/조건 구분, 보조 역할 추천안 표시 |
