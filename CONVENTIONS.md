@@ -46,10 +46,11 @@ com.wanted.chagok
 │   ├── item/                service_item (정비 항목·주기)
 │   ├── maintenance/         maintenance_record
 │   ├── reservation/         reservation
+│   ├── contact/             (P1) contact_log 연락 결과 기록 API 29 (chagok-docs#263)
 │   └── cycle/               주기 상태 계산만. 표 없음, Spring·JPA 없음. api/에 값 타입과 ItemCycleCalculator
 │
 └── screen/                  화면 조립 + 여러 도메인을 묶는 판정·쓰기(D-74). 표 없음. 아무도 import하지 않음
-    ├── target/              재점검 대상 목록 (시나리오 A)
+    ├── target/              재점검 대상 목록 (시나리오 A). (P1) 문자 초안 API 28, 대상 목록의 「연락함」 날짜 `contactedAt`(chagok-docs#263)
     ├── visit/               방문·정비 기록 미리보기의 항목 상태·추가 점검 안내 (시나리오 B), 차량 상세의 항목 상태, 고객 상세 API 07(차량별 dueCount·soonCount, chagok-docs#96), (P1) 고객 목록 API 05와 07의 고객 지표 lastVisitDate·visitCount·hasUpcomingCheck(F-CUS-09, chagok-docs#217)
     ├── booking/             예약 상세 패널: 예약 + 고객·차량 + 최근 정비 이력 + 점검 주기 요약 (기획안 v9)
     ├── admin/               (P1) 정비소 개설 API 32: shop·사장 staff·기본 service_item을 한 트랜잭션으로 (D-74)
@@ -92,6 +93,7 @@ screen/booking ─┤   (booking: reservation.api·customer.api·maintenance.api
                 ├──▶ reservation.api   (target: "예약 있음" 표시·홈 오늘 예약 목록, booking: 예약 상세 패널. visit은 쓰지 않음)
                 └──▶ cycle
 screen/admin·lifecycle (P1, D-74) ──▶ admin: shop.api·account.api·item.api / lifecycle: customer.api·account.api·maintenance.api·reservation.api
+screen/stats (P1, F-STAT-01) ──▶ customer.api, maintenance.api   (신규 고객 수·방문 판정, chagok-docs#216 3번)
 
 maintenance ────┬──▶ customer.api     (차량이 우리 정비소 것인지)
                 ├──▶ item.api         (항목이 있는지)
@@ -100,7 +102,10 @@ reservation ────┬──▶ customer.api
                 ├──▶ item.api         (예약 목적 항목, D-38)
                 └──▶ account.api        (담당 정비사가 우리 정비소 사람인지, D-51)
 account ────────────▶ shop.api
-customer, item, shop, cycle ──▶ (다른 도메인 없음)
+contact (P1) ───────▶ customer.api     (고객이 우리 정비소 것인지, chagok-docs#263 (a))
+screen/target (P1) ─▶ contact.api      (「연락함」 꼬리표용 최근 연락일. 이 방향은 screen/target만, chagok-docs#263 (a))
+screen/target (P1) ─▶ shop.api         (28 문자 초안의 정비소명·연락처, 읽기만. chagok-docs#263 PM 답)
+customer, item, shop, cycle ──▶ (다른 도메인 없음. contact를 부르는 도메인도 없음)
 
 모두 ──▶ global
 ```
@@ -257,7 +262,7 @@ ESLint로 고정 (`eslint.config.js`에 추가, `@/` = `src/` 별칭 전제):
 | `EndpointGuardTest` | 등록 안 된 경로 거부, 토큰 없이 `/api/**` 401, 서비스 관리자 토큰으로 `/api/**` 403, 정비소 토큰으로 `/api/admin/**` 403, `/actuator/health`만 공개, 단 컨테이너의 ERROR 디스패치(`/error`)는 예외이고 `/error` 직접 호출은 막힘 (SecurityConfig는 `anyRequest().denyAll()`로 끝. 허용의 경로 조건은 MockMvc로 ERROR 디스패치를 만든 `ErrorDispatchSecurityTest`, 실제 컨테이너 확인은 `ErrorDispatchDbTest`(dbTest)) | `기반` 이슈 B-1 (설계: 12 백로그 9장). 보호할 API가 없는 지금은 만들지 않는다 |
 | pr-check 비밀값 검사 | `.env`·키 파일, 토큰 형태, 설정 파일의 평문 비밀번호 | 이미 있음 (❌) |
 | pr-check DB·Flyway 규칙 | 공유된 마이그레이션 수정, 이름 규칙, `schema.sql`·`data.sql`, classpath 안 시드, `ddl-auto` ≠ validate | 이미 있음 (❌) |
-| cycle 테스트 T1~T17(04) | 주기 규칙 | cycle 이슈 (T1~T13 chagok-backend#19, T14·T15 chagok-backend#41. T16·T17은 P1) |
+| cycle 테스트 T1~T21(04) | 주기 규칙 | cycle 이슈 (T1~T13 chagok-backend#19, T14·T15 chagok-backend#41. T16~T21은 P1) |
 | 예약 규칙 테스트 R1~R29 | 예약 시각·중복·지난 날짜·상태 변경 (04) | 예약 이슈 (chagok-backend#26·#27·#33·#35~#38) |
 | 격리·인증 테스트 X (08 9장 전체, 현재 X1~X21) | 남의 정비소 데이터 → 404·400·섞임 없음(격리), 역할·인증 → 401·403, 계정 상태(P1) → 403 | 각 도메인 이슈 (X18 경로 규칙은 B-1 `EndpointGuardTest`) |
 | Flyway + 빈 MySQL CI(`backend-ci`), 기존 버전 파일 수정 차단(`pr-check`) | 스키마 차이 | `기반` 이슈 (B-0, 있음) |

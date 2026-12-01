@@ -40,19 +40,19 @@ ID가 바뀌면 원본 문서를 먼저 고치고 이 표를 맞춘다. 이 표�
 | F-RSV-10 | P0-나머지 | REQ-29 | reservation / reservation (version), reservation_revision(STATUS·MEMO, V2) | 40, 41 | S-02 패널 | R25~R29, X14 |
 | F-CUS-06 | P0-나머지 | REQ-20 | customer, vehicle / customer, vehicle (version, V2) | 22, 23 | S-06, S-07 | X12 |
 | F-CUS-07 | P0-나머지 | (NFR) | customer / — | 04, 05, 14, 15 | S-02, S-04, S-05 | |
-| F-CYC-03 | P1 | REQ-21 | maintenance_record / — | 10, 14 | — | T16, T17 |
+| F-CYC-03 | P1 | REQ-21 | maintenance_record / — | 10, 14 | — | T16~T21 |
 | F-CUS-08 | P1 | REQ-22 | (10의 응답) | 10 | S-07 | |
 | F-CUS-09 | P1 | REQ-35 | customer, vehicle, maintenance_record, service_item, reservation / — | 05, 07 | S-05, S-06 | |
-| F-CUS-10 | P1 | REQ-33 | customer, vehicle, reservation, maintenance_record / customer(status, V4), vehicle(active, V4) | 43~47 (05 `includeInactive`) | S-06, S-07 | K1~K5, K8, K9, X15 |
-| F-CUS-11 | P1 | REQ-34 | customer, vehicle, reservation, maintenance_record / customer(status·anonymized_at, V4) | 48, 49 | S-09 | K6~K9, X15 |
-| F-CON-01 | P1 | REQ-23 | customer, vehicle, maintenance_record, shop / — | 28 | S-04 | |
-| F-CON-02 | P1 | REQ-24 | — / contact_log (P1 추가) | 29 | S-04 | |
+| F-CUS-10 | P1 | REQ-33 | customer, vehicle, reservation, maintenance_record, contact_log / customer(status, V4), vehicle(active, V4) | 43~47 (05 `includeInactive`) | S-06, S-07 | K1~K5, K8, K9, K11~K18, X15 |
+| F-CUS-11 | P1 | REQ-34 | customer, vehicle, reservation, maintenance_record / customer(status·anonymized_at, V4) | 48, 49 | S-09 | K6~K9, K20, X15 |
+| F-CON-01 | P1 | REQ-23 | customer, vehicle, maintenance_record, shop / — | 28 | S-04 | N1, N2, X15 |
+| F-CON-02 | P1 | REQ-24 | customer / contact_log (P1 추가) | 29, 14(`contactedAt`) | S-04 | N3~N9, X15 |
 | F-NTF-01 | P1 | REQ-32 | — (브라우저 저장) | — | S-09 | |
 | F-ADM-01 | P1 | REQ-41 | staff(아이디 중복) / shop, staff, service_item | 31, 32 | S-10 | L1~L4, X18 |
 | F-ADM-02 | P1 | REQ-42 | — / shop, staff | 33, 34, 35 | S-10 | L4, L15, X18 |
 | F-AUTH-03 | P1 | REQ-26 | staff / staff(password_change_required) | 03, 24 | S-01 | L4~L8, L12, L16, X20 |
 | F-AUTH-04 | P1 | REQ-37 | staff, terms_agreement(07 4.4, V3) / terms_agreement | 03, 52 | S-01 | L9~L12, X21 |
-| F-STF-01 | P1 | REQ-30·36·38 | reservation, staff / staff(active V3, password_change_required) | 25, 26, 50, 51 | S-09 | K10, L1~L4, L13, L14, X15, X16, X19 |
+| F-STF-01 | P1 | REQ-30·36·38 | reservation, staff / staff(active V3, password_change_required) | 25, 26, 50, 51 | S-09 | K10, K19, L1~L4, L13, L14, X15, X16, X19 |
 | F-ITEM-01 | P1 | REQ-31 | — / service_item | 13, 27 | S-09 | |
 | F-STAT-01 | P1 | REQ-25 | customer, maintenance_record / — | 30 | S-02 | |
 

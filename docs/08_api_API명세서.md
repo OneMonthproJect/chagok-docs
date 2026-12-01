@@ -24,7 +24,7 @@
 | 목록 쪽 나누기 | `?page=0&size=20` (M1 설계 확정). 생략하면 page 0·size 20. size 최대 50 — 50을 넘으면 서버가 50으로 줄인다(`PageLimit`, 응답 `size`도 50). page 음수, size 0 이하, 숫자가 아닌 값은 400 `INVALID_INPUT`. 쪽 나누기를 쓰는 API는 05·11과 (P1) 48뿐 (14는 전부, 15는 기간, 13·36은 배열) |
 | 정비소 | 요청에 `shopId`를 받지 않는다. 토큰의 `shop_id`만 쓴다 (I-3) |
 | 공통 오류 | 정비소 API(03~23, 36~52, 그 밖의 P1 정비소 API)는 모두 401 `AUTH_REQUIRED`(토큰 없음·만료)·403 `FORBIDDEN`(서비스 관리자 토큰)·500 `INTERNAL_ERROR`가 날 수 있다. P1부터 403 `PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`·`ACCOUNT_INACTIVE`(0.6)도 날 수 있다. 서비스 관리자 API(31~35)는 사장·정비사 토큰이면 403 `FORBIDDEN`(X18). 각 API의 "에러" 줄에는 그 밖의 것만 적는다 |
-| 요청 본문 안의 id | 경로 id와 본문 `vehicleId`(16)는 그 정비소 것이 아니면 404 `NOT_FOUND`. 본문의 정비 항목 id(`records[].itemId`, `purpose.itemIds`)는 없음·남의 것·쓰지 않는 항목 모두 400 `INVALID_INPUT` + `fieldErrors` (같은 응답이라 남의 것인지 드러나지 않음, X11). **담당 정비사 id(`assigneeId`, `mechanicId`, P0-나머지)도 없음·남의 것·비활성 모두 400 `INVALID_INPUT` + `fieldErrors`** (X13) |
+| 요청 본문 안의 id | 경로 id와 본문 `vehicleId`(16)·`customerId`(29, P1)는 그 정비소 것이 아니면 404 `NOT_FOUND`. 본문의 정비 항목 id(`records[].itemId`, `purpose.itemIds`)는 없음·남의 것·쓰지 않는 항목 모두 400 `INVALID_INPUT` + `fieldErrors` (같은 응답이라 남의 것인지 드러나지 않음, X11). **담당 정비사 id(`assigneeId`, `mechanicId`, P0-나머지)도 없음·남의 것·비활성 모두 400 `INVALID_INPUT` + `fieldErrors`** (X13) |
 | 입력 상한 (D-84) | 검색어 `q`(05)는 공백·하이픈을 빼기 전 50자 이하, `records[]`(12)·`purpose.itemIds`(16·19)는 20개 이하. 넘으면 형식 검증 단계(소유 확인보다 먼저)에서 400 `INVALID_INPUT`, `fieldErrors[].field`는 `q`·`records`·`purpose.itemIds`. 새 에러 코드·응답 모양 없음 |
 | 요청 ID (D-85) | 서버가 요청마다 만드는 요청 ID는 서버 로그 전용이다. 응답 본문·헤더에 넣지 않는다 |
 | 주행거리·연식 (D-63 B03·B04) | 주행거리(`mileage`·`latestMileage`·`externalMileage`, 10의 쿼리 `mileage` 포함)는 **정수 0~2,000,000**(km). 연식(`modelYear`)은 **1980 ~ 현재 연도 + 1**이고 현재 연도는 서버 `Clock`(Asia/Seoul)으로 계산한다. 범위 밖은 400 `INVALID_INPUT` + 그 필드의 `fieldErrors`. 정수가 아닌 값은 요청 본문이면 0.2(본문을 읽을 수 없음)대로 400 `INVALID_INPUT` + `fieldErrors` 빈 배열, 쿼리(10의 `mileage`)면 그 필드의 `fieldErrors`(지금 `GlobalExceptionHandler` 동작, chagok-docs#227). 둘 다 선택 입력이며 차량에 비어 있으면 정비 시작 때 필수(D-58)인 것은 그대로 |
@@ -59,7 +59,7 @@
 }
 ```
 
-`fieldErrors`는 `INVALID_INPUT`일 때만 채우고, 그 밖에는 빈 배열. 요청 본문을 읽을 수 없을 때(JSON 형식이 깨졌거나 값의 타입이 맞지 않음. 예: `reservedAt` 형식 오류, `version`이 숫자가 아님)는 400 `INVALID_INPUT`이고 어느 필드인지 알려 주지 않으므로 `fieldErrors`도 빈 배열이다. `details`는 화면이 다음 행동을 안내하는 데 필요한 값만 담는다(`RESERVATION_ACTIVE_EXISTS`·`MECHANIC_SLOT_CONFLICT`의 `{ "reservationId": 3 }`). 그 밖에는 `null`.
+`fieldErrors`는 `INVALID_INPUT`일 때만 채우고, 그 밖에는 빈 배열. 요청 본문을 읽을 수 없을 때(JSON 형식이 깨졌거나 값의 타입이 맞지 않음. 예: `reservedAt` 형식 오류, `version`이 숫자가 아님)는 400 `INVALID_INPUT`이고 어느 필드인지 알려 주지 않으므로 `fieldErrors`도 빈 배열이다. `details`는 화면이 다음 행동을 안내하는 데 필요한 값만 담는다(`RESERVATION_ACTIVE_EXISTS`·`MECHANIC_SLOT_CONFLICT`, P1 50의 `HAS_ACTIVE_RESERVATION`의 `{ "reservationId": 3 }`). 그 밖에는 `null`(43·46·49의 `HAS_ACTIVE_RESERVATION`도 `null`).
 
 **오류 응답과 화면 처리 (05 POL-120~129)**
 
@@ -100,7 +100,7 @@
 | `INVALID_INPUT` | 400 | 검증 실패, 잘못된 JSON, 타입 불일치, 30분 단위 아님 | P0-핵심 |
 | `RESERVATION_PAST_DATE` | 400 | 예약 날짜가 어제 이전 (D-23) | P0-핵심 |
 | `RESERVATION_ACTIVE_EXISTS` | 409 | 같은 차량에 유효 예약(예약 + 예약 날짜 ≥ 오늘, 또는 진행중)이 있음 (D-22, D-52) | P0-핵심 |
-| `INVALID_STATUS_TRANSITION` | 409 | 허용되지 않은 예약 상태 변경 | P0-핵심 |
+| `INVALID_STATUS_TRANSITION` | 409 | 허용되지 않은 예약·고객·차량·정비사 상태 변경. P1: 이미 그 상태인데 같은 요청(43~47, 이미 익명화한 고객에 49, 이미 비활성인 정비사에 50 — chagok-docs#216), 익명화 고객에 43·44·45·29, 비활성 고객 차량의 비활성화·활성화(46·47), 비활성 고객·차량에 새 예약·예약 변경·방문 접수·정비 기록·차량 추가(16·19·39·12·08) (D-56, chagok-docs#282) | P0-핵심 |
 | `CONFLICT` | 409 | 유일 제약 위반 (P1 계정 발급 26·32의 아이디 중복 등) | P0-핵심 |
 | `CONCURRENT_MODIFICATION` | 409 | 읽은 뒤 다른 직원이 먼저 바꿈 (`version` 불일치, D-42) | P0-핵심 |
 | `INTERNAL_ERROR` | 500 | 그 밖 | P0-핵심 |
@@ -110,8 +110,8 @@
 | `SHOP_SUSPENDED` | 403 | 정지된 정비소 계정 로그인 | P1 |
 | `PASSWORD_CHANGE_REQUIRED` | 403 | 임시 비밀번호 상태(`password_change_required = true`, 사장·정비사)에서 0.6 허용 API 밖 호출 (D-60) | P1 |
 | `TERMS_AGREEMENT_REQUIRED` | 403 | 현재 버전 서비스 이용약관에 동의하지 않은 정비소의 사장이 0.6 허용 API 밖 호출 (D-61) | P1 |
-| `HAS_ACTIVE_RESERVATION` | 409 | 유효 예약이 있어 비활성화·익명화·정비사 비활성화 불가 (D-56·D-57) | P1 |
-| `HAS_HISTORY` | 409 | 이력이 있어 고객 삭제 불가 (D-56) | P1 |
+| `HAS_ACTIVE_RESERVATION` | 409 | 유효 예약이 있어 비활성화·익명화·정비사 비활성화 불가 (D-56·D-57). 정비사 비활성화(50)만 `details`에 `{ "reservationId": n }`(그 정비사 담당 유효 예약 중 가장 이른 것, chagok-docs#216) | P1 |
+| `HAS_HISTORY` | 409 | 이력(정비 기록·예약(취소·노쇼 포함)·연락 기록)이 있어 고객 삭제 불가 (D-56, chagok-docs#282) | P1 |
 | `RETENTION_NOT_REACHED` | 409 | 보관 5년이 지나지 않음 (D-56) | P1 |
 | `ACCOUNT_INACTIVE` | 403 | 비활성 정비사 계정 로그인(D-57), 비활성화 전에 받은 토큰으로 정비소 API 호출(D-62) | P1 |
 
@@ -131,6 +131,7 @@ DB 제약 위반의 처리 (M1 결정 A): `CONFLICT`는 사용자가 고칠 수 
 | 점검 결과 `inspectResult` (P0-나머지) | `GOOD` 양호 · `CAUTION` 주의 |
 | 예약 상태 `status` | `RESERVED` 예약 · `IN_PROGRESS` 진행중(P0-나머지, D-52) · `COMPLETED` 방문 완료 · `CANCELED` 취소 · `NO_SHOW` 노쇼(P0-나머지) |
 | 예약 이력 종류 `kind` (P0-나머지, `reservation_revision`) | `STATUS` 상태 정정 · `MEMO` 메모 정정 · `ASSIGNEE` 담당 재배정 |
+| 연락 결과 `result` (P1, `contact_log`, 29) | `RESERVED` 예약함 · `ABSENT` 부재 · `ALREADY_DONE` 이미 정비함 · `CONTACTED` 연락함 · `WRONG_NUMBER` 번호 오류 · `REFUSED` 연락 거부 (04 F-CON-02, D-59, 07 4.3 CHECK와 같음) |
 | 항목 `code` | `ENGINE_OIL` · `AIR_CLEANER` · `AC_FILTER` · `BRAKE_PAD` · `TIRE` · `BATTERY` |
 | 정비소 상태 `status` (P1, 31·33·34) | `ACTIVE` 이용 중 · `SUSPENDED` 정지 (07 3.2 CHECK와 같음) |
 
@@ -392,12 +393,13 @@ P1부터(D-60·D-61) 01 응답의 `staff`와 이 응답에 계정 상태 필드�
 
 `q`는 고객명·연락처·차량번호 일부(공백·하이픈 무시). 비우면 전체(최근 등록순).
 
-P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingCheck`(F-CUS-09, 34-4 — 아래 표, 07과 같은 정의). 쿼리 `includeInactive`(기본 false. true면 비활성 고객도 포함)와 항목의 `status`(고객 상태)는 D-56(34-1)에서 더한다. 차량번호 중복을 막지 않는 것은 그대로. P1부터 05는 `screen/visit`이 조립한다(D-80, 경로·기존 필드 그대로).
+P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingCheck`(F-CUS-09, 34-4 — 아래 표, 07과 같은 정의). 쿼리 `includeInactive`(기본 false. true면 비활성 고객도 포함)와 항목의 `status`(고객 상태)는 D-56(34-1)에서 더한다. 익명화한 고객(`ANONYMIZED`)은 `includeInactive`와 관계없이 목록에 나오지 않는다(chagok-docs#282). 차량번호 중복을 막지 않는 것은 그대로. P1부터 05는 `screen/visit`이 조립한다(D-80, 경로·기존 필드 그대로).
 
 | 응답 data | 타입 | 설명 |
 |---|---|---|
 | items[].customerId, name, phone, consent | number, string, string, boolean | 모두 값 있음. phone은 P0-나머지부터 마스킹(0.5) |
 | items[].vehicles[] | array | `{ vehicleId, plateNumber }`. 차량이 없으면 `[]` |
+| items[].status | string | (P1, D-56) 고객 상태 `ACTIVE`·`INACTIVE`. 기본(`includeInactive=false`)은 `ACTIVE`만 나온다. 익명화(`ANONYMIZED`)는 어느 경우에도 나오지 않는다 |
 | items[].lastVisitDate | string(date)/null | (P1) 그 고객 차량들의 가장 늦은 방문일. 방문 = 서로 다른 `visit_key`이고 외부 기록만 있는 방문은 세지 않으며, 방문일은 그 방문에서 외부가 아닌 기록의 가장 늦은 기록일(11과 같음, D-77). 방문이 없으면 null |
 | items[].visitCount | number | (P1) 그 고객 차량들의 방문 수(위 「방문」 정의, 04 F-STAT-01·05 POL-45). 없으면 0 |
 | items[].hasUpcomingCheck | boolean | (P1) 어느 차량이든 07의 `dueCount + soonCount > 0`이면 true(같은 판정, 동의와 무관). 차량이 없거나 모두 여유·미확인이면 false |
@@ -414,6 +416,7 @@ P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingChe
         "phone": "010-****-0001",
         "consent": true,
         "vehicles": [ { "vehicleId": 1, "plateNumber": "12가0001" } ],
+        "status": "ACTIVE",
         "lastVisitDate": "2026-05-20",
         "visitCount": 2,
         "hasUpcomingCheck": true
@@ -467,6 +470,8 @@ P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingChe
 | version | number | 동시 수정 확인용 번호(0부터). 고객 수정(22) 요청에 그대로 보낸다 (POL-124). `vehicles[]`에는 없다 |
 | vehicles[].vehicleId, plateNumber, model | number, string, string | `model`은 서버 검증으로 필수(D-58)라 값이 있다 |
 | vehicles[].modelYear, latestMileage | number/null | 비어 있을 수 있음(07 3.5) |
+| status | string | (P1, D-56) 고객 상태 `ACTIVE`·`INACTIVE`·`ANONYMIZED` |
+| vehicles[].active | boolean | (P1, D-56) 그 차량 자신의 값(07 3.5). 고객이 비활성이어도 바뀌지 않는다. 화면은 고객 `status`가 `INACTIVE`이면 차량도 비활성으로 보인다(04 F-CUS-10) |
 | lastVisitDate, visitCount, hasUpcomingCheck | string(date)/null, number, boolean | (P1) 고객 지표(F-CUS-09). 정의는 05 표와 같다(05·07 같은 계산, `hasUpcomingCheck`는 아래 `vehicles[]`의 `dueCount + soonCount > 0`이 하나라도 있는지) |
 | vehicles[].dueCount, soonCount | number | 오늘(서버 `Clock`) 기준, 그 차량의 **사용하는(`active`) 정비 항목** 중 상태가 `DUE`인 항목 수·`SOON`인 항목 수. 10을 주행거리 없이 부른 결과와 같은 기준(날짜 기준, P1부터 월평균 반영 F-CYC-03도 그대로 따름). P0는 6개 항목 모두 사용 (D-63 B01) |
 
@@ -479,19 +484,20 @@ P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingChe
     "phone": "010-0000-0010",
     "consent": true,
     "version": 0,
+    "status": "ACTIVE",
     "lastVisitDate": "2026-03-02",
     "visitCount": 3,
     "hasUpcomingCheck": true,
     "vehicles": [
-      { "vehicleId": 10, "plateNumber": "55차0010", "model": "쏘나타", "modelYear": 2018, "latestMileage": 97000, "dueCount": 0, "soonCount": 1 },
-      { "vehicleId": 11, "plateNumber": "66카0011", "model": "K3", "modelYear": null, "latestMileage": null, "dueCount": 0, "soonCount": 0 }
+      { "vehicleId": 10, "plateNumber": "55차0010", "model": "쏘나타", "modelYear": 2018, "latestMileage": 97000, "active": true, "dueCount": 0, "soonCount": 1 },
+      { "vehicleId": 11, "plateNumber": "66카0011", "model": "K3", "modelYear": null, "latestMileage": null, "active": true, "dueCount": 0, "soonCount": 0 }
     ]
   },
   "error": null
 }
 ```
 
-P1부터 응답에 고객 `status`, 차량마다 `active`가 붙는다. 익명화한 고객(F-CUS-11)은 이름이 "(삭제된 고객)", `phone`이 빈 값이다. 에러: `NOT_FOUND` (X1)
+위 예시는 P1 모양이다(고객 `status`, 차량마다 `active`). 비활성·익명화 고객도 상세는 조회된다(기존 기록 조회 가능, 04 F-CUS-10). 익명화한 고객(F-CUS-11)은 이름이 "(삭제된 고객)", `phone`이 빈 값이다. 에러: `NOT_FOUND` (X1)
 
 ### 08 POST `/api/customers/{customerId}/vehicles` — 차량 추가
 
@@ -505,7 +511,7 @@ P1부터 응답에 고객 `status`, 차량마다 `active`가 붙는다. 익명�
 { "success": true, "data": { "customerId": 10, "vehicleId": 11 }, "error": null }
 ```
 
-에러: `NOT_FOUND`(없는 고객·다른 정비소 고객 — 차량을 저장하지 않음, X17, D-63 B11), `INVALID_INPUT` (`model` 누락, 주행거리·연식 범위(0.1), P1 비활성 고객에 차량 추가)
+에러: `NOT_FOUND`(없는 고객·다른 정비소 고객 — 차량을 저장하지 않음, X17, D-63 B11), `INVALID_INPUT` (`model` 누락, 주행거리·연식 범위(0.1)), `INVALID_STATUS_TRANSITION` (P1 비활성 고객에 차량 추가)
 
 ### 09 GET `/api/vehicles/{vehicleId}` — 차량 정보
 
@@ -514,6 +520,7 @@ P1부터 응답에 고객 `status`, 차량마다 `active`가 붙는다. 익명�
 | vehicleId, plateNumber, model | number, string, string | `model`은 값이 있다(D-58) |
 | modelYear, latestMileage | number/null | 비어 있을 수 있음(07 3.5) |
 | version | number | 동시 수정 확인용 번호(0부터). 차량 수정(23) 요청에 그대로 보낸다 (POL-124). 고객의 `version`과 별개다 |
+| active | boolean | (P1, D-56) 그 차량 자신의 값(07 3.5). 고객이 비활성이어도 바뀌지 않는다 |
 | customer | object | `{ customerId, name, phone, consent }`, phone 전체(D-40) |
 
 ```json
@@ -525,6 +532,7 @@ P1부터 응답에 고객 `status`, 차량마다 `active`가 붙는다. 익명�
     "model": "K5",
     "modelYear": 2020,
     "latestMileage": 45000,
+    "active": true,
     "version": 0,
     "customer": { "customerId": 4, "name": "최지은", "phone": "010-0000-0004", "consent": true }
   },
@@ -532,7 +540,7 @@ P1부터 응답에 고객 `status`, 차량마다 `active`가 붙는다. 익명�
 }
 ```
 
-P1부터 응답에 `active`가 붙는다. 고객이 익명화되었으면 `customer.phone`은 빈 값이다. 에러: `NOT_FOUND` (X2)
+위 예시는 P1 모양이다(`active`). 비활성 차량·비활성 고객의 차량도 조회된다(04 F-CUS-10). 고객이 익명화되었으면 `customer.phone`은 빈 값이다. 에러: `NOT_FOUND` (X2)
 
 ### 10 GET `/api/vehicles/{vehicleId}/item-status?mileage=` — 항목 상태 · 저장 전 미리보기
 
@@ -720,7 +728,7 @@ P0-나머지 요청 예시:
 }
 ```
 
-담당 정비사는 P0-핵심에서는 저장한 계정이다. P0-나머지부터 `mechanicId`로 고르고(정비사도 다른 정비사를 지정할 수 있음), 화면의 기본값은 예약 완료 뒤 이동이면 그 예약의 담당, 아니면 로그인 계정이다(04 F-MNT-01). 차량의 연식·최근 주행거리가 비어 있고 요청에 교체·점검 항목이 있으면 `vehicle.modelYear`와 `mileage`를 반드시 보내야 하고(없으면 400 `INVALID_INPUT`) 같은 트랜잭션에서 차량에 반영한다. 주행거리가 차량의 최근 주행거리보다 크면 갱신. 저장한 기록의 수정은 12가 아니라 37이다(삭제는 없음). P1부터 비활성 고객·차량이면 400 `INVALID_INPUT`. `visitKey`는 서버가 이 요청 하나마다 새로 만든다(요청으로 받지 않음, 07 3.7). 기록 행 저장과 최근 주행거리 갱신은 한 트랜잭션 — 하나라도 실패하면 아무것도 저장하지 않는다. 예약과는 데이터로 잇지 않는다(방문 완료 18과 별도 요청, 05 POL-95). 에러: `NOT_FOUND` (X5), `INVALID_INPUT` (방문일 미래, 기록 0개, 같은 항목 중복, `itemId`가 그 정비소의 쓰는 항목이 아님 X11, P0-핵심에서 `EXTERNAL`·`DECLINE`·`inspectResult`·`mechanicId`, 차량에 비어 있는 연식·주행거리를 보내지 않음, P0-나머지부터 `mechanicId`가 없음·남의 것·비활성 X13, P0-나머지부터 외부 정비일 없음·미래, 외부 주행거리 범위 밖, `inspectResult`가 `GOOD`·`CAUTION`이 아님, 구분과 맞지 않는 `externalDate`·`externalMileage`·`inspectResult`)
+담당 정비사는 P0-핵심에서는 저장한 계정이다. P0-나머지부터 `mechanicId`로 고르고(정비사도 다른 정비사를 지정할 수 있음), 화면의 기본값은 예약 완료 뒤 이동이면 그 예약의 담당, 아니면 로그인 계정이다(04 F-MNT-01). 차량의 연식·최근 주행거리가 비어 있고 요청에 교체·점검 항목이 있으면 `vehicle.modelYear`와 `mileage`를 반드시 보내야 하고(없으면 400 `INVALID_INPUT`) 같은 트랜잭션에서 차량에 반영한다. 주행거리가 차량의 최근 주행거리보다 크면 갱신. 저장한 기록의 수정은 12가 아니라 37이다(삭제는 없음). P1부터 비활성 고객·차량이면 409 `INVALID_STATUS_TRANSITION`. `visitKey`는 서버가 이 요청 하나마다 새로 만든다(요청으로 받지 않음, 07 3.7). 기록 행 저장과 최근 주행거리 갱신은 한 트랜잭션 — 하나라도 실패하면 아무것도 저장하지 않는다. 예약과는 데이터로 잇지 않는다(방문 완료 18과 별도 요청, 05 POL-95). 에러: `NOT_FOUND` (X5), `INVALID_INPUT` (방문일 미래, 기록 0개, 같은 항목 중복, `itemId`가 그 정비소의 쓰는 항목이 아님 X11, P0-핵심에서 `EXTERNAL`·`DECLINE`·`inspectResult`·`mechanicId`, 차량에 비어 있는 연식·주행거리를 보내지 않음, P0-나머지부터 `mechanicId`가 없음·남의 것·비활성 X13, P0-나머지부터 외부 정비일 없음·미래, 외부 주행거리 범위 밖, `inspectResult`가 `GOOD`·`CAUTION`이 아님, 구분과 맞지 않는 `externalDate`·`externalMileage`·`inspectResult`)
 
 ### 13 GET `/api/items` — 정비 항목·주기
 
@@ -764,8 +772,9 @@ P0-나머지 요청 예시:
 | vehicleId, plateNumber | |
 | targetItems[] | 도래·임박 항목만 `{ itemId, name, status, nextDueDate, baseDate }`. P0-나머지부터 `lastDecline`·`lastCaution`(10과 같은 모양·조건) |
 | activeReservation | 유효 예약 `{ reservationId, reservedAt }` 또는 null ("예약 있음"). 유효 예약 = `RESERVED` + 예약 날짜 ≥ 오늘, 또는 `IN_PROGRESS`(P0-나머지) (D-22, D-52, 16의 R3과 같은 기준) |
+| contactedAt | (P1, chagok-docs#263) 그 고객의 가장 최근 연락 기록(29)의 날짜(date, `contact_log.contacted_at`의 서울 날짜). 기록한 날 D부터 D+29일까지 값이 있고 D+30일부터 `null`(「연락함(날짜)」 꼬리표 30일, D-59, 04 F-CON-02). 결과 값과 관계없이 모든 기록을 센다. 고객 단위 값이라 같은 고객의 차량 줄에는 같은 값. 대상 판정·정렬에는 영향 없음. 예: `"contactedAt": "2026-11-21"` |
 
-`targetItems[]`의 `status`·`nextDueDate`는 10을 주행거리 없이 부른 결과와 같고(`baseDate` = 10의 `baseRecord.date`), 대상 판정은 날짜 기준이다(F-CYC-01: P0에서 km만 넘은 차량은 뜨지 않음).
+`targetItems[]`의 `status`·`nextDueDate`는 10을 주행거리 없이 부른 결과와 같고(`baseDate` = 10의 `baseRecord.date`), 대상 판정은 날짜 기준이다(F-CYC-01: P0에서 km만 넘은 차량은 뜨지 않음). P1부터 F-CYC-03 예상일 포함(`dueReason` `DATE`).
 
 ```json
 {
@@ -779,7 +788,8 @@ P0-나머지 요청 예시:
         "targetItems": [
           { "itemId": 1, "name": "엔진오일", "status": "DUE", "nextDueDate": "2026-11-14", "baseDate": "2026-05-14" }
         ],
-        "activeReservation": { "reservationId": 3, "reservedAt": "2026-11-26T10:00:00" }
+        "activeReservation": { "reservationId": 3, "reservedAt": "2026-11-26T10:00:00" },
+        "contactedAt": "2026-11-21"
       },
       {
         "customerId": 1, "customerName": "김민수", "phone": "010-0000-0001",
@@ -787,7 +797,8 @@ P0-나머지 요청 예시:
         "targetItems": [
           { "itemId": 1, "name": "엔진오일", "status": "DUE", "nextDueDate": "2026-11-17", "baseDate": "2026-05-17" }
         ],
-        "activeReservation": null
+        "activeReservation": null,
+        "contactedAt": null
       }
     ]
   },
@@ -795,7 +806,7 @@ P0-나머지 요청 예시:
 }
 ```
 
-시드 기준 실제 응답은 6대(07 7.5). 예시는 그중 2대를 정렬 순서대로 적었다(앞에 11바0006이 더 있다). 안내 수신 미동의 고객은 나오지 않는다.
+시드 기준 실제 응답은 6대(07 7.5). 예시는 그중 2대를 정렬 순서대로 적었다(앞에 11바0006이 더 있다). 안내 수신 미동의 고객은 나오지 않는다. `contactedAt`은 P1부터(chagok-docs#263) 있고, 예시의 이영희 값은 설명용이다(시연 시드의 `contact_log` 행은 chagok-backend#138 착수 때 정한다).
 
 ## 6. 예약
 
@@ -902,7 +913,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 
 서버가 확인하는 순서: 형식(필수 누락·타입·길이, 400, 18~23·37·39·40과 같은 공통 순서. `purpose.memo` 200자 초과도 여기서 400) → 차량 소유(`getOwned`, 아니면 404) → 입력 검증(30분 단위·항목, P0-나머지부터 `assigneeId` 포함, 400) → 날짜 ≥ 오늘(400) → 같은 차량 유효 예약 1건(`RESERVED` + 날짜 ≥ 오늘, 또는 `IN_PROGRESS`, 409) → (P0-나머지) 담당 중복(같은 담당 + 같은 시작 시각의 유효 예약, 409). 소요 시간이 없어 10:00 예약은 10:30 예약을 막지 않는다(시작 시각만 비교). 같은 시각 다른 담당은 허용한다. 예약 행과 예약 목적 행은 한 트랜잭션으로 저장하고 `version`은 0에서 시작한다.
 
-에러: `NOT_FOUND` (X4), `INVALID_INPUT` (R1, 항목 X11, P0-나머지부터 `assigneeId` 누락·없음·남의 것·비활성 X13), `RESERVATION_PAST_DATE` (R2), `RESERVATION_ACTIVE_EXISTS` (R3), `MECHANIC_SLOT_CONFLICT` (P0-나머지, R15)
+에러: `NOT_FOUND` (X4), `INVALID_INPUT` (R1, 항목 X11, P0-나머지부터 `assigneeId` 누락·없음·남의 것·비활성 X13), `INVALID_STATUS_TRANSITION` (P1 비활성 고객·차량, F-CUS-10), `RESERVATION_PAST_DATE` (R2), `RESERVATION_ACTIVE_EXISTS` (R3), `MECHANIC_SLOT_CONFLICT` (P0-나머지, R15)
 
 `RESERVATION_ACTIVE_EXISTS`는 기존 예약 번호를 함께 준다. 화면은 그 예약의 상세 패널을 열어 확인·변경하게 한다(전화 예약 중 기존 예약 발견, 02 2.2):
 
@@ -1094,7 +1105,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 }
 ```
 
-에러: `NOT_FOUND`, `INVALID_INPUT` (`version` 누락, 바꿀 필드 없음 R14, 30분 단위 아님, P0-나머지부터 `assigneeId`가 없음·남의 것·비활성 X13, 당일 사장 재배정에 `reassignReason` 없음), `RESERVATION_PAST_DATE` (R7), `RESERVATION_ACTIVE_EXISTS`, `MECHANIC_SLOT_CONFLICT` (P0-나머지, R18), `ASSIGNEE_CHANGE_CLOSED` (P0-나머지, R24), `INVALID_STATUS_TRANSITION` (R9, 진행중 R21), `CONCURRENT_MODIFICATION` (R8·R11). 화면은 409 `CONCURRENT_MODIFICATION`이면 최신 예약을 다시 불러와 보여 주고 다시 수정하게 한다(09 M-02).
+에러: `NOT_FOUND`, `INVALID_INPUT` (`version` 누락, 바꿀 필드 없음 R14, 30분 단위 아님, P0-나머지부터 `assigneeId`가 없음·남의 것·비활성 X13, 당일 사장 재배정에 `reassignReason` 없음), `RESERVATION_PAST_DATE` (R7), `RESERVATION_ACTIVE_EXISTS`, `MECHANIC_SLOT_CONFLICT` (P0-나머지, R18), `ASSIGNEE_CHANGE_CLOSED` (P0-나머지, R24), `INVALID_STATUS_TRANSITION` (R9, 진행중 R21, P1 비활성 고객·차량), `CONCURRENT_MODIFICATION` (R8·R11). 화면은 409 `CONCURRENT_MODIFICATION`이면 최신 예약을 다시 불러와 보여 주고 다시 수정하게 한다(09 M-02).
 
 ### 20 POST `/api/reservations/{reservationId}/cancel` — 취소 (P0-나머지)
 
@@ -1345,7 +1356,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
   - **서버가 확인하는 순서**: 형식(400) → 정비소 소유(`getOwned`, 아니면 404, X14) → 지금 상태가 `RESERVED`인지(아니면 409 `INVALID_STATUS_TRANSITION`, 진행중·끝난 예약 포함) → `version` 일치(409) → 차량의 비어 있는 연식·주행거리가 요청에 있는지(400, `fieldErrors`는 `modelYear`·`mileage` 중 빠진 것을 모두) → 보낸 값의 범위(400) → 저장. 하나라도 어긋나면 예약·차량·`version`이 모두 그대로다.
   - **응답**: 18·20·21·40과 같은 `{ reservationId, status, vehicleId, version }`(`status`는 `IN_PROGRESS`, `version` +1). 화면은 접수 뒤 17을 다시 조회해 최신 값을 보여 준다.
   - 진행중이 되면 변경(19)·재배정은 되지 않고 완료(18)·취소(20)만 되며, 담당의 시작 시각을 계속 점유한다(R22). 접수 뒤 정비 기록(12)은 별도 요청이다(05 POL-95).
-  - 에러: `NOT_FOUND`(X14), `INVALID_INPUT`(`version` 누락, 비어 있는 연식·주행거리 미입력, 범위 밖), `INVALID_STATUS_TRANSITION`(`RESERVED`가 아님), `CONCURRENT_MODIFICATION`.
+  - 에러: `NOT_FOUND`(X14), `INVALID_INPUT`(`version` 누락, 비어 있는 연식·주행거리 미입력, 범위 밖), `INVALID_STATUS_TRANSITION`(`RESERVED`가 아님, P1 비활성 고객·차량), `CONCURRENT_MODIFICATION`.
 
   요청·응답 예시(차량 연식·주행거리가 비어 있어 함께 보낼 때의 형식. 07 7.2 시드의 예약 3 차량 34나0002는 연식·주행거리가 이미 있어 실제로는 아래 「차량에 이미 값이 있을 때」 요청을 쓴다):
 
@@ -1467,28 +1478,28 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 ## 8. P1 API
 
-요청·응답의 큰 모양만 정한다. **표와 JSON 예시는 그 기능의 P1 착수 PR에서 이 문서에 채운다**(CONTRIBUTING 7장, D-63 C07). D-59 항목의 ❓는 없음(51의 ❓1건은 10장). 계정·온보딩 API(24·26·32·35·51·52, 03의 P1 필드)는 D-60~D-62로 8.1에 요청·응답·오류·JSON까지 정했다. **43~49(D-56)는 05 POL-46(법적 근거 확인, 담당 PM) 확인 후 구현 착수**.
+요청·응답의 큰 모양만 정한다. **표와 JSON 예시는 그 기능의 P1 착수 PR에서 이 문서에 채운다**(CONTRIBUTING 7장, D-63 C07). D-59 항목의 ❓는 없음(51의 옛 ❓7은 8.1에서 정했다). 계정·온보딩 API(24·26·32·35·51·52, 03의 P1 필드)는 D-60~D-62로 8.1에 요청·응답·오류·JSON까지 정했다. 50·51은 8.1, 48·49는 8.4에 요청·응답·오류·JSON까지 정했다(PM 초안과 PM 답 chagok-docs#216). 43~49(D-56)는 05 POL-46 시연 범위 검토가 끝나(2026-11-29, 05 4.1) 구현을 시작할 수 있다. 43~47(F-CUS-10)은 8.5에 요청·응답·오류·JSON까지 정했다.
 
 | 번호 | 요청 | 응답 data | 메모 |
 |---|---|---|---|
 | 24 | `{ currentPassword, newPassword }` | 없음 | 사장·정비사 (D-60 B09). 임시 비밀번호 상태에서도 호출 가능(0.6). 상세 8.1 |
-| 25 | — | `[{ staffId, loginId, name, role }]` | 사장 |
+| 25 | — | `[{ staffId, loginId, name, role }]` | 사장. **활성 계정만** 준다(사장 포함, `role`로 구분, `staffId` 오름차순). 비활성 정비사는 나오지 않고 `active` 필드는 없다(50이 성공하면 화면은 25를 다시 읽어 그 줄이 사라진다, chagok-docs#216) |
 | 26 | `{ loginId, name, temporaryPassword }` | `{ staffId }` | 사장. 역할 MECHANIC 고정. 신규 아이디 규칙·비밀번호 규칙, 아이디 중복 409 `CONFLICT`, 만든 계정은 `password_change_required = true`. 상세 8.1 |
 | 27 | `{ cycleMonths?, cycleKm?, active? }` | 13의 항목 하나 | 사장. 새 항목은 추가하지 않는다(P2). 6개 항목의 켜기·끄기, 개월·km 수정만 (04 F-ITEM-01) |
-| 28 | — | `{ customerId, phone(전체), text }` | 동의 고객만, 아니면 404. `text` 끝에는 수신거부 안내 한 줄(「수신을 원하지 않으시면 {정비소 연락처}로 알려 주세요」)이 고정으로 붙는다(D-81, 05 POL-115) |
-| 29 | `{ customerId, result, memo? }` | `{ contactId }` | `result`는 6개 값: 예약함 `RESERVED`·부재 `ABSENT`·이미 정비함 `ALREADY_DONE`·연락함 `CONTACTED`·번호 오류 `WRONG_NUMBER`·연락 거부 `REFUSED` (04 F-CON-02). "연락 거부"는 화면이 동의 해제 확인 대화상자를 띄우고 자동 해제하지 않는다 |
+| 28 | — | `{ customerId, phone(전체), text }` | 14 대상 고객만(미동의·대상 항목 없음 포함 그 밖은 404). `text` 끝에는 수신거부 안내 한 줄(「수신을 원하지 않으시면 {정비소 연락처}로 알려 주세요」)이 고정으로 붙는다(D-81, 05 POL-115). 상세 8.3 |
+| 29 | `{ customerId, result, memo? }` | `{ contactId }` | `result`는 6개 값: 예약함 `RESERVED`·부재 `ABSENT`·이미 정비함 `ALREADY_DONE`·연락함 `CONTACTED`·번호 오류 `WRONG_NUMBER`·연락 거부 `REFUSED` (04 F-CON-02). "연락 거부"는 화면이 동의 해제 확인 대화상자를 띄우고 자동 해제하지 않는다. 상세 8.3 |
 | 30 | `?from=&to=` | `{ newCustomers, returningCustomers }` | 재방문 정의는 04 F-STAT-01 한 곳(그 기간에 방문 기록이 있고 그 이전에도 방문 기록이 있는 고객). 화면은 홈(S-02) "고객 집계" 카드. 표·JSON은 8.2 |
-| 31 | — | `[{ shopId, name, status, createdAt }]` | 정비소 안의 숫자는 주지 않음 |
-| 32 | `{ name, phone, owner: { loginId, name, temporaryPassword } }` | `{ shopId, ownerStaffId }` | 기본 기준표 6행을 함께 생성. 사장 아이디·임시 비밀번호는 26과 같은 규칙, 아이디 중복이면 409 `CONFLICT`이고 정비소도 만들지 않음(한 트랜잭션). 사업자등록번호·정비소 주소 필드는 10장 ❓8. 상세 8.1 |
+| 31 | — | `[{ shopId, name, status, createdAt }]` | 정비소 안의 숫자는 주지 않음. 사업자등록번호·정비소 주소(`brn`·`shopAddress`)도 주지 않음(8.1 32) |
+| 32 | `{ name, phone, brn, shopAddress, owner: { loginId, name, temporaryPassword } }` | `{ shopId, ownerStaffId }` | 기본 기준표 6행을 함께 생성. 사장 아이디·임시 비밀번호는 26과 같은 규칙, 아이디 중복이면 409 `CONFLICT`이고 정비소도 만들지 않음(한 트랜잭션). `brn`(사업자등록번호)·`shopAddress`(정비소 주소)는 필수(D-73). 상세 8.1 |
 | 33·34 | — | `{ shopId, status }` | 정지·재개 |
 | 35 | `{ temporaryPassword }` | 없음 | 사장 계정 `password_change_required = true`. 임시 비밀번호는 비밀번호 규칙(8.1) |
-| 43·44 | — | (P1 착수 PR에서 확정) | 고객 비활성화·활성화 (F-CUS-10, 사장). 에러 `NOT_FOUND`, `HAS_ACTIVE_RESERVATION`(43), `FORBIDDEN`. POL-46 확인 후 구현 착수 |
-| 45 | — | (P1 착수 PR에서 확정) | 고객 삭제 `DELETE` (F-CUS-10, 사장). 이력(정비 기록·예약)이 없을 때만, 이력 없는 차량도 함께 삭제. 에러 `NOT_FOUND`, `HAS_HISTORY`, `FORBIDDEN`. POL-46 확인 후 구현 착수 |
-| 46·47 | — | (P1 착수 PR에서 확정) | 차량 비활성화·활성화 (F-CUS-10, 사장). 차량은 비활성화만(물리 삭제 없음). 에러 `NOT_FOUND`, `HAS_ACTIVE_RESERVATION`(46), `FORBIDDEN`. POL-46 확인 후 구현 착수 |
-| 48 | `?page=&size=` | `items: [ { customerId, name(마스킹 없음), lastVisitDate, baseDate, vehicles } ]` | 보관 기간 경과 고객 목록 (F-CUS-11, 사장). 쪽 나누기 사용(0.1). POL-46 확인 후 구현 착수 |
-| 49 | — | `{ customerId, anonymizedAt }` | 익명화 (F-CUS-11, 사장, 되돌릴 수 없음). 이름·연락처와 함께 그 고객 차량의 `plateNumber`를 `익명-{vehicleId}`로 바꾼다(D-82, 05 POL-43). 에러 `NOT_FOUND`, `RETENTION_NOT_REACHED`, `HAS_ACTIVE_RESERVATION`, `FORBIDDEN`. POL-46 시연 범위 검토 완료(05 4.1) |
-| 50 | — | (P1 착수 PR에서 확정) | 정비사 비활성화 (F-STF-01, 사장). 에러 `HAS_ACTIVE_RESERVATION`(그 정비사가 담당한 유효 예약이 있음), 사장 본인은 400 `INVALID_INPUT`, `FORBIDDEN`. 비활성 정비사는 로그인할 수 없고(`ACCOUNT_INACTIVE`) 36 담당 후보에서 빠진다. **비활성화 전에 받은 토큰으로 부르는 정비소 API도 403 `ACCOUNT_INACTIVE`**(0.6, D-62) |
-| 51 | `{ temporaryPassword }` | 없음 | 정비사 임시 비밀번호 재발급 (F-STF-01, 사장, D-60 A09). 상세 8.1 |
+| 43·44 | — (본문 없음) | `{ customerId, status }` | 고객 비활성화(43)·활성화(44) (F-CUS-10, 사장). 상세 8.5 |
+| 45 | — (본문 없음) | 없음 | 고객 삭제 `DELETE` (F-CUS-10, 사장). 이력(정비 기록·예약(취소·노쇼 포함)·연락 기록)이 없을 때만, 이력 없는 차량도 함께 삭제. 상세 8.5 |
+| 46·47 | — (본문 없음) | `{ vehicleId, active }` | 차량 비활성화(46)·활성화(47) (F-CUS-10, 사장). 차량은 비활성화만(물리 삭제 없음). 상세 8.5 |
+| 48 | `?page=&size=` | `items: [ { customerId, name(마스킹 없음), lastVisitDate, baseDate, vehicles } ]` | 보관 기간 경과 고객 목록 (F-CUS-11, 사장). 쪽 나누기 사용(0.1). 상세 8.4. POL-46 시연 범위 검토 완료(05 4.1) |
+| 49 | — | `{ customerId, anonymizedAt }` | 익명화 (F-CUS-11, 사장, 되돌릴 수 없음). 이름·연락처와 함께 그 고객 차량의 `plateNumber`를 `익명-{vehicleId}`로 바꾼다(D-82, 05 POL-43). 에러 `NOT_FOUND`, `INVALID_INPUT`(경로 형식), `INVALID_STATUS_TRANSITION`(이미 익명화), `RETENTION_NOT_REACHED`, `HAS_ACTIVE_RESERVATION`, `CONCURRENT_MODIFICATION`, `FORBIDDEN`. 상세 8.4. POL-46 시연 범위 검토 완료(05 4.1) |
+| 50 | — | `{ staffId, active }` (`active`는 항상 `false`) | 정비사 비활성화 (F-STF-01, 사장). 상세 8.1. 에러 `NOT_FOUND`(없는 계정·다른 정비소 계정, X15), `INVALID_STATUS_TRANSITION`(이미 비활성), `HAS_ACTIVE_RESERVATION`(그 정비사가 담당한 유효 예약이 있음, `details.reservationId`), 사장 본인은 400 `INVALID_INPUT`, `FORBIDDEN`. 비활성 정비사는 로그인할 수 없고(`ACCOUNT_INACTIVE`) 36 담당 후보에서 빠진다. **비활성화 전에 받은 토큰으로 부르는 정비소 API도 403 `ACCOUNT_INACTIVE`**(0.6, D-62) |
+| 51 | `{ temporaryPassword }` | 없음 | 정비사 임시 비밀번호 재발급 (F-STF-01, 사장, D-60 A09). 비활성 정비사·사장 계정이 대상이면 400 `INVALID_INPUT`. 상세 8.1 |
 | 52 | `{ termsVersion }` | `{ shopId, termsVersion, acceptedAt }` | 서비스 이용약관 동의 (F-AUTH-04, 사장, D-61). 상세 8.1 |
 
 ### 8.1 계정·온보딩 계약 (P1, D-60~D-62)
@@ -1542,6 +1553,8 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 {
   "name": "새길카센터",
   "phone": "02-0000-0003",
+  "brn": "123-45-67890",
+  "shopAddress": "서울시 새길구 새길로 1",
   "owner": { "loginId": "owner_new01", "name": "정사장", "temporaryPassword": "********" }
 }
 ```
@@ -1552,7 +1565,41 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 정비소·사장 계정(`password_change_required = true`)·기본 기준표 6행을 한 트랜잭션으로 만든다. 에러: `INVALID_INPUT`, `CONFLICT`(사장 아이디 중복 — 정비소도 만들지 않음), `FORBIDDEN`(사장·정비사 토큰, X18)
 
-- 정비소 정보로 사업자등록번호·정비소 주소도 받는다(D-73, 저장 칼럼 07 3.2 `shop.brn`·`shop.shop_address`). 요청 필드 이름·필수 여부·형식 검증·`INVALID_INPUT` 조건은 정하지 않았다(10장 ❓8). 정한 뒤 위 JSON 예시와 함께 채운다.
+**사업자등록번호·정비소 주소** (D-73, 저장 칼럼 07 3.2 `shop.brn`·`shop.shop_address`, chagok-docs#126 PM 채택)
+
+| 요청 | 타입 | 필수 | 검증 | 저장 |
+|---|---|---|---|---|
+| brn | string | ○ | 앞뒤 공백을 뺀 뒤 숫자와 하이픈만 받는다. 하이픈을 뺀 뒤 **숫자 10자리**. 검증번호(체크섬) 계산은 하지 않는다 | 하이픈을 뺀 숫자 10자리(예시는 `1234567890`). UNIQUE 없음(07 3.2) |
+| shopAddress | string | ○ | 앞뒤 공백을 뺀 뒤 1~200자. 주소 검색·외부 API 없음 | 앞뒤 공백을 뺀 값 |
+
+- 어긋나면 400 `INVALID_INPUT`. 다른 칸 오류와 함께 `fieldErrors`에 모은다(0.2). 문구는 화면 blur 검사(09 S-10)와 같다.
+
+  | field | 경우 | reason |
+  |---|---|---|
+  | `brn` | 없음·빈 값·공백만 | 필수 입력입니다. |
+  | `brn` | (값이 있을 때) 하이픈을 뺀 뒤 숫자 10자리가 아님, 숫자·하이픈 밖의 문자 | 사업자등록번호는 숫자 10자리로 입력해 주세요. |
+  | `shopAddress` | 없음·공백만 | 필수 입력입니다. |
+  | `shopAddress` | 공백을 뺀 뒤 200자 초과 | 200자 이하로 입력해 주세요. |
+
+  한 칸에는 문구 하나만 넣는다(빈 값이면 필수 문구만).
+
+  ```json
+  {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "INVALID_INPUT",
+      "message": "입력값을 확인해 주세요.",
+      "fieldErrors": [
+        { "field": "brn", "reason": "사업자등록번호는 숫자 10자리로 입력해 주세요." },
+        { "field": "shopAddress", "reason": "필수 입력입니다." }
+      ],
+      "details": null
+    }
+  }
+  ```
+
+- 두 값은 정비소 목록(31)에 넣지 않는다(개인사업자의 사업자등록번호는 개인정보일 수 있어 노출을 늘리지 않음). 이 필수·검증 규칙은 32로 만드는 새 정비소부터이고, V2 이전에 있던 행(빈 문자열 `''`)은 그대로 둔다. 시연 시드 정비소는 이 저장 형식과 같은 숫자 10자리 가짜 값이다(07 3.2·7.1).
 
 #### 35 POST `/api/admin/shops/{shopId}/owner-password-reset` — 사장 임시 비밀번호 재발급 (서비스 관리자)
 
@@ -1568,6 +1615,31 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 - 그 사장이 이미 받은 토큰은 다음 요청부터 403 `PASSWORD_CHANGE_REQUIRED`(0.6). 그 정비소에 현재 약관 버전 동의 기록이 있으면 약관은 다시 묻지 않는다.
 - 에러: `NOT_FOUND`(없는 정비소), `INVALID_INPUT`(비밀번호 규칙), `FORBIDDEN`(사장·정비사 토큰, X18)
 
+#### 50 POST `/api/staff/{staffId}/deactivate` — 정비사 비활성화 (사장, F-STF-01, D-57·D-62)
+
+요청 본문 없음. 응답은 비활성화된 계정의 id와 상태다. 화면(S-09)은 성공하면 25 목록을 다시 읽는다.
+
+```json
+{ "success": true, "data": { "staffId": 2, "active": false }, "error": null }
+```
+
+예시의 `mech_a`(2)는 시드 그대로면 유효 예약의 담당이라 409다(07 7.3). 19로 재배정한 뒤 보내면 위 응답이다.
+
+| 응답 data | 설명 |
+|---|---|
+| staffId | 비활성화한 정비사 계정 id (경로 값 그대로) |
+| active | 항상 `false` |
+
+- 대상은 **그 정비소의 정비사**다. 사장만 호출할 수 있고 정비사 토큰은 403 `FORBIDDEN`이다.
+- **유효 예약이 있으면 못 한다.** 그 정비사가 담당(`assignee_staff_id`)인 유효 예약(`RESERVED` + 예약 날짜 ≥ 오늘, 또는 `IN_PROGRESS`, 14·16과 같은 정의)이 하나라도 있으면 409 `HAS_ACTIVE_RESERVATION`이고 비활성화하지 않는다. 사장이 먼저 19로 재배정한다. `error.details`는 `{ "reservationId": n }` 하나다(그 정비사 담당 유효 예약 가운데 가장 이른 예약, 16의 `RESERVATION_ACTIVE_EXISTS`와 같은 모양, 0.2). 화면은 그 예약을 열어 재배정을 안내한다. 취소·완료·노쇼 예약, 날짜가 어제 이전인 `RESERVED`("처리 필요") 예약은 막지 않는다.
+- 비활성 정비사가 담당인 날짜 지난 「처리 필요」 예약이 19(일시 변경)·39(접수)로 다시 유효 예약이 될 수 있지만 **막지 않는다**. 비활성 정비사가 담당인 예약은 사장이 19로 재배정한다(범위 동결 D-70에 맞는 작은 쪽, chagok-docs#216 PM 답).
+- 사장 계정이 대상이면 400 `INVALID_INPUT`(`fieldErrors`는 `staffId`). 없는 계정·다른 정비소 계정은 404 `NOT_FOUND`(X15).
+- **이미 비활성인 정비사**를 다시 보내면 409 `INVALID_STATUS_TRANSITION`이다(멱등 200으로 두지 않는다. 43~47과 같다, 8.5). 화면은 409를 받으면 25를 다시 읽는다. 재활성화 API는 없다(F-STF-01).
+- 효과(서버가 `staff.active`로 판정): 01 로그인 403 `ACCOUNT_INACTIVE` / 비활성화 전에 받은 토큰도 다음 요청부터 403 `ACCOUNT_INACTIVE`(0.6의 2번, D-62, X19, 같은 정비소 다른 계정은 영향 없음) / 36 담당 후보에서 제외(단 `colorIndex`는 비활성 포함 계정 id 순서 그대로) / 16·19·12·37의 담당·`mechanicId`로 보내면 없는 id와 같은 400(X13) / **과거 예약·기록의 담당 이름은 그대로 보임**(활성 여부로 거르지 않음).
+- 에러: `NOT_FOUND`(X15), `INVALID_INPUT`(대상이 사장, 경로 `staffId` 형식), `FORBIDDEN`(정비사 토큰), `INVALID_STATUS_TRANSITION`(이미 비활성), `HAS_ACTIVE_RESERVATION`.
+- **서버가 확인하는 순서**(8.5와 같은 「형식 → 소유 → 지금 상태 → 업무 조건」): 경로 `staffId` 형식(400) → 정비소 소유(없음·다른 정비소는 404, X15) → 대상이 사장이면 400 `INVALID_INPUT` → 이미 비활성이면 409 `INVALID_STATUS_TRANSITION` → 유효 예약이 있으면 409 `HAS_ACTIVE_RESERVATION` → 저장. 사장·정비사 구분(403)은 그보다 앞의 권한 확인에서 한다. 시드 `owner_a`는 유효 예약 담당이라 사장 대상 400이 409보다 먼저다.
+- 25 정비사 목록에는 `active`를 더하지 않는다. 25는 활성 계정만 주므로 S-09에 「비활성」 꼬리표는 없고, 50이 성공하면 25를 다시 읽어 그 줄이 사라진다(chagok-docs#216 PM 답. 비활성 정비사를 보여 줘야 하면 `active` 추가는 하위 호환 필드 추가다).
+
 #### 51 POST `/api/staff/{staffId}/password-reset` — 정비사 임시 비밀번호 재발급 (사장)
 
 ```json
@@ -1580,7 +1652,8 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 - 대상은 **그 정비소의 정비사**다. 해시를 바꾸고 `password_change_required = true`. 계정·정비 기록·담당 예약은 그대로다.
 - 그 정비사가 이미 받은 토큰은 서명이 유효해도 다음 요청부터 403 `PASSWORD_CHANGE_REQUIRED`(0.6) — 새 비밀번호를 정할 때까지 CRM을 쓸 수 없다.
-- 에러: `NOT_FOUND`(없는 계정·다른 정비소 계정, X15), `INVALID_INPUT`(비밀번호 규칙, 대상이 사장 계정 — 사장 본인은 24, 사장 재발급은 서비스 관리자 35), `FORBIDDEN`(정비사 토큰). ❓ 비활성 정비사를 대상으로 했을 때의 처리는 정하지 않았다(10장 ❓7, 착수 PR 전에 정함, D-63 C07).
+- 에러: `NOT_FOUND`(없는 계정·다른 정비소 계정, X15), `INVALID_INPUT`(비밀번호 규칙, 대상이 사장 계정 — 사장 본인은 24, 사장 재발급은 서비스 관리자 35), `FORBIDDEN`(정비사 토큰).
+- **비활성 정비사가 대상**이면 400 `INVALID_INPUT`, `fieldErrors: [{ "field": "staffId", "reason": "비활성화된 계정입니다." }]`이다. 비활성 계정은 로그인할 수 없고(0.6 `ACCOUNT_INACTIVE`) 재활성화 API도 없어 재발급이 의미가 없다. 대상이 사장 계정일 때의 400도 `field`는 `staffId`다(50과 같은 모양, chagok-docs#216, 옛 ❓7).
 
 #### 52 POST `/api/me/terms-agreement` — 서비스 이용약관 동의 (사장)
 
@@ -1626,7 +1699,168 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 }
 ```
 
-비활성·익명화 고객(D-56)을 이 집계에서 뺄지는 34-1·34-2에서 정한다. 에러: `INVALID_INPUT`, (P1 공통) `FORBIDDEN`(서비스 관리자 토큰).
+비활성·익명화 고객(D-56)도 이 집계에 **포함한다**(고객의 현재 상태로 거르지 않는다). 집계는 그 기간에 있었던 일이라, 나중에 고객을 정리해도 지난 기간의 숫자가 바뀌지 않는다(chagok-docs#282). 에러: `INVALID_INPUT`, (P1 공통) `FORBIDDEN`(서비스 관리자 토큰).
+
+### 8.3 28·29 문자 초안·연락 결과 기록 (P1, F-CON-01·02, chagok-docs#263)
+
+사장·정비사(06, D-57). 로그인 계정의 정비소만(요청의 `shopId`는 읽지 않음, X8). 28은 `screen/target`이 조립하고(정비소명·정비소 연락처는 `shop.api`에서 읽기만, chagok-docs#263 PM 답), 29는 `domain/contact`가 `customer.api`로 소속만 확인하고 저장한다(CONVENTIONS 3장, chagok-docs#263 (a)). 두 API 모두 새 에러 코드는 없다.
+
+#### 28 GET `/api/targets/{customerId}/message-draft` — 문자 초안
+
+| 응답 data | 타입 | 설명 |
+|---|---|---|
+| customerId | number | |
+| phone | string | **전체 번호**(발송용, D-40, 05 POL-38). 마스킹하지 않는다 |
+| text | string | 고정 템플릿 1종(04 F-CON-01). 그 고객의 14 대상 차량·항목을 묶고 도래 먼저(05 POL-110). 끝 줄은 수신거부 안내 「수신을 원하지 않으시면 {정비소 연락처}로 알려 주세요」로 고정(D-81, 05 POL-115). 화면은 문장을 만들지 않고 그대로 복사·전달한다 |
+
+서버가 확인하는 순서: 경로 `customerId` 형식(정수가 아니면 400 `INVALID_INPUT`, 0.3 타입 불일치) → 소유(`customer.api`, 없음·다른 정비소 고객이면 404 `NOT_FOUND`) → **대상 여부**: 14 목록에 나오지 않는 고객이면 404 `NOT_FOUND`. 안내 수신 미동의(05 POL-33), 도래·임박 항목이 있는 차량이 없음, (D-56 칼럼 이후) 비활성·익명화 고객이 여기에 든다. 소유와 대상 여부는 같은 응답이라 동의 여부가 응답으로 드러나지 않는다.
+
+```json
+{
+  "success": true,
+  "data": {
+    "customerId": 1,
+    "phone": "010-0000-0001",
+    "text": "[차곡카센터] 김민수 고객님, 12가0001 차량의 엔진오일(도래, 마지막 기록 2026-05-17) 정비 시기가 되었습니다. 방문 예약은 02-0000-0001로 연락 주세요.\n수신을 원하지 않으시면 02-0000-0001로 알려 주세요"
+  },
+  "error": null
+}
+```
+
+`text`의 문장(변수 밖 부분)은 예시다. 변수(04 F-CON-01: 정비소명·고객명·차량번호·항목·상태·마지막 기록일·정비소 연락처)와 끝 줄은 고정이고, 문장은 구현 PR(chagok-backend#138)에서 정해 이 예시를 고친다.
+
+#### 29 POST `/api/contacts` — 연락 결과 기록
+
+| 요청 | 타입 | 필수 | 검증 |
+|---|---|---|---|
+| customerId | number | ○ | 누락은 400 `INVALID_INPUT`(`fieldErrors[].field = customerId`). 숫자가 아니면 0.2(본문을 읽을 수 없음)대로 400, `fieldErrors` 빈 배열. 없음·다른 정비소 고객은 404 `NOT_FOUND`(0.1 「요청 본문 안의 id」) |
+| result | string | ○ | 0.4 연락 결과 6개 중 하나. 누락은 400(`result`). 6개 밖 값·문자열이 아님은 enum으로 읽을 수 없어 0.2대로 400, `fieldErrors` 빈 배열(12 `type`과 같음) |
+| memo | string/null | | 07 4.3 `VARCHAR(200) NULL`. 보낸 값이 200자를 넘으면 400 `INVALID_INPUT`(`memo`). 보내지 않음·`null`·빈 문자열·공백만이면 `null`로 저장하고, 그 밖에는 앞뒤 공백을 뺀 값을 저장한다 |
+
+| 응답 data | 타입 | 설명 |
+|---|---|---|
+| contactId | number | 새 `contact_log.id` |
+
+서버가 확인하는 순서: 형식(본문 읽기·필수 누락·`memo` 길이, 400. 칸 오류는 `fieldErrors`에 모은다, 0.2) → 고객 소유(`customer.api`, 없음·다른 정비소 고객이면 404, 같은 응답) → (D-56 칼럼 이후) **익명화한 고객이면 409 `INVALID_STATUS_TRANSITION`**(이름·연락처가 지워져 연락할 수 없는 고객이라 기록하지 않는다) → 저장(`contacted_at` = 서버 `Clock`, `staff_id` = 토큰의 계정). **비활성 고객은 기록할 수 있다**(소속만 확인. 04 F-CUS-10은 새 예약·정비 기록을 막지만, 연락은 사람이 이미 한 일이라 막지 않는다. 기록 직전에 사장이 비활성화해도 방금 한 연락 기록이 사라지지 않는다). **안내 수신 동의·대상 여부는 확인하지 않는다**(chagok-docs#263 (a) ④ 소속만). 연락은 사람이 이미 한 일이라 기록을 막지 않는다(예: 「연락 거부」 기록 뒤 동의를 해제한 고객을 다른 탭에서 다시 기록). 「연락 거부」를 기록해도 동의는 바뀌지 않는다. 동의 해제는 화면이 확인 대화상자를 거쳐 22로 따로 보낸다(자동 해제 없음, 05 POL-112). 기록은 수정·삭제하지 않는다(07 4.3). 그래서 연락 기록이 있는 고객은 이력이 있는 고객이라 삭제(45)할 수 없다(409 `HAS_HISTORY`, `contact_log` FK `RESTRICT`, chagok-docs#282). 익명화 때 `contact_log.memo` 처리는 F-CUS-11(34-2, chagok-backend#155)에서 정한다.
+
+```json
+{ "customerId": 1, "result": "ABSENT", "memo": "저녁에 다시 연락" }
+```
+
+```json
+{ "success": true, "data": { "contactId": 1 }, "error": null }
+```
+
+에러: 28·29 모두 `INVALID_INPUT`, `NOT_FOUND`, (P1 공통) `FORBIDDEN`(서비스 관리자 토큰). 29는 `INVALID_STATUS_TRANSITION`(익명화 고객)도 난다. 다른 정비소 고객은 X15.
+
+### 8.4 48·49 보관 기간 경과 고객·익명화 (P1, F-CUS-11, 34-2)
+
+8장 표의 48·49 모양은 그대로다. 비어 있던 48 원소 모양·49 오류는 chagok-docs#216 PM 답(옛 ❓12·❓13)으로 정했다. 사장만(정비사 403 `FORBIDDEN` K8, 서비스 관리자 403 X16), 로그인 계정의 정비소만 본다(X8·X15).
+
+#### 48 GET `/api/customers/retention-due?page=&size=` — 보관 기간 경과 고객 목록 (사장)
+
+쪽 나누기 목록이다(0.2 목록 응답, `page`·`size`는 0.1).
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      { "customerId": 22, "name": "최예시", "lastVisitDate": null, "baseDate": "2020-11-30", "vehicles": [] },
+      { "customerId": 21, "name": "정예시", "lastVisitDate": "2021-03-02", "baseDate": "2021-03-02", "vehicles": [ { "vehicleId": 31, "plateNumber": "77타0031" } ] }
+    ],
+    "page": 0,
+    "size": 20,
+    "totalElements": 2,
+    "totalPages": 1
+  },
+  "error": null
+}
+```
+
+시드에는 보관 기간이 지난 고객이 없어(07 7장) 예시 값은 가상이다. 첫 줄은 방문이 없어 기준일이 등록일인 고객이다.
+
+- **정렬**: `baseDate` 오름차순(보관 기간이 지난 지 가장 오래된 고객이 먼저), 같으면 `customerId` 오름차순.
+- **나오는 고객**: 비활성 고객(`INACTIVE`)도 나온다(보관 기간은 비활성 여부와 무관하고, 거래를 끊은 고객이 주 대상이다. 49도 막지 않는다). 익명화한 고객(`ANONYMIZED`)은 나오지 않는다(이미 처리됐고 49를 다시 보내면 409, K20). chagok-docs#281 PM 리뷰.
+
+| 응답 data.items[] | 타입 | 설명 |
+|---|---|---|
+| customerId | number | 고객 id |
+| name | string | 고객 이름(마스킹 없음, 8장 표) |
+| lastVisitDate | string(date)/null | 그 고객 차량들의 마지막 방문일(외부 기록만 있는 방문 제외, 04 F-CUS-11). 방문이 없으면 `null` |
+| baseDate | string(date) | 기준일. `lastVisitDate`, 그것이 `null`이면 고객 등록일이라 항상 값이 있다. 기준일 + 5년 ≤ 오늘인 고객만 나온다(04 F-CUS-11) |
+| vehicles[] | array | `{ vehicleId, plateNumber }`(05 목록의 `vehicles[]`와 같은 모양, 마스킹 없음). 차량이 없으면 `[]` |
+
+- 에러: `INVALID_INPUT`(쪽 나누기 값, 0.1), `FORBIDDEN`.
+
+#### 49 POST `/api/customers/{customerId}/anonymize` — 익명화 (사장, 되돌릴 수 없음)
+
+요청 본문 없음.
+
+```json
+{ "success": true, "data": { "customerId": 7, "anonymizedAt": "2026-11-24T10:00:00" }, "error": null }
+```
+
+시드에는 보관 기간이 지난 고객이 없어(07 7장) 예시 값은 가상이다. 시드 고객 7에게 보내면 409 `RETENTION_NOT_REACHED`다.
+
+| 응답 data | 설명 |
+|---|---|
+| customerId | 익명화한 고객 id (경로 값 그대로) |
+| anonymizedAt | 익명화 일시(0.1 일시 형식). 07 `customer.anonymized_at`과 같은 값 |
+
+- **서버가 확인하는 순서**(8.5와 같음): 경로 `customerId` 형식(400) → 정비소 소유(없음·다른 정비소는 404, X15) → 이미 익명화한 고객이면 409 `INVALID_STATUS_TRANSITION`(멱등 200으로 두지 않는다. 익명화 고객의 43·44·45·29와 같다) → 5년 미경과면 409 `RETENTION_NOT_REACHED` → 유효 예약이 있으면 409 `HAS_ACTIVE_RESERVATION`(`details`는 `null`) → 저장. 비활성 고객(`INACTIVE`)도 익명화할 수 있다(48에 나옴).
+- 요청에 `version`은 없다. 서버가 읽은 뒤 저장할 때 22·23 수정과 겹쳐 낙관적 락이 충돌하면 409 `CONCURRENT_MODIFICATION`이다(`Customer`·`Vehicle`의 `@Version`). 화면은 48 목록을 다시 읽는다.
+- 에러: `NOT_FOUND`, `INVALID_INPUT`(경로 형식), `INVALID_STATUS_TRANSITION`(이미 익명화), `RETENTION_NOT_REACHED`, `HAS_ACTIVE_RESERVATION`, `CONCURRENT_MODIFICATION`, `FORBIDDEN`.
+
+### 8.5 43~47 고객·차량 비활성화·삭제 (P1, F-CUS-10, D-56, chagok-docs#282)
+
+사장만(06, 정비사 403 `FORBIDDEN` K8, 서비스 관리자 403 X16). 로그인 계정의 정비소만 보고(요청의 `shopId`는 읽지 않음, X8), 없는 id·다른 정비소 id는 같은 404 `NOT_FOUND`(X15). 모두 요청 본문이 없고, 경로 id가 정수가 아니면 400 `INVALID_INPUT`(0.3 타입 불일치). 판정과 저장은 `screen/lifecycle`이 조립한다(D-74, chagok-docs#221). 새 에러 코드는 없다.
+
+| 번호 | 요청 | 응답 data | 하는 일 |
+|---|---|---|---|
+| 43 | `POST /api/customers/{customerId}/deactivate` | `{ customerId, status }` | 고객을 `INACTIVE`로. 응답 `status`는 `INACTIVE` |
+| 44 | `POST /api/customers/{customerId}/activate` | `{ customerId, status }` | 고객을 `ACTIVE`로. 응답 `status`는 `ACTIVE` |
+| 45 | `DELETE /api/customers/{customerId}` | 없음(`data: null`) | 고객과 그 고객의 이력 없는 차량을 지운다(서버가 차량 → 고객 순, 한 트랜잭션, 07 1장) |
+| 46 | `POST /api/vehicles/{vehicleId}/deactivate` | `{ vehicleId, active }` | 차량을 비활성으로. 응답 `active`는 `false` |
+| 47 | `POST /api/vehicles/{vehicleId}/activate` | `{ vehicleId, active }` | 차량을 활성으로. 응답 `active`는 `true` |
+
+**서버가 확인하는 순서**: 형식(400) → 정비소 소유(`getOwned`, 없음·다른 정비소는 404) → 지금 상태(409 `INVALID_STATUS_TRANSITION`) → 업무 조건(`HAS_ACTIVE_RESERVATION`·`HAS_HISTORY`, 409) → 저장. 판정 전에 대상 행을 잠그고 예약 등록·변경(16·19)도 같은 행을 확인해, 판정과 저장 사이에 예약이 새로 생기는 경우를 막는다(chagok-docs#223 리뷰).
+
+| 번호 | 409 `INVALID_STATUS_TRANSITION` | 그 밖의 409 |
+|---|---|---|
+| 43 | 고객이 이미 `INACTIVE`, 또는 `ANONYMIZED` | `HAS_ACTIVE_RESERVATION`: 그 고객 차량 중 하나라도 유효 예약(상태 `RESERVED` + 예약 날짜 ≥ 오늘, 또는 `IN_PROGRESS`)이 있음(K5). 지난 날짜의 `RESERVED`만 있으면 비활성화할 수 있다 |
+| 44 | 고객이 이미 `ACTIVE`, 또는 `ANONYMIZED`(익명화는 되돌릴 수 없다) | 없음 |
+| 45 | 고객이 `ANONYMIZED` | `HAS_HISTORY`: 고객과 연결된 기록이 하나라도 있음 = 정비 기록, 예약(취소·노쇼 포함), 연락 기록(K1). 차량에 딸린 기록도 그 고객의 이력이다 |
+| 46 | 차량이 이미 비활성, 또는 그 차량의 **고객이 `ACTIVE`가 아님**(차량은 고객 상태를 따르므로 이미 비활성으로 보인다) | `HAS_ACTIVE_RESERVATION`: 그 차량의 유효 예약이 있음 |
+| 47 | 차량이 이미 활성, 또는 그 차량의 **고객이 `ACTIVE`가 아님**(고객을 먼저 활성화해야 한다) | 없음 |
+
+- **같은 요청을 한 번 더 부르면 오류다**(멱등으로 두지 않는다). 상태 충돌을 숨기면 다른 직원이 먼저 처리한 것을 모르고 넘어가기 때문이다. 화면은 409를 받으면 최신 상태를 다시 불러온다.
+- **고객을 비활성화해도 차량의 `active`는 바꾸지 않는다.** 조회에서 걸러낼 뿐이라, 고객을 다시 활성화(44)하면 차량은 자기 값으로 돌아온다. 차량만 따로 비활성화한 것(46)은 고객을 활성화해도 비활성으로 남고 47로 켠다.
+- 비활성 고객·차량에는 새 예약(16)·예약 변경(19)·방문 접수(39)·정비 기록(12)·차량 추가(08)가 409 `INVALID_STATUS_TRANSITION`(비활성 고객의 활성 차량도 같다). 기존 기록 조회(07·09·11)는 그대로 된다. 연락 결과 기록(29)은 비활성 고객에게도 허용한다(8.3).
+- 비활성 고객·차량은 재점검 대상(14)·홈 「오늘 연락할 고객」(04)에서 빠지고, 05는 기본으로 안 나온다(`includeInactive=true`면 나온다. 익명화 고객은 어느 경우에도 안 나온다).
+- 에러 요약: 43 `NOT_FOUND`·`FORBIDDEN`·`INVALID_STATUS_TRANSITION`·`HAS_ACTIVE_RESERVATION`, 44 `NOT_FOUND`·`FORBIDDEN`·`INVALID_STATUS_TRANSITION`, 45 `NOT_FOUND`·`FORBIDDEN`·`INVALID_STATUS_TRANSITION`·`HAS_HISTORY`, 46 `NOT_FOUND`·`FORBIDDEN`·`INVALID_STATUS_TRANSITION`·`HAS_ACTIVE_RESERVATION`, 47 `NOT_FOUND`·`FORBIDDEN`·`INVALID_STATUS_TRANSITION`.
+
+```json
+{ "success": true, "data": { "customerId": 10, "status": "INACTIVE" }, "error": null }
+```
+
+```json
+{ "success": true, "data": { "customerId": 10, "status": "ACTIVE" }, "error": null }
+```
+
+```json
+{ "success": true, "data": null, "error": null }
+```
+
+```json
+{ "success": true, "data": { "vehicleId": 11, "active": false }, "error": null }
+```
+
+```json
+{ "success": true, "data": { "vehicleId": 11, "active": true }, "error": null }
+```
+
+위 예시는 순서대로 43·44·45·46·47이다. 409 예시는 공통 응답 형식(0.2)대로 `error.code`에 위 표의 코드가 들어간다.
 
 ## 9. 격리·인증 테스트 (X-xx)
 
@@ -1648,7 +1882,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | X12 | A 토큰으로 18·19 `{B 예약}` (P0-핵심), 20·21 `{B 예약}`, 22 `{B 고객}`, 23 `{B 차량}` (P0-나머지) | 404, B 데이터 그대로 |
 | X13 | 다른 정비소 정비사 id를 `assigneeId`·`mechanicId`로 보냄 (16·19·12·37) (P0-나머지) | 400 `INVALID_INPUT` (없는 id와 같은 응답), 저장·변경 안 됨 |
 | X14 | 다른 정비소 기록 수정·이력 (37·38), 다른 정비소 예약 방문 접수·정정·이력 (39·40·41) (P0-나머지) | 404, B 데이터 그대로 |
-| X15 | 다른 정비소 고객·차량 비활성화·활성화·삭제·익명화 (43~47·49), 정비사 비활성화 (50)·임시 비밀번호 재발급 (51) (P1). 48 목록과 25 정비사 목록은 X7처럼 B 데이터가 섞이지 않음 | 404, B 데이터 그대로 |
+| X15 | 다른 정비소 고객·차량 비활성화·활성화·삭제·익명화 (43~47·49), 정비사 비활성화 (50)·임시 비밀번호 재발급 (51), 다른 정비소 고객의 문자 초안 (28)·연락 결과 기록 (29 `customerId`) (P1). 48 목록과 25 정비사 목록은 X7처럼 B 데이터가 섞이지 않음 | 404, B 데이터 그대로 |
 | X16 | 서비스 관리자 토큰으로 36~42 (P0-나머지), 43~52 (P1) | 403 `FORBIDDEN` |
 | X17 | A 토큰으로 08 `POST /api/customers/{B 고객}/vehicles` (P0-핵심, D-63 B11) | 404 `NOT_FOUND`, B 고객에 차량이 생기지 않음 |
 | X18 | 사장·정비사 토큰으로 `/api/admin/**` (P0-핵심 경로 규칙, P1의 31~35 포함, D-63 B10) | 403 `FORBIDDEN` |
@@ -1662,7 +1896,7 @@ X4·X5·X11·X17의 DB 쪽 방어(복합 FK)는 07 6.3 V1-3~V1-5로 따로 확�
 
 P1 착수 때 정하기로 했던 항목(연락 결과 값, "연락함" 유지 기간, 알림 저장 위치, 재방문 정의, 새 항목 추가)은 D-59로 확정했다(8장 27·29·30, F-NTF-01은 브라우저 저장이라 API 없음).
 
-P0-핵심 API 계약 점검(chagok-docs#56)에서 남긴 ❓ 6건과 chagok-docs#50(API 24 역할, 사장·정비사 → 서비스 관리자 API 403, 격리 시험 범위·B 정비소 예약 데이터)은 **D-63(2026-11-23 팀 회의, chagok-docs#65)으로 확정**했다. 그 반영에서 새로 생긴 ❓는 아래 7번 하나였고, 8번은 D-73(chagok-docs#128)에서 남겼다.
+P0-핵심 API 계약 점검(chagok-docs#56)에서 남긴 ❓ 6건과 chagok-docs#50(API 24 역할, 사장·정비사 → 서비스 관리자 API 403, 격리 시험 범위·B 정비소 예약 데이터)은 **D-63(2026-11-23 팀 회의, chagok-docs#65)으로 확정**했다. 그 반영에서 새로 생긴 ❓는 7번 하나였다. D-73(chagok-docs#128)에서 남긴 8번(사업자등록번호·정비소 주소의 요청 필드·검증·목록 표시)은 chagok-docs#126 PM 채택(2026-11-29)으로 8.1 32·09 S-10에 정하고 지웠다. **지금 남은 ❓는 없다.**
 
 | 옛 ❓ | 위치 | 확정 (D-63) | 반영 |
 |---|---|---|---|
@@ -1677,9 +1911,16 @@ P0-핵심 API 계약 점검(chagok-docs#56)에서 남긴 ❓ 6건과 chagok-docs
 | #50 3a | API 08 격리 | X17 (B11) | 08·9장 |
 | #50 3b | B 정비소 예약 | 테스트 픽스처 (B12) | 9장, 07 7.4 |
 
-| ❓ | 위치 | 정할 것 | 막는 이슈 (12 백로그) |
-|---|---|---|---|
-| 7 | 8.1 51 | 비활성 정비사를 재발급 대상으로 했을 때 응답(허용 / 400 / 404 등). D-60·D-62는 정하지 않았다 | 정비사 계정 BE(32) |
-| 8 | 8.1 32, 09 S-10 | 사업자등록번호·정비소 주소의 요청 필드 이름·필수 여부·형식 검증(`INVALID_INPUT` 조건), S-10 입력란의 blur 검사·오류 문구, 정비소 목록(31)에 두 값을 보여 줄지. 칼럼은 D-73으로 V2에 있다(07 3.2). `brn` 저장 형식은 숫자 10자리(입력은 하이픈 허용, 저장은 하이픈 제거)로 확정(2026-11-30, 07 3.2). 요청 필드 이름·필수 여부·오류 조건은 P1 API 32 착수 때 정한다 | 정비소 개설 BE(30)·FE(31) |
+7번(51 비활성 정비사 대상)과 P1 착수 문서 보완(chagok-docs#216 8·9번)에서 나온 10~13번은 chagok-docs#216 PM 답(2026-11-30 25·51 제안, 2026-12-01 ❓10~13 답)으로 정해 지웠다. 결정 ID는 없다(빈칸 채우기).
+
+| 옛 ❓ | 위치 | 정한 것 |
+|---|---|---|
+| 7 | 8.1 51 | 비활성 정비사 대상은 400 `INVALID_INPUT`(`fieldErrors` `staffId`) |
+| 10 | 8.1 50 | ① 이미 비활성이면 409 `INVALID_STATUS_TRANSITION` ② `HAS_ACTIVE_RESERVATION`의 `details` = `{ reservationId }`(가장 이른 예약, 0.2) ③ 형식 → 소유 404 → 사장 대상 400 → 이미 비활성 409 → 유효 예약 409 ④ 지난 「처리 필요」 예약의 19·39는 막지 않고 사장이 19로 재배정 |
+| 11 | 8장 25 | `active`를 더하지 않음. 25는 활성 계정만, `staffId` 오름차순 |
+| 12 | 8.4 48 | `vehicles[]` = `{ vehicleId, plateNumber }`, `lastVisitDate`는 null 허용(`baseDate`는 항상 값). 48 정렬·포함 범위: `baseDate`·`customerId` 오름차순, 비활성 고객 포함·익명화 고객 제외(#281 PM 리뷰) |
+| 13 | 8.4 49 | ① 이미 익명화면 409 `INVALID_STATUS_TRANSITION` ② 저장 때 낙관적 락 충돌은 409 `CONCURRENT_MODIFICATION`(요청에 `version` 없음) |
+
+D-56 칼럼 이후의 29·45 규칙(옛 ❓9, chagok-docs#263 PR 리뷰에서 나옴)은 chagok-backend#138 PM 답(2026-11-30)과 chagok-backend#154 설계 확정으로 정해 지웠다(chagok-docs#282): 익명화 고객의 29는 409 `INVALID_STATUS_TRANSITION`, 비활성 고객의 29는 허용(8.3), 연락 기록은 이력이라 있으면 45는 409 `HAS_HISTORY`(8.5). 익명화 때 `contact_log.memo` 처리는 F-CUS-11(chagok-backend#155) 착수 전에 PM이 답한다.
 
 D-19(화면 세부)는 그 후속(00 D-19)에서 정한다.
