@@ -52,7 +52,7 @@ ID가 바뀌면 원본 문서를 먼저 고치고 이 표를 맞춘다. 이 표�
 | F-ADM-02 | P1 | REQ-42 | — / shop, staff | 33, 34, 35 | S-10 | L4, L15, X18 |
 | F-AUTH-03 | P1 | REQ-26 | staff / staff(password_change_required) | 03, 24 | S-01 | L4~L8, L12, L16, X20 |
 | F-AUTH-04 | P1 | REQ-37 | staff, terms_agreement(07 4.4, V3) / terms_agreement | 03, 52 | S-01 | L9~L12, X21 |
-| F-STF-01 | P1 | REQ-30·36·38 | reservation, staff / staff(active V3, password_change_required) | 25, 26, 50, 51 | S-09 | K10, L1~L4, L13, L14, X15, X16, X19 |
+| F-STF-01 | P1 | REQ-30·36·38 | reservation, staff / staff(active V3, password_change_required) | 25, 26, 50, 51 | S-09 | K10, K19, L1~L4, L13, L14, X15, X16, X19 |
 | F-ITEM-01 | P1 | REQ-31 | — / service_item | 13, 27 | S-09 | |
 | F-STAT-01 | P1 | REQ-25 | customer, maintenance_record / — | 30 | S-02 | |
 
