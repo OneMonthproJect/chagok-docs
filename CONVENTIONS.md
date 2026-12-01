@@ -190,6 +190,7 @@ src/
 │   └── lib/               날짜 표시 등
 ├── features/     도메인별. shared만 import
 │   ├── auth/  customer/  maintenance/  reservation/  target/
+│   ├── (P1) contact/(S-04 문자 초안·결과, chagok-docs#263)  home/(S-02 고객 집계 30)  admin/(S-10 서비스 관리자 31~35)
 │   │   └── api.ts · types.ts(08 그대로) · components/ · mocks/(개발용, 아래)
 └── pages/        화면 조립 (09 화면 ID와 1:1). 여러 feature를 합치는 유일한 곳
 ```
