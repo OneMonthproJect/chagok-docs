@@ -21,7 +21,7 @@
 | 로그인 아이디 (01·02, D-72) | `loginId`는 **대소문자를 구분하지 않고** 찾는다(`OWNER_A` = `owner_a`). 비교는 DB 콜레이션 `utf8mb4_0900_ai_ci`(07 6.1)를 따르고 `login_id` UNIQUE도 같은 기준이다(악센트·전각 차이도 같게 볼 수 있다). 서버는 받은 값을 바꾸지 않는다(**앞뒤 공백 자르기**·소문자 변환 없음, `" owner_a "`는 401 `LOGIN_FAILED`). 아이디 앞뒤 공백은 화면(S-01)이 보내기 전에 자른다. 비밀번호는 대소문자를 구분하고 자르지 않는다. 신규 아이디 규칙(P1, 05 11장)은 따로다 |
 | 날짜 | `"2026-11-24"` (DATE) |
 | 일시 | `"2026-11-24T10:00:00"` (Asia/Seoul, 시간대 표기 없음) |
-| 목록 쪽 나누기 | `?page=0&size=20` (M1 설계 확정). 생략하면 page 0·size 20. size 최대 50 — 50을 넘으면 서버가 50으로 줄인다(`PageLimit`, 응답 `size`도 50). page 음수, size 0 이하, 숫자가 아닌 값은 400 `INVALID_INPUT`. 쪽 나누기를 쓰는 API는 05·11과 (P1) 48뿐 (14는 전부, 15는 기간, 13·36은 배열) |
+| 목록 쪽 나누기 | `?page=0&size=20` (M1 설계 확정). 생략하면 page 0·size 20. size 최대 50 — 50을 넘으면 서버가 50으로 줄인다(`PageLimit`, 응답 `size`도 50). page 음수, size 0 이하, 숫자가 아닌 값은 400 `INVALID_INPUT`. 쪽 나누기를 쓰는 API는 05·11과 (P1) 48뿐 (14는 전부, 15는 기간, 13·25는 `data`가 배열, 36은 `data.items`) |
 | 정비소 | 요청에 `shopId`를 받지 않는다. 토큰의 `shop_id`만 쓴다 (I-3) |
 | 공통 오류 | 정비소 API(03~23, 36~52, 그 밖의 P1 정비소 API)는 모두 401 `AUTH_REQUIRED`(토큰 없음·만료)·403 `FORBIDDEN`(서비스 관리자 토큰)·500 `INTERNAL_ERROR`가 날 수 있다. P1부터 403 `PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`·`ACCOUNT_INACTIVE`(0.6)도 날 수 있다. 서비스 관리자 API(31~35)는 사장·정비사 토큰이면 403 `FORBIDDEN`(X18). 각 API의 "에러" 줄에는 그 밖의 것만 적는다 |
 | 요청 본문 안의 id | 경로 id와 본문 `vehicleId`(16)·`customerId`(29, P1)는 그 정비소 것이 아니면 404 `NOT_FOUND`. 본문의 정비 항목 id(`records[].itemId`, `purpose.itemIds`)는 없음·남의 것·쓰지 않는 항목 모두 400 `INVALID_INPUT` + `fieldErrors` (같은 응답이라 남의 것인지 드러나지 않음, X11). **담당 정비사 id(`assigneeId`, `mechanicId`, P0-나머지)도 없음·남의 것·비활성 모두 400 `INVALID_INPUT` + `fieldErrors`** (X13) |
@@ -266,6 +266,14 @@ F-NTF-01(아침 알림)은 알림 시간·허용 여부를 브라우저에 저�
 
 에러: `LOGIN_FAILED`, `INVALID_INPUT`, (P1) `SHOP_SUSPENDED`·`ACCOUNT_INACTIVE`
 
+서버가 확인하는 순서: 요청 형식(400) → 아이디·비밀번호(없는 아이디와 틀린 비밀번호는 같은 `LOGIN_FAILED`) → (P1) 정비소 정지 `SHOP_SUSPENDED` → (P1) 정비사 비활성 `ACCOUNT_INACTIVE`. 비밀번호가 맞은 뒤에만 계정 상태를 알려 주므로, 비밀번호를 모르는 사람은 계정이 있는지·정지·비활성인지 알 수 없다.
+
+P1부터 응답 `staff`에 03과 같은 계정 상태 필드(`passwordChangeRequired`·`termsAgreementRequired`·`termsVersion`)가 붙는다. 예(임시 비밀번호로 처음 로그인하는 정비사):
+
+```json
+"staff": { "staffId": 2, "name": "김정비", "role": "MECHANIC", "shopId": 1, "shopName": "차곡카센터", "passwordChangeRequired": true, "termsAgreementRequired": false, "termsVersion": null }
+```
+
 ### 02 POST `/api/admin/auth/login` — 서비스 관리자 로그인
 
 요청은 01과 같다. 토큰에 `shop_id`가 없다. 응답 `admin`은 `{ adminId, name, role }`이고 `role`은 항상 `"ADMIN"`이다.
@@ -316,7 +324,7 @@ P1부터(D-60·D-61) 01 응답의 `staff`와 이 응답에 계정 상태 필드�
 }
 ```
 
-예시는 약관 동의 전 사장의 상태다. `termsVersion` 값 형식(예시의 날짜 문자열)과 현재 버전을 두는 곳(서버 설정)은 약관 전문이 확정될 때 함께 정한다(04 F-AUTH-04). 에러: (P1) `ACCOUNT_INACTIVE`
+예시는 약관 동의 전 사장의 상태다. `termsVersion` 값 형식(예시의 날짜 문자열)과 현재 버전을 두는 곳(서버 설정)은 약관 전문이 확정될 때 함께 정한다(04 F-AUTH-04). 에러: (P1) `ACCOUNT_INACTIVE` 03은 허용 API라 계정 상태 403(`PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`)이 오지 않는다. 서버가 어긋나 03이 이 403을 받으면 화면은 S-01로 다시 보내지 않고 오류로 보여 준다(S-01↔03 반복 이동 방지, 사람이 다시 시도).
 
 ## 3. 홈
 
@@ -1632,7 +1640,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 - 대상은 **그 정비소의 정비사**다. 사장만 호출할 수 있고 정비사 토큰은 403 `FORBIDDEN`이다.
 - **유효 예약이 있으면 못 한다.** 그 정비사가 담당(`assignee_staff_id`)인 유효 예약(`RESERVED` + 예약 날짜 ≥ 오늘, 또는 `IN_PROGRESS`, 14·16과 같은 정의)이 하나라도 있으면 409 `HAS_ACTIVE_RESERVATION`이고 비활성화하지 않는다. 사장이 먼저 19로 재배정한다. `error.details`는 `{ "reservationId": n }` 하나다(그 정비사 담당 유효 예약 가운데 가장 이른 예약, 16의 `RESERVATION_ACTIVE_EXISTS`와 같은 모양, 0.2). 화면은 그 예약을 열어 재배정을 안내한다. 취소·완료·노쇼 예약, 날짜가 어제 이전인 `RESERVED`("처리 필요") 예약은 막지 않는다.
-- 비활성 정비사가 담당인 날짜 지난 「처리 필요」 예약이 19(일시 변경)·39(접수)로 다시 유효 예약이 될 수 있지만 **막지 않는다**. 비활성 정비사가 담당인 예약은 사장이 19로 재배정한다(범위 동결 D-70에 맞는 작은 쪽, chagok-docs#216 PM 답).
+- 비활성 정비사가 담당인 날짜 지난 「처리 필요」 예약이 19(일시 변경)·39(접수)로 다시 유효 예약이 될 수 있지만 **막지 않는다**. 비활성 정비사가 담당인 예약은 사장이 19로 재배정한다(범위 동결 D-70에 맞는 작은 쪽, chagok-docs#216 PM 답). 19에서 `assigneeId`를 보내지 않고 일시·목적만 바꾸는 요청은 담당이 비활성이어도 400이 아니다(담당 확인은 `assigneeId`를 보낼 때만, X13).
 - 사장 계정이 대상이면 400 `INVALID_INPUT`(`fieldErrors`는 `staffId`). 없는 계정·다른 정비소 계정은 404 `NOT_FOUND`(X15).
 - **이미 비활성인 정비사**를 다시 보내면 409 `INVALID_STATUS_TRANSITION`이다(멱등 200으로 두지 않는다. 43~47과 같다, 8.5). 화면은 409를 받으면 25를 다시 읽는다. 재활성화 API는 없다(F-STF-01).
 - 효과(서버가 `staff.active`로 판정): 01 로그인 403 `ACCOUNT_INACTIVE` / 비활성화 전에 받은 토큰도 다음 요청부터 403 `ACCOUNT_INACTIVE`(0.6의 2번, D-62, X19, 같은 정비소 다른 계정은 영향 없음) / 36 담당 후보에서 제외(단 `colorIndex`는 비활성 포함 계정 id 순서 그대로) / 16·19·12·37의 담당·`mechanicId`로 보내면 없는 id와 같은 400(X13) / **과거 예약·기록의 담당 이름은 그대로 보임**(활성 여부로 거르지 않음).
