@@ -307,7 +307,7 @@ ESLint로 고정 (`eslint.config.js`에 추가, `@/` = `src/` 별칭 전제):
 | P0-나머지 점검 결과(양호/주의) | maintenance 결과 칸(마이그레이션 V파일) + cycle의 "지난 점검 주의" 판정 + 화면 표시 | maintenance·cycle, 추가 위주 |
 | P1 차량 약식 도면 | 프론트 차량 상세 페이지에 도면 컴포넌트 (상태는 기존 응답 그대로, 색은 StatusBadge 기준) | 프론트 1곳 |
 | P0-나머지 정비 기록 수정 | maintenance 내부(+ revision 표, V파일) + account.api 조회 메서드 | maintenance + 추가 1개 |
-| P1 월평균 주행거리 추정 | `cycle` + `maintenance.api`에 주행거리 이력 메서드 추가 + `screen/target` | 3곳, 추가 위주 |
+| P1 월평균 주행거리 추정 | `cycle`(차량의 모든 기록을 받는 `calculate` 오버로드 추가, 기존 시그니처는 그대로) + `screen/target`·`visit`·`booking`(차량 전체 기록을 변환해 넘김). `maintenance.api`는 기존 `findRecordsByVehicle`로 충분해 메서드를 더하지 않는다 | 4곳(10·07·14·17), 추가 위주 |
 | P1 연락 결과 기록 | 새 `domain/contact`(표 1개, 새 마이그레이션 V파일) + `screen/target`에 표시 한 줄 | 새 패키지 + 1줄 |
 | P1 신규·재방문 집계 | 새 `screen/stats` + 필요한 `api` 메서드 추가 | 새 패키지 |
 | P1 정비소 개설·정지 | 개설: 새 `screen/admin` + `shop.api`·`account.api`·`item.api` 생성 메서드(D-74). 정지: `domain/shop` 내부. + SecurityConfig 규칙 1줄 | 추가 위주 + 1줄 |

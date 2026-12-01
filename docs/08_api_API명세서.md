@@ -964,7 +964,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 | vehicle | `{ vehicleId, plateNumber, model, modelYear, latestMileage }` |
 | recentVisits | 최근 방문 **최대 2회** (11의 항목 모양, D-54가 D-26의 3회를 대체) |
 | totalVisitCount | 그 차량의 전체 방문 횟수(서로 다른 `visit_key` 수, 외부 기록만 있는 방문 제외, 05 POL-45). **3 이상이면 화면이 "상세 이동" 버튼(→ 차량 상세 S-07)을 활성**하고 그 미만은 비활성으로 보인다 |
-| itemStatuses | 10의 `items` 모양 + `highlighted`(예약 목적으로 고른 항목). 값은 10을 **주행거리 없이** 부른 결과와 같다(날짜 기준, `dueReason`은 `DATE`·null만). 같은 차량의 14 `targetItems`와 상태·다음 정비일이 같아야 한다. **순서는 정비 항목 `sortOrder` 순**이고 `highlighted` 항목도 자리를 옮기지 않는다(화면이 굵게 등으로만 강조, D-63 B02) |
+| itemStatuses | 10의 `items` 모양 + `highlighted`(예약 목적으로 고른 항목). 값은 10을 **주행거리 없이** 부른 결과와 같다(날짜 기준, P1부터 F-CYC-03 월평균 예상일 포함, `dueReason`은 `DATE`·null만). 같은 차량의 14 `targetItems`와 상태·다음 정비일이 같아야 한다. **순서는 정비 항목 `sortOrder` 순**이고 `highlighted` 항목도 자리를 옮기지 않는다(화면이 굵게 등으로만 강조, D-63 B02) |
 
 ```json
 {
