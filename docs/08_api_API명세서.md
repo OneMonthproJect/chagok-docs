@@ -1595,6 +1595,9 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 정비소·사장 계정(`password_change_required = true`)·기본 기준표 6행을 한 트랜잭션으로 만든다. 에러: `INVALID_INPUT`, `CONFLICT`(사장 아이디 중복 — 정비소도 만들지 않음), `FORBIDDEN`(사장·정비사 토큰, X18)
 
+- **정비소 이름·연락처, 사장 이름** (chagok-docs#216): 정비소 `name`과 `owner.name`은 앞뒤 공백을 뺀 1~50자(07 3.2·3.3 `VARCHAR(50)`, 26 `name`과 같음), 정비소 `phone`은 숫자·하이픈만 9~20자(06 고객 연락처와 같은 형식, 07 3.2 `VARCHAR(20)`). 어긋나면 400 `INVALID_INPUT` + 그 칸 `fieldErrors`.
+- **`owner` 안의 칸 오류**: `fieldErrors[].field`는 점 경로로 쓴다 — `owner.loginId`·`owner.name`·`owner.temporaryPassword`(0.1 `purpose.itemIds`·`records`와 같은 방식). 화면(09 S-10)은 이 이름으로 그 칸에 오류를 보인다.
+
 **사업자등록번호·정비소 주소** (D-73, 저장 칼럼 07 3.2 `shop.brn`·`shop.shop_address`, chagok-docs#126 PM 채택)
 
 | 요청 | 타입 | 필수 | 검증 | 저장 |
