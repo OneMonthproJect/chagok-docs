@@ -784,7 +784,7 @@ P0-나머지 요청 예시:
 | activeReservation | 유효 예약 `{ reservationId, reservedAt }` 또는 null ("예약 있음"). 유효 예약 = `RESERVED` + 예약 날짜 ≥ 오늘, 또는 `IN_PROGRESS`(P0-나머지) (D-22, D-52, 16의 R3과 같은 기준) |
 | contactedAt | (P1, chagok-docs#263) 그 고객의 가장 최근 연락 기록(29)의 날짜(date, `contact_log.contacted_at`의 서울 날짜). 기록한 날 D부터 D+29일까지 값이 있고 D+30일부터 `null`(「연락함(날짜)」 꼬리표 30일, D-59, 04 F-CON-02). 결과 값과 관계없이 모든 기록을 센다. 고객 단위 값이라 같은 고객의 차량 줄에는 같은 값. 대상 판정·정렬에는 영향 없음. 예: `"contactedAt": "2026-11-21"` |
 
-`targetItems[]`의 `status`·`nextDueDate`는 10을 주행거리 없이 부른 결과와 같고(`baseDate` = 10의 `baseRecord.date`), 대상 판정은 날짜 기준이다(F-CYC-01: P0에서 km만 넘은 차량은 뜨지 않음). P1부터 F-CYC-03 예상일 포함(`dueReason` `DATE`).
+`targetItems[]`의 `status`·`nextDueDate`는 10을 주행거리 없이 부른 결과와 같고(`baseDate` = 10의 `baseRecord.date`), 대상 판정은 날짜 기준이다(F-CYC-01: P0에서 km만 넘은 차량은 뜨지 않음). P1부터 F-CYC-03 예상일 포함(`nextDueDate`가 예상일이고, 10의 `dueReason`은 `DATE`).
 
 ```json
 {
@@ -964,7 +964,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 | vehicle | `{ vehicleId, plateNumber, model, modelYear, latestMileage }` |
 | recentVisits | 최근 방문 **최대 2회** (11의 항목 모양, D-54가 D-26의 3회를 대체) |
 | totalVisitCount | 그 차량의 전체 방문 횟수(서로 다른 `visit_key` 수, 외부 기록만 있는 방문 제외, 05 POL-45). **3 이상이면 화면이 "상세 이동" 버튼(→ 차량 상세 S-07)을 활성**하고 그 미만은 비활성으로 보인다 |
-| itemStatuses | 10의 `items` 모양 + `highlighted`(예약 목적으로 고른 항목). 값은 10을 **주행거리 없이** 부른 결과와 같다(날짜 기준, `dueReason`은 `DATE`·null만). 같은 차량의 14 `targetItems`와 상태·다음 정비일이 같아야 한다. **순서는 정비 항목 `sortOrder` 순**이고 `highlighted` 항목도 자리를 옮기지 않는다(화면이 굵게 등으로만 강조, D-63 B02) |
+| itemStatuses | 10의 `items` 모양 + `highlighted`(예약 목적으로 고른 항목). 값은 10을 **주행거리 없이** 부른 결과와 같다(날짜 기준, P1부터 F-CYC-03 월평균 예상일 포함, `dueReason`은 `DATE`·null만). 같은 차량의 14 `targetItems`와 상태·다음 정비일이 같아야 한다. **순서는 정비 항목 `sortOrder` 순**이고 `highlighted` 항목도 자리를 옮기지 않는다(화면이 굵게 등으로만 강조, D-63 B02) |
 
 ```json
 {
