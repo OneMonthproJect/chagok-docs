@@ -84,6 +84,7 @@ domain/customer/
 ## 3. 의존 방향
 
 화살표 = "import해도 된다". 표에 없는 방향은 금지(ArchUnit이 막는다).
+단, ArchUnit(`ArchitectureTest`)이 방향을 검사하는 것은 **도메인 사이**(`도메인_의존_방향`)뿐이다. `screen/*` → 도메인 `api` 화살표는 검사 규칙이 없어 리뷰로 지킨다(screen이 다른 도메인의 `api` 밖을 import하는 것은 `다른_도메인은_api로만`이 막는다).
 
 ```
 screen/target ──┬──▶ customer.api

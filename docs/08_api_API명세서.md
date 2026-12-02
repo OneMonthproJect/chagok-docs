@@ -521,7 +521,7 @@ P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingChe
 { "success": true, "data": { "customerId": 10, "vehicleId": 11 }, "error": null }
 ```
 
-에러: `NOT_FOUND`(없는 고객·다른 정비소 고객 — 차량을 저장하지 않음, X17, D-63 B11), `INVALID_INPUT` (`model` 누락, 주행거리·연식 범위(0.1)), `INVALID_STATUS_TRANSITION` (P1 비활성 고객에 차량 추가)
+에러: `NOT_FOUND`(없는 고객·다른 정비소 고객 — 차량을 저장하지 않음, X17, D-63 B11), `INVALID_INPUT` (`model` 누락, 주행거리·연식 범위(0.1)), `INVALID_STATUS_TRANSITION` (P1 비활성·익명화 고객에 차량 추가)
 
 ### 09 GET `/api/vehicles/{vehicleId}` — 차량 정보
 
