@@ -100,7 +100,7 @@
 | `INVALID_INPUT` | 400 | 검증 실패, 잘못된 JSON, 타입 불일치, 30분 단위 아님 | P0-핵심 |
 | `RESERVATION_PAST_DATE` | 400 | 예약 날짜가 어제 이전 (D-23) | P0-핵심 |
 | `RESERVATION_ACTIVE_EXISTS` | 409 | 같은 차량에 유효 예약(예약 + 예약 날짜 ≥ 오늘, 또는 진행중)이 있음 (D-22, D-52) | P0-핵심 |
-| `INVALID_STATUS_TRANSITION` | 409 | 허용되지 않은 예약·고객·차량·정비사·정비소 상태 변경. P1: 이미 그 상태인데 같은 요청(43~47, 이미 익명화한 고객에 49, 이미 비활성인 정비사에 50, 이미 정지·이용 중인 정비소에 33·34 — chagok-docs#216), 익명화 고객에 43·44·45·29, 비활성 고객 차량의 비활성화·활성화(46·47), 비활성 고객·차량에 새 예약·예약 변경·방문 접수·정비 기록·차량 추가(16·19·39·12·08) (D-56, chagok-docs#282) | P0-핵심 |
+| `INVALID_STATUS_TRANSITION` | 409 | 허용되지 않은 예약·고객·차량·정비사·정비소 상태 변경. P1: 이미 그 상태인데 같은 요청(43~47, 이미 익명화한 고객에 49, 이미 비활성인 정비사에 50, 이미 정지·이용 중인 정비소에 33·34 — chagok-docs#216), 익명화 고객에 43·44·45·29와 고객 정보 수정(22)·차량 정보 수정(23), 비활성 고객 차량의 비활성화·활성화(46·47), 비활성 고객·차량에 새 예약·예약 변경·방문 접수·정비 기록·차량 추가(16·19·39·12·08) (D-56, chagok-docs#282) | P0-핵심 |
 | `CONFLICT` | 409 | 유일 제약 위반 (P1 계정 발급 26·32의 아이디 중복 등) | P0-핵심 |
 | `CONCURRENT_MODIFICATION` | 409 | 읽은 뒤 다른 직원이 먼저 바꿈 (`version` 불일치, D-42) | P0-핵심 |
 | `INTERNAL_ERROR` | 500 | 그 밖 | P0-핵심 |
@@ -1216,19 +1216,19 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 { "success": true, "data": { "customerId": 1, "name": "김민수", "phone": "010-0000-0001", "consent": false, "version": 1 }, "error": null }
 ```
 
-서버가 확인하는 순서: ① 요청 본문 형식(`version` 누락·숫자 아님, 값 형식, 400) → ② 정비소 소유(`getOwned`, 아니면 404) → ③ `version` 일치(409). ①은 요청 값만 보고 가를 수 있어 DB를 읽기 전에 거르는 것이 효율적이고(6장 표와 같음), 남의 정비소 데이터가 있는지 알려 주지 않으려고 ②를 ③보다 먼저 한다. 하나라도 어긋나면 아무것도 바꾸지 않는다. 요청 `version`과 DB에서 읽은 값은 서버가 직접 비교한다(18·19와 같음).
+서버가 확인하는 순서: ① 요청 본문 형식(`version` 누락·숫자 아님, 값 형식, 400) → ② 정비소 소유(고객 행을 잠가 읽음, 아니면 404) → ②-2 **익명화한 고객이면 409 `INVALID_STATUS_TRANSITION`**(지운 이름·연락처가 수정으로 되살아나지 않게. 비활성 고객은 수정할 수 있다) → ③ `version` 일치(409). ①은 요청 값만 보고 가를 수 있어 DB를 읽기 전에 거르는 것이 효율적이고(6장 표와 같음), 남의 정비소 데이터가 있는지 알려 주지 않으려고 ②를 ②-2·③보다 먼저 한다. ②-2는 되돌릴 수 없는 상태라 낡은 `version`이어도 ③ `CONCURRENT_MODIFICATION`이 아니라 이 409로 답한다. 고객 행을 잠가 읽어서, 익명화(49)와 겹쳐도 판정과 저장 사이에 상태가 바뀌지 않는다. 하나라도 어긋나면 아무것도 바꾸지 않는다. 요청 `version`과 DB에서 읽은 값은 서버가 직접 비교한다(18·19와 같음).
 
 - 성공하면 바꾼 필드가 무엇이든 `version`을 1 올린다.
 - **보낸 값이 지금 값과 모두 같으면** 200으로 지금 값을 돌려주고 `version`은 올리지 않는다. (chagok-docs#148에서 확정, 13 changelog)
 - **화면 처리**: 409 `CONCURRENT_MODIFICATION`이면 고객 상세(07)를 다시 조회해 최신 값·`version`을 보여 주고, 입력한 값은 지우지 않는다. 자동으로 다시 보내지 않는다(05 POL-124).
 
-에러: `NOT_FOUND`, `INVALID_INPUT` (`version` 누락·숫자 아님, 형식 오류), `CONCURRENT_MODIFICATION`
+에러: `NOT_FOUND`, `INVALID_INPUT` (`version` 누락·숫자 아님, 형식 오류), `INVALID_STATUS_TRANSITION` (익명화한 고객), `CONCURRENT_MODIFICATION`
 
 동의를 해제하면 재점검 대상·홈 숫자에서 바로 빠진다.
 
 ### 23 PATCH `/api/vehicles/{vehicleId}`
 
-`plateNumber`·`model`·`modelYear`·`latestMileage`(최근 주행거리). 고객은 바꾸지 않는다. `model`은 비울 수 없고, `modelYear`·`latestMileage`도 값이 있으면 비울 수 없다(F-CUS-06). 요청에 차량 정보(09)에서 읽은 `version`(필수)을 함께 보낸다. 요청·서버 처리·실패 처리·화면 처리는 22와 같다(화면은 09를 다시 조회). 단 `modelYear`가 현재 연도 + 1보다 크면(시각이 필요해 서비스가 확인) ②와 ③ 사이에서 400 `INVALID_INPUT`(`fieldErrors`는 `modelYear`)이다.
+`plateNumber`·`model`·`modelYear`·`latestMileage`(최근 주행거리). 고객은 바꾸지 않는다. `model`은 비울 수 없고, `modelYear`·`latestMileage`도 값이 있으면 비울 수 없다(F-CUS-06). 요청에 차량 정보(09)에서 읽은 `version`(필수)을 함께 보낸다. 요청·서버 처리·실패 처리·화면 처리는 22와 같다(화면은 09를 다시 조회). 단 순서는 ① 형식 → ② 차량 소유(없거나 다른 정비소 차량 404) → ②-2 그 차량의 고객이 익명화했으면 409 `INVALID_STATUS_TRANSITION`(`익명-{vehicleId}` 번호가 실제 번호로 덮이지 않게. 차량 → 고객 순으로 행을 잠가 읽음) → `modelYear`가 현재 연도 + 1보다 크면(시각이 필요해 서비스가 확인) 400 `INVALID_INPUT`(`fieldErrors`는 `modelYear`) → ③ `version` 일치(409)이다.
 
 최근 주행거리는 방문 기록(12)으로도 바뀐다(수정값이 기존보다 클 때 갱신). **그때 `vehicle.version`도 1 올라간다.** 수정 폼을 연 사이에 방문 기록이 저장되면 차량 수정은 409 `CONCURRENT_MODIFICATION`이 되고, 화면은 09를 다시 조회해 최신 주행거리를 보여 준다. 의도된 동작이다.
 
@@ -1240,7 +1240,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 { "success": true, "data": { "vehicleId": 4, "plateNumber": "78라0004", "model": "K5 하이브리드", "modelYear": 2020, "latestMileage": 45000, "version": 1 }, "error": null }
 ```
 
-에러: `NOT_FOUND`, `INVALID_INPUT` (`version` 누락·숫자 아님, 형식 오류), `CONCURRENT_MODIFICATION`
+에러: `NOT_FOUND`, `INVALID_INPUT` (`version` 누락·숫자 아님, 형식 오류), `INVALID_STATUS_TRANSITION` (익명화한 고객의 차량), `CONCURRENT_MODIFICATION`
 
 ### 7.1 신규 API 36~42 요약 (D-51~D-55, 상세 JSON은 각 기능 착수 PR)
 
@@ -1770,7 +1770,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 ### 8.3 28·29 문자 초안·연락 결과 기록 (P1, F-CON-01·02, chagok-docs#263)
 
-사장·정비사(06, D-57). 로그인 계정의 정비소만(요청의 `shopId`는 읽지 않음, X8). 28은 `screen/target`이 조립하고(정비소명·정비소 연락처는 `shop.api`에서 읽기만, chagok-docs#263 PM 답), 29는 `domain/contact`가 `customer.api`로 소속만 확인하고 저장한다(CONVENTIONS 3장, chagok-docs#263 (a)). 두 API 모두 새 에러 코드는 없다.
+사장·정비사(06, D-57). 로그인 계정의 정비소만(요청의 `shopId`는 읽지 않음, X8). 28은 `screen/target`이 조립하고(정비소명·정비소 연락처는 `shop.api`에서 읽기만, chagok-docs#263 PM 답), 29는 `domain/contact`가 `customer.api`로 고객 행을 잠가 읽어 소속·익명화 여부를 확인하고 저장한다(익명화 49와 겹쳐도 익명화된 고객에게 메모가 남지 않게. CONVENTIONS 3장, chagok-docs#263 (a)). 두 API 모두 새 에러 코드는 없다.
 
 #### 28 GET `/api/targets/{customerId}/message-draft` — 문자 초안
 
@@ -1808,7 +1808,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 |---|---|---|
 | contactId | number | 새 `contact_log.id` |
 
-서버가 확인하는 순서: 형식(본문 읽기·필수 누락·`memo` 길이, 400. 칸 오류는 `fieldErrors`에 모은다, 0.2) → 고객 소유(`customer.api`, 없음·다른 정비소 고객이면 404, 같은 응답) → (D-56 칼럼 이후) **익명화한 고객이면 409 `INVALID_STATUS_TRANSITION`**(이름·연락처가 지워져 연락할 수 없는 고객이라 기록하지 않는다) → 저장(`contacted_at` = 서버 `Clock`, `staff_id` = 토큰의 계정). **비활성 고객은 기록할 수 있다**(소속만 확인. 04 F-CUS-10은 새 예약·정비 기록을 막지만, 연락은 사람이 이미 한 일이라 막지 않는다. 기록 직전에 사장이 비활성화해도 방금 한 연락 기록이 사라지지 않는다). **안내 수신 동의·대상 여부는 확인하지 않는다**(chagok-docs#263 (a) ④ 소속만). 연락은 사람이 이미 한 일이라 기록을 막지 않는다(예: 「연락 거부」 기록 뒤 동의를 해제한 고객을 다른 탭에서 다시 기록). 「연락 거부」를 기록해도 동의는 바뀌지 않는다. 동의 해제는 화면이 확인 대화상자를 거쳐 22로 따로 보낸다(자동 해제 없음, 05 POL-112). 기록은 수정·삭제하지 않는다(07 4.3). 그래서 연락 기록이 있는 고객은 이력이 있는 고객이라 삭제(45)할 수 없다(409 `HAS_HISTORY`, `contact_log` FK `RESTRICT`, chagok-docs#282). 익명화 때 `contact_log.memo` 처리는 F-CUS-11(34-2, chagok-backend#155)에서 정한다.
+서버가 확인하는 순서: 형식(본문 읽기·필수 누락·`memo` 길이, 400. 칸 오류는 `fieldErrors`에 모은다, 0.2) → 고객 소유(`customer.api`, 없음·다른 정비소 고객이면 404, 같은 응답) → (D-56 칼럼 이후) **익명화한 고객이면 409 `INVALID_STATUS_TRANSITION`**(이름·연락처가 지워져 연락할 수 없는 고객이라 기록하지 않는다) → 저장(`contacted_at` = 서버 `Clock`, `staff_id` = 토큰의 계정). **비활성 고객은 기록할 수 있다**(소속과 익명화 여부만 확인. 04 F-CUS-10은 새 예약·정비 기록을 막지만, 연락은 사람이 이미 한 일이라 막지 않는다. 기록 직전에 사장이 비활성화해도 방금 한 연락 기록이 사라지지 않는다). **안내 수신 동의·대상 여부는 확인하지 않는다**(chagok-docs#263 (a) ④ 소속만). 연락은 사람이 이미 한 일이라 기록을 막지 않는다(예: 「연락 거부」 기록 뒤 동의를 해제한 고객을 다른 탭에서 다시 기록). 「연락 거부」를 기록해도 동의는 바뀌지 않는다. 동의 해제는 화면이 확인 대화상자를 거쳐 22로 따로 보낸다(자동 해제 없음, 05 POL-112). 기록은 수정·삭제하지 않는다(07 4.3). 그래서 연락 기록이 있는 고객은 이력이 있는 고객이라 삭제(45)할 수 없다(409 `HAS_HISTORY`, `contact_log` FK `RESTRICT`, chagok-docs#282). 익명화(49) 때는 그 고객의 `contact_log.memo`만 비운다(8.4 49, PM 답 chagok-backend#155).
 
 ```json
 { "customerId": 1, "result": "ABSENT", "memo": "저녁에 다시 연락" }
