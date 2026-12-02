@@ -92,7 +92,7 @@ screen/booking ─┤   (booking: reservation.api·customer.api·maintenance.api
                 ├──▶ maintenance.api
                 ├──▶ reservation.api   (target: "예약 있음" 표시·홈 오늘 예약 목록, booking: 예약 상세 패널. visit은 쓰지 않음)
                 └──▶ cycle
-screen/admin·lifecycle (P1, D-74) ──▶ admin: shop.api·account.api·item.api / lifecycle: customer.api·account.api·maintenance.api·reservation.api
+screen/admin·lifecycle (P1, D-74) ──▶ admin: shop.api·account.api·item.api / lifecycle: customer.api·account.api·maintenance.api·reservation.api·contact.api (contact.api는 49 익명화 때 연락 기록 메모를 비우는 쓰기 한 곳, chagok-backend#155)
 screen/stats (P1, F-STAT-01) ──▶ customer.api, maintenance.api   (신규 고객 수·방문 판정, chagok-docs#216 3번)
 
 maintenance ────┬──▶ customer.api     (차량이 우리 정비소 것인지)
@@ -103,7 +103,8 @@ reservation ────┬──▶ customer.api
                 └──▶ account.api        (담당 정비사가 우리 정비소 사람인지, D-51)
 account ────────────▶ shop.api
 contact (P1) ───────▶ customer.api     (고객이 우리 정비소 것인지, chagok-docs#263 (a))
-screen/target (P1) ─▶ contact.api      (「연락함」 꼬리표용 최근 연락일. 이 방향은 screen/target만, chagok-docs#263 (a))
+screen/target (P1) ─▶ contact.api      (「연락함」 꼬리표용 최근 연락일. 읽기는 screen/target만, chagok-docs#263 (a))
+screen/lifecycle (P1) ─▶ contact.api    (49 익명화 때 그 고객의 연락 기록 메모 비우기, 쓰기. 08 8.4 49, chagok-backend#155)
 screen/target (P1) ─▶ shop.api         (28 문자 초안의 정비소명·연락처, 읽기만. chagok-docs#263 PM 답)
 customer, item, shop, cycle ──▶ (다른 도메인 없음. contact를 부르는 도메인도 없음)
 
@@ -312,7 +313,7 @@ ESLint로 고정 (`eslint.config.js`에 추가, `@/` = `src/` 별칭 전제):
 | P1 신규·재방문 집계 | 새 `screen/stats` + 필요한 `api` 메서드 추가 | 새 패키지 |
 | P1 정비소 개설·정지 | 개설: 새 `screen/admin` + `shop.api`·`account.api`·`item.api` 생성 메서드(D-74). 정지: `domain/shop` 내부. + SecurityConfig 규칙 1줄 | 추가 위주 + 1줄 |
 | P1 정비소별 항목 설정 화면 | `item` 내부 + 화면 1개 | item만 |
-| P1 고객·정비사 비활성화·삭제·익명화 | 새 `screen/lifecycle` + `customer.api`·`account.api` 쓰기 메서드 + `reservation.api`·`maintenance.api` 조회 메서드(D-74) | 새 패키지 + 추가 위주 |
+| P1 고객·정비사 비활성화·삭제·익명화 | 새 `screen/lifecycle` + `customer.api`·`account.api` 쓰기 메서드 + `reservation.api`·`maintenance.api` 조회 메서드 + 익명화 때 연락 기록 메모를 비우는 `contact.api` 쓰기 메서드 한 개(D-74, chagok-backend#155) | 새 패키지 + 추가 위주 |
 | P2 (이번 프로젝트에서 착수하지 않음, D-70) | 이후 별도 프로젝트용 참고: 상세 기획안 13장 「추가할 것」 기준. 새 패키지·새 마이그레이션 위주 | 해당 없음 |
 
 ---
