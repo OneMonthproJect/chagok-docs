@@ -183,7 +183,7 @@ Entity 연관: 같은 도메인 안(customer–vehicle)만 `@ManyToOne(fetch = L
 
 ```
 src/
-├── app/          라우팅, 로그인 가드(401이면 로그인 화면)
+├── app/          라우팅, 로그인 가드(401이면 로그인 화면), 공통 화면 틀(메뉴·머리 — 계정 03·메뉴 건수용 홈 요약 04를 각 feature의 훅·Provider로 읽기만, 화면 조립은 하지 않음)
 ├── shared/       아무것도 import하지 않음
 │   ├── api/client.ts      공통 응답·오류 처리 (유일한 fetch 위치)
 │   ├── ui/                StatusBadge, Button(제출 중 비활성), Modal, FormField, ErrorNotice, EmptyState, ItemStatusList (공통 화면 틀은 app/AppLayout)
