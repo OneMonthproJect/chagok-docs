@@ -27,6 +27,10 @@
 | 요청 본문 안의 id | 경로 id와 본문 `vehicleId`(16)·`customerId`(29, P1)는 그 정비소 것이 아니면 404 `NOT_FOUND`. 본문의 정비 항목 id(`records[].itemId`, `purpose.itemIds`)는 없음·남의 것·쓰지 않는 항목 모두 400 `INVALID_INPUT` + `fieldErrors` (같은 응답이라 남의 것인지 드러나지 않음, X11). **담당 정비사 id(`assigneeId`, `mechanicId`, P0-나머지)도 없음·남의 것·비활성 모두 400 `INVALID_INPUT` + `fieldErrors`** (X13) |
 | 입력 상한 (D-84) | 검색어 `q`(05)는 공백·하이픈을 빼기 전 50자 이하, `records[]`(12)·`purpose.itemIds`(16·19)는 20개 이하. 넘으면 형식 검증 단계(소유 확인보다 먼저)에서 400 `INVALID_INPUT`, `fieldErrors[].field`는 `q`·`records`·`purpose.itemIds`. 새 에러 코드·응답 모양 없음 |
 | 요청 ID (D-85) | 서버가 요청마다 만드는 요청 ID는 서버 로그 전용이다. 응답 본문·헤더에 넣지 않는다 |
+| 로그인 시도 제한 (01·02, D-97) | 01과 02는 따로 센다. ① **계정 기준**: 같은 계정(있는 계정은 계정 id, 없는 아이디는 받은 `loginId`를 소문자로 바꾼 값 — **없는 아이디도 똑같이 센다**)에 `LOGIN_FAILED`가 **연속 5회**면 그 뒤 **5분** 동안 비밀번호를 확인하지 않고 429. 실패 기록은 마지막 실패 뒤 15분이 지나면 지운다. 로그인 성공(200)이면 그 계정 기록을 지운다. `SHOP_SUSPENDED`·`ACCOUNT_INACTIVE`(비밀번호는 맞음)는 세지도 지우지도 않는다. ② **IP 기준**: 같은 접속 IP(서버가 받은 연결 주소. `X-Forwarded-For` 같은 헤더는 믿지 않는다)에서 형식 검증을 통과한 01·02 요청이 **1분에 30회**를 넘으면 그 1분이 끝날 때까지 429(성공·실패 모두 셈). ③ 응답은 429 `LOGIN_TOO_MANY_ATTEMPTS` + `Retry-After` 헤더(남은 초, 올림). 문구는 계정이 있든 없든, 계정 기준이든 IP 기준이든 같다. 영구 잠금은 없다. ④ 기록은 서버 메모리에만 둔다(종류별 최대 10,000개, 만료되면 지우고 넘치면 오래된 것부터). 서버를 다시 켜면 모두 풀린다(시연 중 걸리면 5분 기다리거나 재시작). 위 값은 기본값이고 설정 `chagok.login-limit.*`(환경변수)로 바꾼다 |
+| 요청 본문 상한 (D-97) | 요청 본문은 **1MB(1,048,576바이트) 이하**. 넘으면 본문을 끝까지 읽지 않고 400 `INVALID_INPUT`, `fieldErrors` 빈 배열(0.2 「본문을 읽을 수 없음」과 같은 처리, 새 코드 없음). 정상 요청 중 가장 큰 12(기록 20개·메모)도 수 KB다 |
+| 응답 보안 헤더 (D-97) | 모든 API 응답에 Spring Security 기본 헤더(`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-cache, no-store, max-age=0, must-revalidate`)와 `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`을 붙인다. `Strict-Transport-Security: max-age=31536000`은 운영 프로필(`prod`)에서 HTTPS 요청에만 보낸다(로컬·시연 HTTP에는 없음). 서버 이름·버전 헤더는 보내지 않는다. 화면 정적 파일의 헤더·CSP는 배포 방식에 따른다(11 5장) |
+| 다른 출처 요청 (CORS, D-97) | 기본은 다른 출처의 브라우저 요청을 허용하지 않는다(화면은 같은 출처, 개발은 Vite 프록시 — D-68). 설정 `chagok.cors.allowed-origins`(환경변수, 기본 비어 있음)에 출처를 적었을 때만 그 출처에 `GET`·`POST`·`PATCH`·`DELETE`와 요청 헤더 `Authorization`·`Content-Type`을 허용하고, 쿠키 같은 자격 정보는 허용하지 않는다(`Bearer` 헤더 방식) |
 | 주행거리·연식 (D-63 B03·B04) | 주행거리(`mileage`·`latestMileage`·`externalMileage`, 10의 쿼리 `mileage` 포함)는 **정수 0~2,000,000**(km). 연식(`modelYear`)은 **1980 ~ 현재 연도 + 1**이고 현재 연도는 서버 `Clock`(Asia/Seoul)으로 계산한다. 범위 밖은 400 `INVALID_INPUT` + 그 필드의 `fieldErrors`. 정수가 아닌 값은 요청 본문이면 0.2(본문을 읽을 수 없음)대로 400 `INVALID_INPUT` + `fieldErrors` 빈 배열, 쿼리(10의 `mileage`)면 그 필드의 `fieldErrors`(지금 `GlobalExceptionHandler` 동작, chagok-docs#227). 둘 다 선택 입력이며 차량에 비어 있으면 정비 시작 때 필수(D-58)인 것은 그대로 |
 | 예시 값 | 07 시드 구성의 값. 오늘(D)은 예시에서 `2026-11-24`로 둔다. 담당 정비사 이름은 시드 계정 이름(사장 `owner_a` 박사장, 정비사 `mech_a` 김정비) |
 
@@ -70,6 +74,7 @@
 | 담당 중복 (P0-나머지) | 409 `MECHANIC_SLOT_CONFLICT` + `details.reservationId` | 겹친 예약을 보여 주고 다른 시각·다른 담당 선택 안내 |
 | 다른 직원이 먼저 수정 | 409 `CONCURRENT_MODIFICATION` | 덮어쓰지 않음. 최신 내용을 다시 불러와 보여주고 다시 수정하게 함 |
 | 인증 만료 | 401 `AUTH_REQUIRED` | 로그인 안내 → 로그인 화면 |
+| 로그인 시도 제한 (01·02, D-97) | 429 `LOGIN_TOO_MANY_ATTEMPTS` + `Retry-After` | S-01이 서버 문구를 그대로 보이고 입력값 유지. 자동으로 다시 보내지 않는다 |
 | 권한 없음 | 403 `FORBIDDEN` | 권한 안내 |
 | 첫 비밀번호 변경·약관 동의 전 (P1, 0.6) | 403 `PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED` | 권한 안내가 아니라 03을 다시 불러 S-01의 해당 단계로 보냄 (09 S-01) |
 | 비활성 계정 (P1, 0.6) | 403 `ACCOUNT_INACTIVE` | 토큰을 지우고 로그인 화면으로, 사용할 수 없는 계정 안내 |
@@ -95,6 +100,7 @@
 |---|---|---|---|
 | `AUTH_REQUIRED` | 401 | 토큰 없음·만료·위조 | P0-핵심 |
 | `LOGIN_FAILED` | 401 | 아이디 없음·비밀번호 틀림 (같은 응답) | P0-핵심 |
+| `LOGIN_TOO_MANY_ATTEMPTS` | 429 | 01·02 로그인 시도 제한(계정 기준 연속 실패·IP 기준 요청 수, 0.1). `Retry-After` 헤더에 남은 초. 계정이 있는지와 관계없이 같은 응답 | D-97 |
 | `FORBIDDEN` | 403 | 역할이 맞지 않음 (서비스 관리자 → 정비소 API, 사장·정비사 → 서비스 관리자 API(X18, D-63 B10), 정비사 → 사장 전용 API) | P0-핵심 |
 | `NOT_FOUND` | 404 | 없거나 다른 정비소 것 (D-12) | P0-핵심 |
 | `INVALID_INPUT` | 400 | 검증 실패, 잘못된 JSON, 타입 불일치, 30분 단위 아님 | P0-핵심 |
@@ -115,7 +121,7 @@
 | `RETENTION_NOT_REACHED` | 409 | 보관 5년이 지나지 않음 (D-56) | P1 |
 | `ACCOUNT_INACTIVE` | 403 | 비활성 정비사 계정 로그인(D-57), 비활성화 전에 받은 토큰으로 정비소 API 호출(D-62) | P1 |
 
-`message`는 화면에 그대로 보여 줄 수 있는 한국어 문장. 405·406·415 같은 표준 예외도 `INVALID_INPUT`으로 감싼다. 406은 요청의 `Accept`로 응답 형식을 맞출 수 없을 때이며, 오류 응답은 `Accept`와 관계없이 JSON 공통 응답으로 나간다. 코드가 던진 `ResponseStatusException`은 상태를 지켜 401·403·404는 각각 `AUTH_REQUIRED`·`FORBIDDEN`·`NOT_FOUND`, 그 밖 4xx는 `INVALID_INPUT`, 5xx는 `INTERNAL_ERROR`로 감싼다. 서블릿 컨테이너가 `/error`로 넘기는 오류(보안 방화벽이 거부한 잘못된 경로 400, 431 등)도 같은 규칙으로 감싸고 `fieldErrors`는 빈 배열이다(이슈 chagok-backend#17, 구현 chagok-backend#130).
+`message`는 화면에 그대로 보여 줄 수 있는 한국어 문장. 405·406·415 같은 표준 예외와 요청 본문 상한 초과(0.1, D-97)도 `INVALID_INPUT`으로 감싼다. 406은 요청의 `Accept`로 응답 형식을 맞출 수 없을 때이며, 오류 응답은 `Accept`와 관계없이 JSON 공통 응답으로 나간다. 코드가 던진 `ResponseStatusException`은 상태를 지켜 401·403·404는 각각 `AUTH_REQUIRED`·`FORBIDDEN`·`NOT_FOUND`, 그 밖 4xx는 `INVALID_INPUT`, 5xx는 `INTERNAL_ERROR`로 감싼다. 서블릿 컨테이너가 `/error`로 넘기는 오류(보안 방화벽이 거부한 잘못된 경로 400, 431 등)도 같은 규칙으로 감싸고 `fieldErrors`는 빈 배열이다(이슈 chagok-backend#17, 구현 chagok-backend#130).
 
 DB 제약 위반의 처리 (M1 결정 A): `CONFLICT`는 사용자가 고칠 수 있는 유일 제약 위반(P1 아이디 중복 등)에만 쓴다. 복합 FK·CHECK 위반은 서버 검증이 먼저 막아야 하는 것이므로, 실제로 나면 서버 버그로 보고 500 `INTERNAL_ERROR`(트랜잭션 롤백, 내부 정보 미노출)로 응답한다. `DataIntegrityViolationException`을 모두 `CONFLICT`로 바꾸지 않는다. JPA `@Version` 충돌(`OptimisticLockException`)은 `CONCURRENT_MODIFICATION`이다.
 
@@ -266,9 +272,9 @@ F-NTF-01(아침 알림)은 알림 시간·허용 여부를 브라우저에 저�
 }
 ```
 
-에러: `LOGIN_FAILED`, `INVALID_INPUT`, (P1) `SHOP_SUSPENDED`·`ACCOUNT_INACTIVE`
+에러: `LOGIN_FAILED`, `INVALID_INPUT`, (P1) `SHOP_SUSPENDED`·`ACCOUNT_INACTIVE`, (D-97) `LOGIN_TOO_MANY_ATTEMPTS`
 
-서버가 확인하는 순서: 요청 형식(400) → 아이디·비밀번호(없는 아이디와 틀린 비밀번호는 같은 `LOGIN_FAILED`) → (P1) 정비소 정지 `SHOP_SUSPENDED` → (P1) 정비사 비활성 `ACCOUNT_INACTIVE`. 비밀번호가 맞은 뒤에만 계정 상태를 알려 주므로, 비밀번호를 모르는 사람은 계정이 있는지·정지·비활성인지 알 수 없다.
+서버가 확인하는 순서: 요청 형식(400) → (D-97) IP 기준 제한(429) → (D-97) 계정 기준 제한(429, 제한 중이면 비밀번호를 확인하지 않음) → 아이디·비밀번호(없는 아이디와 틀린 비밀번호는 같은 `LOGIN_FAILED`, 실패 기록) → (P1) 정비소 정지 `SHOP_SUSPENDED` → (P1) 정비사 비활성 `ACCOUNT_INACTIVE`. 비밀번호가 맞은 뒤에만 계정 상태를 알려 주므로, 비밀번호를 모르는 사람은 계정이 있는지·정지·비활성인지 알 수 없다.
 
 P1부터 응답 `staff`에 03과 같은 계정 상태 필드(`passwordChangeRequired`·`termsAgreementRequired`·`termsVersion`)가 붙는다. 예(임시 비밀번호로 처음 로그인하는 정비사):
 
@@ -293,7 +299,7 @@ P1부터 응답 `staff`에 03과 같은 계정 상태 필드(`passwordChangeRequ
 }
 ```
 
-에러: `LOGIN_FAILED`, `INVALID_INPUT` (요청 검증이 01과 같고, `LOGIN_FAILED`는 0.3 정의대로 아이디 없음·비밀번호 틀림을 같은 응답으로)
+에러: `LOGIN_FAILED`, `INVALID_INPUT`, (D-97) `LOGIN_TOO_MANY_ATTEMPTS` (요청 검증·로그인 시도 제한이 01과 같고 기록은 01과 따로 센다. `LOGIN_FAILED`는 0.3 정의대로 아이디 없음·비밀번호 틀림을 같은 응답으로)
 
 ### 03 GET `/api/me` — 내 계정
 
