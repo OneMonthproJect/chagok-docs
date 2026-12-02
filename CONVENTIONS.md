@@ -84,6 +84,7 @@ domain/customer/
 ## 3. 의존 방향
 
 화살표 = "import해도 된다". 표에 없는 방향은 금지(ArchUnit이 막는다).
+단, ArchUnit(`ArchitectureTest`)이 방향을 검사하는 것은 **도메인 사이**(`도메인_의존_방향`)뿐이다. `screen/*` → 도메인 `api` 화살표는 검사 규칙이 없어 리뷰로 지킨다(screen이 다른 도메인의 `api` 밖을 import하는 것은 `다른_도메인은_api로만`이 막는다).
 
 ```
 screen/target ──┬──▶ customer.api
@@ -92,7 +93,7 @@ screen/booking ─┤   (booking: reservation.api·customer.api·maintenance.api
                 ├──▶ maintenance.api
                 ├──▶ reservation.api   (target: "예약 있음" 표시·홈 오늘 예약 목록, booking: 예약 상세 패널. visit은 쓰지 않음)
                 └──▶ cycle
-screen/admin·lifecycle (P1, D-74) ──▶ admin: shop.api·account.api·item.api / lifecycle: customer.api·account.api·maintenance.api·reservation.api·contact.api (contact.api는 49 익명화 때 연락 기록 메모를 비우는 쓰기 한 곳, chagok-backend#155)
+screen/admin·lifecycle (P1, D-74) ──▶ admin: shop.api·account.api·item.api / lifecycle: customer.api·account.api·maintenance.api·reservation.api·contact.api (contact.api는 45 삭제의 연락 기록 이력 확인(읽기)과 49 익명화 때 연락 기록 메모 비우기(쓰기), chagok-backend#154·#155)
 screen/stats (P1, F-STAT-01) ──▶ customer.api, maintenance.api   (신규 고객 수·방문 판정, chagok-docs#216 3번)
 
 maintenance ────┬──▶ customer.api     (차량이 우리 정비소 것인지)
@@ -104,7 +105,7 @@ reservation ────┬──▶ customer.api
 account ────────────▶ shop.api
 contact (P1) ───────▶ customer.api     (고객이 우리 정비소 것인지, chagok-docs#263 (a))
 screen/target (P1) ─▶ contact.api      (「연락함」 꼬리표용 최근 연락일. 읽기는 screen/target만, chagok-docs#263 (a))
-screen/lifecycle (P1) ─▶ contact.api    (49 익명화 때 그 고객의 연락 기록 메모 비우기, 쓰기. 08 8.4 49, chagok-backend#155)
+screen/lifecycle (P1) ─▶ contact.api    (45 삭제의 연락 기록 이력 확인(읽기), 49 익명화 때 그 고객의 연락 기록 메모 비우기(쓰기). 08 8.4 49, chagok-backend#154·#155, chagok-docs#305)
 screen/target (P1) ─▶ shop.api         (28 문자 초안의 정비소명·연락처, 읽기만. chagok-docs#263 PM 답)
 customer, item, shop, cycle ──▶ (다른 도메인 없음. contact를 부르는 도메인도 없음)
 

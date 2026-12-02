@@ -101,9 +101,10 @@
 | 26 | F-CYC-03 | BE | [F-CYC-03] 월평균 주행거리 추정 + T16~T21 | — |
 | 27 | F-CUS-08 | FE | [F-CUS-08] 차량 약식 도면 | 도면 그림 준비 |
 | 28 | F-CON-01·02 | BE | [F-CON-01] 문자 초안·연락 결과 (contact_log, API 28·29) + N1~N9·X15(28·29) | — (D-59: 결과 값 6개, "연락함" 꼬리표 30일). chagok-docs#263 (a) 확정: `domain/contact`(29), 28·14 `contactedAt`은 `screen/target` 조립, 계약은 08 8.3·14. 시연 시드 `contact_log` 행은 착수 때 `chagok-seed-data`로 |
-| 29 | F-CON-01·02 | FE | [F-CON-01] S-04 문자 초안·결과 기록·「연락함(날짜)」 꼬리표(14 `contactedAt`) | 문자 앱 링크 기기별 확인. 머지는 28 뒤 |
+| 29 | F-CON-01·02 | FE | [F-CON-01] S-04 문자 초안·결과 기록·「연락함(날짜)」 꼬리표(14 `contactedAt`) | 머지는 28 뒤 |
 | 30 | F-ADM-01·02, F-AUTH-03·04 | BE | [F-ADM-01] 정비소 개설·정지·재발급, 비밀번호 변경·약관 동의·계정 상태 확인 (API 03 확장, 24, 31~35, 52, 08 0.6) + L1~L12·L15·L16·X18·X20·X21 — 도메인 2개(account·shop)라 착수 때 BE 이슈를 나눌 수 있음. 개설(API 32)은 `screen/admin`에서 조립(D-74) | 약관 동의 기록 표(07 4.4) DB 담당자 승인·마이그레이션, 약관 버전 값 (D-60·D-61). 계정 상태 확인 위치는 확정: `global/auth` 필터 ← `account` 구현(11 3.3.1, chagok-docs#207) |
 | 31 | F-ADM-01·02, F-AUTH-03·04 | FE | [F-ADM-01] S-10 + 서비스 관리자 로그인 전환, S-01 비밀번호 변경·약관 단계·단계 가드(09 S-01) | 30, 약관·처리방침 전문(또는 검토 전 표시 방식) |
+| 31-a | F-ADM-01 | BE·FE | [F-ADM-01] 정비소 정보 조회·수정 (API 53·54, D-70 예외 chagok-docs#296, 계약 chagok-docs#301) | 31 뒤. chagok-backend#185 · chagok-frontend#174 (완료) |
 | 32 | F-STF-01, F-ITEM-01 | BE | [F-STF-01] 정비사 계정·재발급·기준표 (API 25~27, 51) + L1~L4 (L13은 30의 계정 상태 확인이 머지된 뒤에 확인하고, 그 전에는 미검증) | V3(chagok-backend#134, `staff.active`). L13만 30 뒤 (D-59: 새 항목 추가 없음, P2. D-60: 아이디·비밀번호 규칙) |
 | 33 | F-STF-01, F-ITEM-01, F-NTF-01 | FE | [F-ITEM-01] S-09 설정(정비사 추가·재발급 포함) + 아침 알림 | — (D-59: 알림 설정은 브라우저 저장, 서버·API 없음) |
 | 34 | F-STAT-01 | BE·FE | [F-STAT-01] 신규·재방문 집계 | — (D-59: 재방문 정의는 04 F-STAT-01, 화면은 홈 S-02 하단 "고객 집계" 카드). 방문 판정은 34-4와 같은 `maintenance.api` 메서드(CONVENTIONS 4장, chagok-docs#217) |
