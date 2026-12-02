@@ -140,6 +140,8 @@ GitHub 기본 브랜치는 `main`, 팀원 PR이 모이는 통합 브랜치는 `d
 | 커밋·PR 본문의 AI 공동 작성자 표기 차단 | 세 레포 | PR 생성·수정 |
 | M4 기능 동결 이후 `feature/` 차단 (`FEATURE_FREEZE`) | 세 레포 | PR 생성·수정 |
 | **비밀값·민감 파일**(`.env`, 키 파일, 토큰 형태, 설정 파일의 평문 비밀번호) | 세 레포 | PR 생성·수정 (❌) |
+| **Actions 최소 권한**(최상단 `permissions:`, 통째 권한 금지, `pull_request_target` + checkout 금지) (D-97 S3) | 세 레포 | PR 생성·수정 (❌) |
+| **운영 의존성 취약점**(`dependency-audit`: backend OSV HIGH·CRITICAL, frontend `npm audit` 운영 high 이상). ❌일 때 대응은 GUIDE 7장 (D-97 S3) | 코드 레포 | 모든 PR, develop·main push (❌) |
 | **DB·Flyway 규칙**: 이미 있는 마이그레이션 수정·삭제, 이름 규칙(`V{번호}__{설명}.sql`), `schema.sql`·`data.sql`, `src/main/resources`의 마이그레이션 밖 SQL, `ddl-auto`가 validate가 아님, `sql.init.mode` always | backend | PR 생성·수정 (❌) |
 | 마이그레이션 변경인데 문서 PR 링크 없음 | backend | PR 생성·수정 (❌) |
 | Controller·DTO·ErrorCode 변경인데 문서 PR 링크 없음, cycle 변경인데 테스트 없음, 도메인 3개 이상 → 경고 | backend | PR 생성·수정 |
