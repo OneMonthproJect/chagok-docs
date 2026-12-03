@@ -4,7 +4,7 @@
 
 상태: 작성됨 (2026-11-22 · 최은정(eunjung01230)) — M1 설계 확정(2026-11-23, chagok-docs#46), 2026-11-23 D-60~D-63 반영(chagok-docs#65·#66), 2026-12-03 P1-보완 일괄 반영(55~61·11 필터·0.4 `CUSTOM_n`, chagok-docs#317·#314·#316·#315 ⑩). 확정 후 바꾸려면 `결정` 이슈 → 이 문서(표 + JSON 예시) + 13 changelog → 코드 PR
 근거: 04 기능 명세, 07 ERD, 06 권한, M1 결정 A~D (13 changelog, chagok-docs#12), D-51~D-59 (13 changelog, 결정 이슈 `chagok-docs#20·#21·#22`), D-60~D-63 (계정·온보딩·약관·비활성 정비사 토큰·세부 정책, `chagok-docs#65`). 💡 = 제안값(M1 설계 확정 chagok-docs#46에서 P0-핵심 15건 확정, 💡 해제). ❓ = 결정 필요(문서 끝 목록)
-계약 수준 (M1 결정 D): **P0-핵심(01~19)** 은 요청·응답·오류까지 구현 가능한 수준으로 확정. **P0-나머지(20~23, 36~42, 기존 API의 P0-나머지 확장)** 는 경로·메서드·책임·역할·격리·상태 전환·선행 DB 변경까지 확정하고 세부 JSON은 그 기능 착수 PR에서 확정(7장 첫 표). **P1(43~52 포함)** 은 8장 큰 모양만. 단 계정·온보딩(03의 P1 필드, 24·26·32·35·51·52)과 계정 상태 확인(0.6)은 D-60~D-62로 요청·응답·오류·JSON까지 정했다(8.1).
+계약 수준 (M1 결정 D): **P0-핵심(01~19)** 은 요청·응답·오류까지 구현 가능한 수준으로 확정. **P0-나머지(20~23, 36~42, 기존 API의 P0-나머지 확장)** 는 경로·메서드·책임·역할·격리·상태 전환·선행 DB 변경까지 확정하고 세부 JSON은 그 기능 착수 PR에서 확정(7장 첫 표). **P1(43~52 포함)** 은 8장 큰 모양만. **P1-보완(55~61, D-96)** 은 8.7~8.12에 요청·응답·오류·JSON까지. 단 계정·온보딩(03의 P1 필드, 24·26·32·35·51·52)과 계정 상태 확인(0.6)은 D-60~D-62로 요청·응답·오류·JSON까지 정했다(8.1).
 담당 정비사(D-51) 단계 구분: **P0-핵심**은 DB 스키마(`reservation.assignee_staff_id`)만 있고 요청에 담당 필드가 없다. 서버가 토큰의 계정을 담당으로 채운다. **P0-나머지**부터 16·19 요청의 `assigneeId`, 12 요청의 `mechanicId`, API 36, 409 `MECHANIC_SLOT_CONFLICT`, X13이 생긴다. 응답의 `assignee`도 P0-나머지부터다(아래 예시 중 `assignee`가 있는 것은 P0-나머지 응답 기준). **P0-핵심 구현과 프론트 Mock은 15·17 예시에서 `assignee`를 뺀 모양을 쓴다**(`phone`은 0.5대로 P0-핵심 기준, 마스킹 전. 04 예시는 P0-나머지 모양이다). 이 문장은 P0-핵심 단계 기준이다. P0-나머지가 구현된 뒤(2026-11-27 develop)의 구현과 Mock은 `assignee`가 있고 목록 `phone`을 마스킹한 P0-나머지 모양이다(Mock 불일치는 chagok-frontend#106). 담당 정비사 입력(12·16·19·37)과 36의 "활성 사장·정비사" 중 **비활성 제외는 `staff.active`가 생기는 P1(V3)부터**다(07 4장·5.1, D-57). P0-나머지에서는 그 정비소의 사장·정비사이면 된다(X13).
 
 ---
@@ -140,7 +140,7 @@ DB 제약 위반의 처리 (M1 결정 A): `CONFLICT`는 사용자가 고칠 수 
 | 예약 상태 `status` | `RESERVED` 예약 · `IN_PROGRESS` 진행중(P0-나머지, D-52) · `COMPLETED` 방문 완료 · `CANCELED` 취소 · `NO_SHOW` 노쇼(P0-나머지) |
 | 예약 이력 종류 `kind` (P0-나머지, `reservation_revision`) | `STATUS` 상태 정정 · `MEMO` 메모 정정 · `ASSIGNEE` 담당 재배정 |
 | 연락 결과 `result` (P1, `contact_log`, 29) | `RESERVED` 예약함 · `ABSENT` 부재 · `ALREADY_DONE` 이미 정비함 · `CONTACTED` 연락함 · `WRONG_NUMBER` 번호 오류 · `REFUSED` 연락 거부 (04 F-CON-02, D-59, 07 4.3 CHECK와 같음) |
-| 항목 `code` | 기본 6개 `ENGINE_OIL` · `AIR_CLEANER` · `AC_FILTER` · `BRAKE_PAD` · `TIRE` · `BATTERY`(정비소마다 있음). P1-보완부터 사장이 56으로 더한 항목은 `CUSTOM_n`(n은 그 정비소의 가장 큰 n + 1, D-100). S-07 약식 도면 위치는 기본 6개에만 있다(새 항목은 도면에 찍지 않음) |
+| 항목 `code` | 기본 6개 `ENGINE_OIL` · `AIR_CLEANER` · `AC_FILTER` · `BRAKE_PAD` · `TIRE` · `BATTERY`(정비소마다 있음). P1-보완부터 사장이 56으로 더한 항목은 `CUSTOM_n`(n은 그 정비소의 가장 큰 n + 1, D-100 chagok-docs#316, 07 3.6). S-07 약식 도면 위치는 기본 6개에만 있다(새 항목은 도면에 찍지 않음) |
 | 정비소 상태 `status` (P1, 31·33·34) | `ACTIVE` 이용 중 · `SUSPENDED` 정지 (07 3.2 CHECK와 같음) |
 
 ### 0.5 연락처 표시
@@ -235,8 +235,8 @@ DB 제약 위반의 처리 (M1 결정 A): `CONFLICT`는 사용자가 고칠 수 
 | 52 | POST | `/api/me/terms-agreement` | F-AUTH-04 (서비스 이용약관 동의, D-61) | P1 | 사장 |
 | 53 | GET | `/api/admin/shops/{shopId}` | F-ADM-01 (정비소 정보 조회) | P1 | 서비스 관리자 |
 | 54 | PATCH | `/api/admin/shops/{shopId}` | F-ADM-01 (정비소 정보 수정, D-70 예외 chagok-docs#296) | P1 | 서비스 관리자 |
-| 55 | GET | `/api/vehicles/{vehicleId}/visits/{visitKey}` | F-CUS-05 (방문 상세 S-11, D-99) | P1-보완 | 사장·정비사 |
-| 56 | POST | `/api/items` | F-ITEM-01 (새 항목 추가, D-100) | P1-보완 | 사장 |
+| 55 | GET | `/api/vehicles/{vehicleId}/visits/{visitKey}` | F-CUS-05 (방문 상세 S-11, D-99 chagok-docs#314) | P1-보완 | 사장·정비사 |
+| 56 | POST | `/api/items` | F-ITEM-01 (새 항목 추가, D-100 chagok-docs#316) | P1-보완 | 사장 |
 | 57 | GET | `/api/insights/briefing` | F-STAT-01 (오늘 운영 브리핑 S-13) | P1-보완 | 사장 |
 | 58 | GET | `/api/insights/report?from=&to=` | F-STAT-01 (운영 분석 S-12) | P1-보완 | 사장 |
 | 59 | GET | `/api/admin/address-search?keyword=&page=` | F-ADM-01 (정비소 주소 검색, 공공데이터) | P1-보완 | 서비스 관리자 |
@@ -638,7 +638,7 @@ P0-나머지부터 `items[]`마다 `lastDecline`·`lastCaution`이 붙는다(해
 
 | 쿼리 | 타입 | 규칙 |
 |---|---|---|
-| itemId | number | 그 항목 기록이 있는 방문만, 방문 안의 `records[]`도 그 항목만. 꺼진 항목도 받고, 없는 항목·다른 정비소 항목이면 빈 결과(오류 아님) |
+| itemId | number | 그 항목 기록이 있는 방문만, 방문 안의 `records[]`도 그 항목만. 꺼진 항목도 받고, 없는 항목·다른 정비소 항목이면 빈 결과(오류 아님). 정수가 아니면 400(0.3 타입 불일치, 「형식이 올바르지 않습니다.」) |
 | from, to | date | 방문일(`visitDate`) 범위, 둘 다 포함. 형식 오류는 그 쿼리 400(0.3 타입 불일치). 둘 다 있고 `from` > `to`면 400 `INVALID_INPUT`(field `from`, 「시작일은 종료일보다 늦을 수 없습니다.」) |
 
 확인 순서: `from` > `to` 400 → 차량 소유 404(X2). 방문 머리 값(`visitDate`·`mileage`·`staffName`)은 거르기 전 묶음 전체 기준이다.
@@ -2266,7 +2266,7 @@ S-10 정비소 개설(32)·정비소 정보 수정(54) 화면의 입력 도우�
 
 ### 8.12 61 GET `/api/vehicle-models` — 우리 정비소 등록 차종 (P1-보완 02-2 A, F-CUS-02·03·06, 사장·정비사)
 
-차종 칸(06 `vehicle.model`·08·23)의 추천 목록 재료다(계약 chagok-docs#317 issuecomment-7364602686, PM 조건 issuecomment-7363945813). 쿼리·본문 없음, 토큰의 정비소만(X8). DB 변경·인덱스 추가는 없다. 공공데이터 차종 추천은 프론트 정적 자료라 API가 없다.
+차종 칸(06 `vehicle.model`·08·23)의 추천 목록 재료다(계약 chagok-docs#317 issuecomment-7364602686, PM 조건 issuecomment-7363945813). 쿼리·본문 없음, 토큰의 정비소만(X8·X22). DB 변경·인덱스 추가는 없다. 공공데이터 차종 추천은 프론트 정적 자료라 API가 없다.
 
 | 항목 | 규칙 |
 |---|---|

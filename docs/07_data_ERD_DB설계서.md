@@ -141,17 +141,17 @@ erDiagram
 |---|---|---|---|
 | id | BIGINT | PK | |
 | shop_id | BIGINT | NOT NULL, FK → shop.id | |
-| code | VARCHAR(30) | NOT NULL | 아래 6개. UNIQUE(shop_id, code) |
+| code | VARCHAR(30) | NOT NULL | 기본 6개(아래 표). P1-보완부터 사장이 08 56으로 더한 항목은 `CUSTOM_n`(그 정비소의 가장 큰 n + 1, D-100 chagok-docs#316). UNIQUE(shop_id, code) |
 | name | VARCHAR(30) | NOT NULL | 화면 표시명 |
 | cycle_months | SMALLINT | NOT NULL, CHECK > 0 | |
 | cycle_km | INT | NOT NULL, CHECK > 0 | |
 | active | BOOLEAN | NOT NULL, 기본 TRUE | 끄기·켜기는 P1(F-ITEM-01) |
-| sort_order | SMALLINT | NOT NULL | 표시 순서, 도면 위치와 연결 |
+| sort_order | SMALLINT | NOT NULL | 표시 순서. S-07 약식 도면 위치는 기본 6개의 `code`에만 있다(더한 항목은 도면에 찍지 않음). 56으로 더한 항목은 그 정비소의 가장 큰 값 + 1(맨 뒤) |
 | created_at | DATETIME | NOT NULL | 1장 원칙 "모든 테이블에 `created_at`" 반영 (M1 설계 확정). 수정(P1 F-ITEM-01) 때의 `updated_at`은 P1 착수 때 더한다 |
 
 - UNIQUE(shop_id, code), UNIQUE(shop_id, id): 뒤의 것은 복합 FK 부모 키 (maintenance_record·reservation_item이 참조)
 
-기본 기준표 (D-01) — 정비소마다 이 6행을 가진다:
+기본 기준표 (D-01) — 정비소마다 이 6행을 가진다(P1-보완부터 사장이 08 56으로 항목을 더할 수 있고, 꺼진 항목을 포함해 정비소당 12행까지. 스키마 변경은 없다, D-100):
 
 | code | name | cycle_months | cycle_km | sort_order |
 |---|---|---|---|---|
