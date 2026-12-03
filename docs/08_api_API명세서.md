@@ -113,7 +113,7 @@
 | `MECHANIC_SLOT_CONFLICT` | 409 | 같은 담당 + 같은 시작 시각에 유효 예약이 있음 (D-51). `details`에 `{ "reservationId": n }` | P0-나머지 |
 | `ASSIGNEE_CHANGE_CLOSED` | 409 | 담당 재배정 마감(예약 날짜 전날까지)이 지났거나 지난 날짜 예약 (D-53). 진행중 예약은 `INVALID_STATUS_TRANSITION` | P0-나머지 |
 | `EDIT_PERIOD_EXPIRED` | 403 | 정비사의 수정·정정 기간(3일) 초과 (D-53·D-55) | P0-나머지 |
-| `SHOP_SUSPENDED` | 403 | 정지된 정비소 계정 로그인 | P1 |
+| `SHOP_SUSPENDED` | 403 | 정지된 정비소 계정 로그인, 그리고 이미 받은 토큰의 정비소 API 요청(0.6 1b, D-97 S6) | P1 (기존 토큰은 P2-B4) |
 | `PASSWORD_CHANGE_REQUIRED` | 403 | 임시 비밀번호 상태(`password_change_required = true`, 사장·정비사)에서 0.6 허용 API 밖 호출 (D-60) | P1 |
 | `TERMS_AGREEMENT_REQUIRED` | 403 | 현재 버전 서비스 이용약관에 동의하지 않은 정비소의 사장이 0.6 허용 API 밖 호출 (D-61) | P1 |
 | `HAS_ACTIVE_RESERVATION` | 409 | 유효 예약이 있어 비활성화·익명화·정비사 비활성화 불가 (D-56·D-57). 정비사 비활성화(50)만 `details`에 `{ "reservationId": n }`(그 정비사 담당 유효 예약 중 가장 이른 것, chagok-docs#216) | P1 |
@@ -163,6 +163,7 @@ DB 제약 위반의 처리 (M1 결정 A): `CONFLICT`는 사용자가 고칠 수 
 | 순서 | 조건 | 응답 | 허용 API |
 |---|---|---|---|
 | 1 | 토큰의 `staffId`에 해당하는 `staff` 행이 없음 (서명·만료가 유효해도) | 401 `AUTH_REQUIRED` | — |
+| 1b | 그 `staff` 행의 `shop_id` 정비소가 정지(`shop.status = 'SUSPENDED'`, D-97 S6, 토큰의 `shopId`가 아님. 정비소 행이 없으면 1번과 같은 401) | 403 `SHOP_SUSPENDED` | 없음 (03도 막는다. 화면은 토큰을 지우고 로그인으로). 정비소가 정지이면 비활성 정비사도 이 응답이다(01 로그인과 같은 순서) |
 | 2 | `staff.active = false` (정비사, V3부터) | 403 `ACCOUNT_INACTIVE` | 없음 (화면은 토큰을 지우고 로그인으로) |
 | 3 | `password_change_required = true` (사장·정비사) | 403 `PASSWORD_CHANGE_REQUIRED` | 03 `GET /api/me`, 24 `POST /api/me/password` |
 | 4 | 역할 사장이고 그 정비소에 현재 약관 버전 동의 기록이 없음 | 403 `TERMS_AGREEMENT_REQUIRED` | 03, 24, 52 `POST /api/me/terms-agreement` |
@@ -170,7 +171,7 @@ DB 제약 위반의 처리 (M1 결정 A): `CONFLICT`는 사용자가 고칠 수 
 
 - 정비사에게는 4번(약관)을 적용하지 않는다(D-61).
 - `/api/admin/**`는 이 확인 대상이 아니다. 서비스 관리자 토큰은 `platform_admin` 계정이라 `staff` 상태가 없고, 사장·정비사 토큰으로 `/api/admin/**`를 부르면 계정 상태와 관계없이 403 `FORBIDDEN`이다(X18).
-- 정비소 정지(`SHOP_SUSPENDED`)는 로그인만 막는다. 이미 발급된 토큰 즉시 차단은 P2 그대로(05 POL-15).
+- 정비소 정지(`SHOP_SUSPENDED`)는 로그인과 이미 발급된 토큰 모두 막는다(1b, D-97 S6). 재개(34)하면 같은 토큰으로 다시 쓸 수 있다. 정지 정비소의 비활성 정비사는 로그인도 기존 토큰도 `SHOP_SUSPENDED`다(1b가 2번보다 먼저). 요청마다 정비소 1건을 더 읽는다(11 3.3.1).
 - 1~3·4의 판정은 서버가 하고 화면 라우팅은 03 응답으로 같은 단계를 보여 줄 뿐이다. 화면에서 단계를 건너뛰어도 서버가 막는다(X19~X21).
 - P0(시드 시연 계정)은 `password_change_required = false`라 3번에 걸리지 않는다. 4번은 시연 시드에 약관 동의 행을 넣지 않으므로(A안, 2026-11-30 DB 담당자 결정, 07 4.4) 시연 사장 계정은 첫 로그인에서 약관 동의를 한 번 거친다.
 
@@ -1509,7 +1510,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 30 | `?from=&to=` | `{ newCustomers, returningCustomers }` | 재방문 정의는 04 F-STAT-01 한 곳(그 기간에 방문 기록이 있고 그 이전에도 방문 기록이 있는 고객). 화면은 홈(S-02) "고객 집계" 카드. 표·JSON은 8.2 |
 | 31 | — | `[{ shopId, name, status, createdAt }]` | 정비소 안의 숫자는 주지 않음. 사업자등록번호·정비소 주소(`brn`·`shopAddress`)도 주지 않음(8.1 32). 정지 정비소 포함, `shopId` 오름차순. 상세 8.1 |
 | 32 | `{ name, phone, brn, shopAddress, owner: { loginId, name, temporaryPassword } }` | `{ shopId, ownerStaffId }` | 기본 기준표 6행을 함께 생성. 사장 아이디·임시 비밀번호는 26과 같은 규칙, 아이디 중복이면 409 `CONFLICT`이고 정비소도 만들지 않음(한 트랜잭션). `brn`(사업자등록번호)·`shopAddress`(정비소 주소)는 필수(D-73). 상세 8.1 |
-| 33·34 | — (본문 없음) | `{ shopId, status }` | 정지(33)·재개(34). 정지는 로그인만 막는다(기존 토큰은 P2). 이미 그 상태면 409 `INVALID_STATUS_TRANSITION`, 없는 정비소 404. 상세 8.1 |
+| 33·34 | — (본문 없음) | `{ shopId, status }` | 정지(33)·재개(34). 정지는 로그인과 기존 토큰 요청을 모두 막는다(D-97 S6, 08 0.6 1b). 이미 그 상태면 409 `INVALID_STATUS_TRANSITION`, 없는 정비소 404. 상세 8.1 |
 | 35 | `{ temporaryPassword }` | 없음 | 사장 계정 `password_change_required = true`. 임시 비밀번호는 비밀번호 규칙(8.1) |
 | 43·44 | — (본문 없음) | `{ customerId, status }` | 고객 비활성화(43)·활성화(44) (F-CUS-10, 사장). 상세 8.5 |
 | 45 | — (본문 없음) | 없음 | 고객 삭제 `DELETE` (F-CUS-10, 사장). 이력(정비 기록·예약(취소·노쇼 포함)·연락 기록)이 없을 때만, 이력 없는 차량도 함께 삭제. 상세 8.5 |
@@ -1673,7 +1674,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 위 예시는 순서대로 33·34다.
 
-- **효과 (04 F-ADM-02, 05 POL-15)**: 정지하면 그 정비소의 사장·정비사 계정은 01 로그인이 403 `SHOP_SUSPENDED`다. 정비소 데이터와 계정은 그대로 둔다. **이미 발급된 토큰은 막지 않는다**(P2, 0.6·POL-15 — 비활성 정비사의 기존 토큰 차단 POL-146과 다르다). 재개하면 다시 로그인할 수 있다. 사장 비밀번호 재발급(35)은 정비소 상태와 관계없이 할 수 있다.
+- **효과 (04 F-ADM-02, 05 POL-15)**: 정지하면 그 정비소의 사장·정비사 계정은 01 로그인이 403 `SHOP_SUSPENDED`다. 정비소 데이터와 계정은 그대로 둔다. **이미 발급된 토큰도 정비소 API 요청마다 403 `SHOP_SUSPENDED`로 막는다**(D-97 S6, 0.6 1b·POL-15, 비활성 정비사의 기존 토큰 차단 POL-146과 같은 방식). 재개하면 다시 로그인할 수 있다. 사장 비밀번호 재발급(35)은 정비소 상태와 관계없이 할 수 있다.
 - **같은 요청을 한 번 더 부르면 오류다**(멱등으로 두지 않는다, 8.5 43~47·8.1 50과 같다). 이미 `SUSPENDED`인 정비소에 33, 이미 `ACTIVE`인 정비소에 34는 409 `INVALID_STATUS_TRANSITION`이고 상태를 바꾸지 않는다. 화면은 409를 받으면 31을 다시 읽는다.
 - **서버가 확인하는 순서**(8.5와 같은 「형식 → 대상 → 지금 상태」): 경로 `shopId` 형식(400 `INVALID_INPUT`, 0.3 타입 불일치) → 정비소가 없으면 404 `NOT_FOUND` → 지금 상태(409 `INVALID_STATUS_TRANSITION`) → 저장. 사장·정비사 토큰(403 `FORBIDDEN`, X18)은 그보다 앞의 경로 규칙에서 막는다. 서비스 관리자는 정비소에 속하지 않으므로 정비소 소유 확인(`getOwned`)은 없다.
 - 에러: `INVALID_INPUT`(경로 형식), `NOT_FOUND`(없는 정비소), `INVALID_STATUS_TRANSITION`(이미 그 상태). 새 에러 코드는 없다.
