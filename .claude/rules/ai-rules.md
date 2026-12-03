@@ -5,18 +5,10 @@
 
 ## 작업 폴더와 경로
 
-세 레포는 작업 폴더 `chagok/` 안에 나란히 있다.
+세 레포는 작업 폴더 `chagok/` 안에 나란히 있다: `chagok-docs/`(docs/00~13·CONVENTIONS·CONTRIBUTING·`.claude/` 원본), `chagok-backend/`(Spring Boot, `src/main/resources/db/migration`, 시연 시드 `db/seed`), `chagok-frontend/`(React, `src/{app,shared,features,pages}`).
 
-```text
-chagok/
-├── chagok-docs/      docs/00~13, CONVENTIONS.md, CONTRIBUTING.md, .claude/ 원본
-├── chagok-backend/   Spring Boot, src/main/resources/db/migration (마이그레이션), db/seed (시연 시드, classpath 밖)
-└── chagok-frontend/  React, src/{app,shared,features,pages}
-```
-
-- 스킬·에이전트·이 규칙에서 `docs/…`, `CONVENTIONS.md`, `CONTRIBUTING.md`는 `chagok-docs` 기준 경로다. 코드 레포에서 일할 때는 `../chagok-docs/`를 앞에 붙여 읽는다.
-- `chagok-backend/…`, `chagok-frontend/…`는 각 레포 루트 기준 경로다.
-- 필요한 레포가 작업 폴더에 없으면 지어내지 말고 "읽지 못함"으로 보고한다. 문서와 코드를 대조하는 일은 세 레포가 모두 있어야 한다.
+- 스킬·에이전트·이 규칙의 `docs/…`·`CONVENTIONS.md`·`CONTRIBUTING.md`는 `chagok-docs` 기준이다(코드 레포에서는 앞에 `../chagok-docs/`). `chagok-backend/…`·`chagok-frontend/…`는 각 레포 루트 기준이다.
+- 필요한 레포가 없으면 지어내지 말고 "읽지 못함"으로 보고한다. 문서와 코드 대조는 세 레포가 모두 있어야 한다.
 
 ## 작업 절차 — 분석 → 계획 → 승인 → 구현 → 검증 → 보고 (D-48)
 
@@ -97,10 +89,10 @@ L3 검증은 대상에 맞는 것만 고른다. 관련 없는 고비용 검증�
 
 ## 에이전트 — 스킬 8개·에이전트 4개의 흐름과 맡기는 조건
 
-호출 조건은 각 스킬·에이전트 description이 원본이다(매 세션 로드). 사람용 상세는 GUIDE 18·19장.
+호출 조건은 각 스킬·에이전트 description이 원본이다(매 세션 로드, 사람용 상세는 GUIDE 18·19장).
 
 - 흐름: scope-guard → issue-writer → issue-coder / bug-fix → pr-review → (spec-sync C · seed-data) → release-check
-- 에이전트(Claude Code 전용)는 스킬을 싣고 별도 맥락·최소 권한으로 결과만 돌려준다(`seed-builder`만 `demo_seed.sql`을 쓰고 나머지는 읽기 전용). 조건에 맞을 때만 맡기고 작은 일은 메인 대화가 직접 한다. `pr-reviewer`는 L2·L3 PR 직전 **필수**(L1 선택, L0 안 씀), `contract-checker`는 diff에 Controller·DTO·ErrorCode·`api.ts`·`types.ts`·`mocks/`가 있거나 프론트·백 연결 직후·릴리스 점검 전(문서끼리 대조는 `spec-sync` 모드 B를 직접).
+- 에이전트는 스킬을 싣고 별도 맥락·최소 권한으로 결과만 돌려준다(`seed-builder`만 시드를 쓰고 나머지는 읽기 전용). 조건에 맞을 때만 맡기고 작은 일은 메인 대화가 직접 한다. **`pr-reviewer`는 L2·L3 PR 직전 필수**, `contract-checker`는 description의 조건일 때.
 - 순서: 구현 → 메인 대화가 검증 실행 → (조건) contract-checker → (L2·L3) pr-reviewer → 결과를 사람에게.
 - 에이전트 결과는 제안이다. 고칠지, 커밋·머지할지는 사람이 정한다. 에이전트도 이 규칙과 `settings.json` 제한을 그대로 받는다. AI 사용 기록에는 `이름 (에이전트)`로 적는다.
 
@@ -116,10 +108,9 @@ L3 검증은 대상에 맞는 것만 고른다. 관련 없는 고비용 검증�
 
 ## 외부 도구 — 선택, 필요할 때만
 
-RTK·Ponytail·Context7·Caveman·React Best Practices·Web Design Guidelines·`/security-review` 등은 개인 선택 설치다. 도구별 호출 조건·설치·제거는 GUIDE 11장(쓸 때 그 절만 읽는다).
+RTK·Ponytail·Context7·Caveman 등은 개인 선택 설치다. 도구별 호출 조건·설치·제거는 GUIDE 11장(쓸 때 그 절만 읽는다).
 
 - **없거나 실패해도 차곡 절차로 그대로 진행한다.** 차곡 규칙·기준 문서·CONVENTIONS가 외부 스킬보다 우선한다. 설치, 훅 등록(`rtk init` 등), 상시 모드·텔레메트리 켜기는 사람이 따로 승인한다.
-- RTK는 긴 `git log`·`git diff`처럼 줄어드는 읽기 출력에만 붙인다(lint·test·`--stat`은 실측상 오히려 늘어남). 상태를 바꾸는 명령에 붙이면 settings의 ask·deny를 비켜 가므로 붙이지 않는다. 실패 이름·개수·종료 코드가 빠지면 원래 명령으로 다시 본다.
-- 요약·최소 변경 도구(Caveman·Ponytail)로 정책·명세·보안 근거·검증 결과를 줄이거나, 입력 검증·격리·책임 분리·테스트를 빼지 않는다.
-- React Best Practices의 `server-*`·RSC·Next.js 전용 규칙은 적용하지 않는다(Vite SPA). Context7 등 외부 질의에는 코드·개인정보를 넣지 않고, 레포의 실제 라이브러리 버전이 우선이다.
+- RTK는 줄어드는 읽기 출력에만 붙인다. **상태를 바꾸는 명령에 붙이면 settings의 ask·deny를 비켜 가므로 붙이지 않는다.** 실패 이름·개수·종료 코드가 빠지면 원래 명령으로 다시 본다.
+- 요약·최소 변경 도구로 정책·명세·보안 근거·검증 결과를 줄이거나, 입력 검증·격리·책임 분리·테스트를 빼지 않는다. 외부 질의(Context7 등)에는 코드·개인정보를 넣지 않는다.
 - `/security-review`는 L3 검증·pr-reviewer·CODEOWNER 리뷰를 대신하지 않는다.
