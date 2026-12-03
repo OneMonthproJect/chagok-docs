@@ -22,7 +22,7 @@ description: 차곡의 기획 문서(00·04·07·08·09)와 코드(chagok-backen
 
 | 문서 | 코드·테스트 |
 |---|---|
-| 00 범위 (P0-핵심/나머지/P1/P2/Non-goal) | 존재하는 기능 전체 (P2·Non-goal 기능이 들어와 있으면 안 됨, D-70) |
+| 00 범위 (P0-핵심/나머지/P1/P2/Non-goal) | 존재하는 기능 전체 (승인되지 않은 P2·Non-goal 기능이 들어와 있으면 안 됨, D-70·D-96) |
 | 04 기능 ID·규칙·T-xx | backend Service, `domain/cycle`, `test/.../cycle` |
 | 05 정책 / 06 권한 | backend Service 검증, 보안 설정 |
 | 07 테이블·제약·격리 I-xx·시드 | backend `src/main/resources/db/migration/V*.sql`(번호 순서대로 합친 최종 모양), Entity, Repository, `db/seed/demo_seed.sql` |
@@ -78,7 +78,7 @@ description: 차곡의 기획 문서(00·04·07·08·09)와 코드(chagok-backen
 - 08 안: API마다 JSON 예시 블록이 있는지, JSON 문법이 맞는지, 예시의 필드·enum·날짜 형식이 같은 API의 표와 같은지.
 - 08 ↔ 프론트 `features/*/types.ts`·`api.ts`: 필드 이름·선택 여부.
 - 04 T-xx ↔ `test/.../cycle`, 08 X-xx ↔ `test/.../isolation`: 빠진 테스트 ID.
-- 00 ↔ 코드: 차례가 오지 않은 단계·P2(D-70)·Non-goal 기능이 들어와 있는지, 미리 만든 빈 화면·API·테이블이 있는지.
+- 00 ↔ 코드: 차례가 오지 않은 단계·승인되지 않은 P2(D-70·D-96)·Non-goal 기능이 들어와 있는지, 미리 만든 빈 화면·API·테이블이 있는지.
 - 08 "보류" 표시 ↔ 코드: 보류 API가 문서에서만 살아 있거나, 코드에만 남아 있는지.
 - 문서 ↔ 문서: 00 범위표 ↔ 04 기능 ID, 04 ↔ 08(기능별 API), 07 ↔ 08(응답 필드가 가리키는 컬럼), 04·07·08 ↔ 09·10의 ID, 13 changelog 결정 ↔ 본문 반영. 어긋나면 source-of-truth 순서로 판단을 적는다.
 - CONVENTIONS ↔ 코드: 상태 판정이 cycle 밖에 있는지(`grep -rn "plusMonths\|isBefore\|isAfter" --include=*.java` 결과가 cycle 밖), 다른 도메인 내부 import가 있는지.
