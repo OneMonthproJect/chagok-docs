@@ -151,7 +151,7 @@ chagok-backend/                          chagok-frontend/
 | `scripts/sync-claude.sh` | `chagok-docs`의 승인된 공용 AI 설정(기본 `origin/main`)을 코드 레포 `.claude/`로 복사 (14장) | Claude Code 쓰는 팀원 |
 | `scripts/ai-tools.sh` | 외부 AI 도구(선택) 상태 확인, 고정 버전 스킬 설치·제거 (11.1) | 필요한 사람 |
 | `scripts/setup-labels.sh` | 세 레포 라벨 한 번에 생성 | 형상관리 |
-| 레포마다 `.github/CODEOWNERS` | 패키지 주인. PR이 그 경로를 건드리면 주인에게 자동 리뷰 요청. docs는 D-14로 기입됨, **코드 레포 두 곳은 아직 전부 주석(미기입)** — 영역별 담당이 정해지면 채움 | 형상관리 |
+| 레포마다 `.github/CODEOWNERS` | 패키지 주인. PR이 그 경로를 건드리면 주인에게 자동 리뷰 요청. docs는 D-14로 기입됨, **코드 레포 두 곳은 `/.github/`만 `@dyk816 @eunjung01230`**(D-93 대행이 끝나면 뺌, 리뷰 요청만 가고 승인 강제는 아님), 나머지는 아직 주석 — 영역별 담당이 정해지면 채움 | 형상관리 |
 | 레포마다 `.github/ISSUE_TEMPLATE/` | docs: 문서 · 결정 / 코드 레포: 기능(짝 이슈 칸 포함) · 버그 | 전원 |
 | 레포마다 `.github/PULL_REQUEST_TEMPLATE.md` | `Closes #`, 「문서 PR」 칸, 테스트 결과, 완료 정의, 구조 체크, AI 사용 | 전원 |
 | `.gitattributes` | 줄바꿈을 LF로 통일. Windows에서 생기는 가짜 변경 방지 | 자동 |
@@ -339,10 +339,10 @@ PR을 열면 형식·비밀값·DB 규칙·빌드를 GitHub Actions가 자동으
 | 기준 문서(00 · 04 · 07 · 08) 변경인데 13 changelog 없음, 공용 AI 설정·공통 규칙 변경 | docs | 경고 (공용 AI 설정은 `main` 릴리스 뒤 팀 공지 안내, 28.1) |
 | Wrapper 검증 → `./gradlew build`(DB 없는 테스트, ArchitectureTest) → DB 테스트(빈 MySQL, Flyway, 앱 기동). 통과·실패·**건너뜀(검증 안 됨)** 요약 | backend `backend-ci` | 모든 PR, develop·main push. ❌ |
 | `npm ci` → `npm run lint` → `npm test` → `npm run build` | frontend `frontend-ci` | 모든 PR, develop·main push. ❌ |
-| 운영 의존성(직접·전이) 취약점: `dependency-audit` — backend는 runtimeClasspath를 OSV에 조회(HIGH·CRITICAL ❌, 그 밖 경고, 조회 실패도 ❌), frontend는 `npm audit --omit=dev --audit-level=high`(개발 도구는 요약에만) (D-97 S3) | backend `backend-ci` · frontend `frontend-ci` | 모든 PR, develop·main push. ❌ |
+| 운영 의존성(직접·전이) 취약점: `dependency-audit` — backend는 runtimeClasspath를 OSV에 조회(HIGH·CRITICAL ❌, 그 밖 경고, 조회 실패도 ❌. 심각도 UNKNOWN은 차단하지 않고 경고로 통과), frontend는 `npm audit --omit=dev --audit-level=high`(개발 도구는 요약에만) (D-97 S3) | backend `backend-ci` · frontend `frontend-ci` | 모든 PR, develop·main push. ❌ |
 | Actions 최소 권한: 최상단 `permissions:` 없음 · `write-all`/`read-all` · `pull_request_target` + checkout (`workflow-permissions.sh`, 세 레포 같은 파일) (D-97 S3) | 세 레포 `pr-check` | ❌ (GITHUB_TOKEN 밖 secrets는 경고) |
 | 릴리스 PR 제목·본문의 닫는 키워드, 포함 커밋이 열린 이슈를 닫는 키워드 | 세 레포 | ❌ (D-49) |
-| 패키지 주인에게 리뷰 요청 | 세 레포 | CODEOWNERS 기준 자동 (코드 레포는 아직 미기입) |
+| 패키지 주인에게 리뷰 요청 | 세 레포 | CODEOWNERS 기준 자동 (코드 레포는 `/.github/`만 기입) |
 | 영역 라벨 `backend` `frontend` `db` `docs` `ci`, 유형 라벨 `feature` `fix` | 세 레포 | 자동 |
 | `review-me` 라벨 (backend: cycle · global · 마이그레이션 / frontend: `src/app` · `src/shared/api`) | 코드 레포 | 자동(표시용). 필요하면 `@coderabbitai review` |
 | 이슈 자동 클로즈(`issue-close`) → 보드 Done | 세 레포 | develop 머지 + `done-verified` + 검사 ✅ (머지 후 라벨을 붙여도 동작) |
@@ -352,8 +352,11 @@ PR을 열면 형식·비밀값·DB 규칙·빌드를 GitHub Actions가 자동으
 **의존성 검사(`dependency-audit`)가 ❌일 때** — PR 변경과 관계없이 새 취약점이 공개되기만 해도 열린 PR이 모두 ❌가 될 수 있습니다(D-97 S3, chagok-docs#315 PM 조건).
 1. Actions 요약(Job Summary)의 표에서 ID·의존성·심각도를 확인하고, 형상관리자에게 알립니다.
 2. 수정 버전이 있으면 그 의존성만 호환 범위 안에서 올리는 PR을 먼저 만듭니다(무조건 최신으로 올리지 않음).
-3. 수정 버전이 없거나 오탐이면: backend는 `.github/osv-ignore.txt`에 「ID # 사유·재검토 기한」 한 줄(그 PR에서 형상관리 리뷰), frontend는 그 단계를 `continue-on-error: true`(보고 전용)로 돌리는 PR — 둘 다 `.github` 변경이라 L3이고, 별도 이슈를 만들어 되돌릴 시점을 적습니다.
+3. 수정 버전이 없거나 오탐이면: backend는 `.github/osv-ignore.txt`에 「ID # 사유」와 재검토 기한(YYYY-MM-DD)을 **줄마다 필수**로 한 줄(날짜가 여럿이면 마지막 날짜. 기한이 지나면 관련 없는 모든 백엔드 PR과 develop CI가 ❌ → 그 줄을 지우거나 기한을 다시 리뷰받는 `.github` PR(L3). 그 PR에서 형상관리 리뷰), frontend는 그 단계를 `continue-on-error: true`(보고 전용)로 돌리는 PR — 둘 다 `.github` 변경이라 L3이고, 별도 이슈를 만들어 되돌릴 시점을 적습니다.
 4. 검사를 지우거나 다른 검사를 약하게 해서 통과시키지 않습니다.
+5. OSV·npm 조회 자체가 실패(❌)하면 다시 실행하고, 계속 실패하면 형상관리에게 알리며 그동안 머지하지 않습니다.
+6. 새 취약점 공개로 열린 다른 PR이 ❌가 되면 develop에 수정이 들어간 뒤 각 PR을 develop과 병합해 다시 실행합니다.
+7. frontend의 「보고 전용 전환」은 운영 의존성 전체 차단을 끄므로 이슈에 기한·담당이 필수입니다.
 
 GitHub의 `Closes #` 자동 클로즈는 기본 브랜치(`main`) 머지에서만 동작하므로, develop 머지에서는 `issue-close`가 대신 닫습니다. 다른 레포 이슈는 그 레포에서 직접 닫습니다.
 
