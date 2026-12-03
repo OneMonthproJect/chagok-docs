@@ -17,11 +17,11 @@ description: 차곡에서 새 기능 아이디어, 범위 추가·확장 제안,
 | `docs/04_*` | 이미 있는 기능 ID (같은 기능이 이미 있는지) |
 | `docs/13_*`, 닫힌 `결정` 이슈 | 같은 제안이 이미 결정·거절됐는지 (본문보다 우선, `.claude/rules/source-of-truth.md`) |
 | `docs/12_*`, `gh issue list --repo OneMonthproJect/chagok-backend`·`chagok-frontend` | 열린 P0·P1·P2 이슈 수, 담당별 남은 일 |
-| `chagok-docs/README.md` 마일스톤 표, 마일스톤(`gh api repos/OneMonthproJect/chagok-backend/milestones`), 태그(`v0.5-m2-integration`·`v0.8-m3-mvp` 유무) | 지금 단계, 마일스톤 날짜 |
+| `docs/00_*` 8장 마일스톤 표, PM의 마일스톤 판정 기록(결정 이슈 댓글, 예: M3 = chagok-docs#315), GitHub 마일스톤 | 지금 단계, 마일스톤 날짜 (태그·마일스톤 열림 여부는 단계 근거가 아님) |
 | `CONTRIBUTING.md` 3장·9장 | 범위 규칙, 지금 단계의 규칙 |
 | `CONVENTIONS.md` 9장 | 이 변경이 건드리는 곳의 예상 개수 |
 
-지금 단계와 다음 마일스톤까지 남은 일은 README 마일스톤 표·마일스톤·태그·열린 이슈로 먼저 추정하고, 그래도 모르면 사용자에게 묻는다. 추정했으면 근거에 "추정"이라고 적는다.
+지금 단계는 `docs/00_*` 8장 마일스톤 표(통과 조건·날짜)와 PM의 마일스톤 판정 기록으로 정한다. 표에 통과 판정이 없으면 결정 이슈 댓글로 확인한다(예: M3 통과 = chagok-docs#315 issuecomment-7341473645, 그 뒤 범위는 00 결정표 D-96 행). 릴리스 태그(`v0.8-m3-mvp` 등)와 GitHub 마일스톤의 열림·닫힘은 통과 판정이 아니다 — 태그가 없어도 PM 판정이 있으면 통과다. 다음 마일스톤까지 남은 일은 열린 이슈·GitHub 마일스톤으로 보고, 그래도 모르면 사용자에게 묻는다. 추정했으면 근거에 "추정"이라고 적는다.
 
 ## 2. 질문 5개
 
@@ -51,7 +51,7 @@ description: 차곡에서 새 기능 아이디어, 범위 추가·확장 제안,
 
 ## 근거
 - 범위: P1 / 00 §…
-- 지금 단계: M3 MVP 검증 전 (추정: `v0.8-m3-mvp` 태그 없음)
+- 지금 단계: <단계> (근거: 00 8장 + PM 판정 기록 링크)
 - 열린 P0·P1 이슈: 3건 (backend#…, frontend#…)
 - 예상 건드리는 곳: (CONVENTIONS 9장 비교)
 - 빼면: 시연 영향 없음 / 시나리오 A의 … 단계가 끊김

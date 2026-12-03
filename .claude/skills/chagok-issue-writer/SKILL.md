@@ -22,7 +22,7 @@ description: 차곡 프로젝트에서 04 기능명세서의 기능 ID(F-AUTH, F
 | `docs/13_changelog_*`, 닫힌 `결정` 이슈 | 범위·ID가 바뀐 결정 (본문보다 우선) |
 | `CONTRIBUTING.md` | 이슈 규칙(3장), 단계별 규칙(9장) |
 | `chagok-backend`·`chagok-frontend`의 `.github/ISSUE_TEMPLATE/feature.md` | 이슈 본문 칸 순서 (출력이 이 칸을 그대로 채운다. 백엔드·프론트 칸이 조금 다르다) |
-| `chagok-docs/README.md` 마일스톤 표, 마일스톤 | 지금 단계, 마일스톤 이름 |
+| `docs/00_*` 8장 마일스톤 표, PM의 마일스톤 판정 기록(결정 이슈 댓글, 예: M3 = chagok-docs#315), GitHub 마일스톤 | 지금 단계, 마일스톤 이름 (태그·README 표는 단계 근거가 아님) |
 | `CONVENTIONS.md` | 패키지 구조(2장), 의존 방향(3장), 변경 검증표(9장) |
 | 코드 레포의 `.github/CODEOWNERS` | 패키지 주인 = 담당 후보 |
 
