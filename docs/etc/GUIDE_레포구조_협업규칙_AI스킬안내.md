@@ -541,7 +541,7 @@ git -C chagok-docs switch develop && git -C chagok-docs pull --ff-only origin de
 |---|---|
 | 원본 | `chagok-docs/.claude/rules·skills·agents` 한 곳 |
 | 배포 기준 | **승인·릴리스된 docs `origin/main`**(형상관리자가 머지한 버전). develop에만 있는 변경, 내 docs 작업 트리·작업 브랜치·미커밋 내용은 배포되지 않음 |
-| 복사본 | `chagok-backend`·`chagok-frontend`의 `.claude/rules·skills·agents`(+ `.synced-from`). `.gitignore`로 커밋되지 않음 |
+| 복사본 | `chagok-backend`·`chagok-frontend`의 `.claude/rules·skills·agents`(+ `.synced-from`). `.gitignore`로 커밋되지 않음. **대상 판별은 폴더 이름이 아니라 origin 주소**(작업 트리 최상위이고 origin 레포 이름이 `chagok-backend`·`chagok-frontend`면 대상 — 대소문자·소유자는 보지 않음, origin이 없거나 Git 레포가 아니면 폴더 이름) — 그래서 작업 폴더의 코드 레포 worktree(`.wt-*`)도 받을 수 있고, 폴더 이름만 같고 origin 레포 이름이 다른 레포·레포 안 하위 폴더·`.git`·bare 레포·Git이 읽지 못한 레포(safe.directory 등)는 건너뜀. 폴더 이름이 `chagok-backend`·`chagok-frontend`인데 건너뛰었으면 실패(종료 코드 1)로 알림(chagok-docs#211) |
 | 복사본 수정 | **하지 않습니다.** 코드 레포 settings.json이 AI의 복사본 Edit을 막습니다. 손으로 고친 파일이 있으면 동기화가 그 레포를 건너뛰고 알려 줍니다 |
 | `settings.json` | 레포마다 커밋된 파일. **동기화 대상이 아닙니다** |
 | 같은 버전 | rules·skills·agents **내용**이 같으면 복사하지 않습니다(docs에 다른 문서만 머지돼도 다시 복사하지 않음) |
@@ -555,6 +555,7 @@ git -C chagok-docs switch develop && git -C chagok-docs pull --ff-only origin de
 ```bash
 bash chagok-docs/scripts/sync-claude.sh chagok-backend chagok-frontend            # 두 레포
 cd chagok-backend && bash ../chagok-docs/scripts/sync-claude.sh                    # 코드 레포 루트에서 그 레포만
+cd .wt-<이슈> && bash ../chagok-docs/scripts/sync-claude.sh                      # 코드 레포 worktree: 만든 뒤 한 번(update-workspace.sh는 worktree를 돌지 않음)
 bash chagok-docs/scripts/sync-claude.sh --check chagok-backend chagok-frontend    # 읽기 전용 확인
 ```
 

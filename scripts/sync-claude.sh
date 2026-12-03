@@ -7,9 +7,12 @@
 # 사용 (Git Bash. PowerShell은 & "C:\Program Files\Git\bin\bash.exe" <같은 인자>):
 #   작업 폴더(chagok/)에서   bash chagok-docs/scripts/sync-claude.sh chagok-backend chagok-frontend
 #   코드 레포 루트에서       bash ../chagok-docs/scripts/sync-claude.sh
+#   코드 레포 worktree에서   bash ../chagok-docs/scripts/sync-claude.sh   (작업 폴더의 .wt-* 등, 만든 뒤 한 번)
 #   읽기 전용 확인           --check            (파일·Git 상태를 바꾸지 않음)
 #   버전 지정·복구           --ref <커밋|origin/develop>   (origin/develop·origin/main에 머지된 커밋만 받음. 승인 증명은 아님)
 #   손으로 고친 사본이 있어도 진행  --force     (고친 파일은 작업 폴더 .claude-sync-backup/에 보관)
+# 대상 판별: 작업 트리 최상위이고 origin 레포 이름이 chagok-backend·chagok-frontend면 대상(폴더 이름·소유자 무관).
+#            origin이 없거나 Git 레포가 아니면 폴더 이름. 하위 폴더·.git·Git이 읽지 못한 레포는 건너뜀(chagok-docs#211).
 # 원격 최신을 받으려면 먼저 git -C chagok-docs fetch origin (update-workspace.sh가 함께 한다).
 set -euo pipefail
 
@@ -20,7 +23,7 @@ while [ $# -gt 0 ]; do
     --ref) shift; REF="${1:?--ref 뒤에 커밋이 필요합니다}" ;;
     --ref=*) REF="${1#--ref=}" ;;
     --force) FORCE=1 ;;
-    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "모르는 옵션: $1 (--help)" >&2; exit 2 ;;
     *) targets+=("$1") ;;
   esac
@@ -58,6 +61,28 @@ NEW="$TMP/new/.claude"
 [ -s "$NEW/rules/ai-rules.md" ] || { echo "중단: 원본에 rules/ai-rules.md가 없습니다." >&2; exit 1; }
 listf "$NEW" > "$TMP/new.list"
 
+# 대상 레포 이름(소문자): 작업 트리 최상위면 origin 주소의 마지막 이름(소유자는 보지 않음), origin이 없으면 폴더 이름,
+# Git 레포가 아니면 폴더 이름. 빈 값 = 대상 아님: 레포 안 하위 폴더, .git 폴더·bare 레포,
+# .git이 있는데 Git이 읽지 못한 폴더(safe.directory 등).
+repo_of() {
+  local d="$1" wt prefix url
+  if wt="$(git -C "$d" rev-parse --is-inside-work-tree 2>/dev/null)"; then
+    [ "$wt" = true ] || return 0
+    prefix="$(git -C "$d" rev-parse --show-prefix 2>/dev/null)" || return 0
+    [ -z "$prefix" ] || return 0
+    if url="$(git -C "$d" remote get-url origin 2>/dev/null)" && [ -n "$url" ]; then
+      url="${url%/}"; url="${url%.git}"; url="${url##*/}"; url="${url##*\\}"; url="${url##*:}"
+    else
+      url="$(basename "$d")"
+    fi
+  elif [ -e "$d/.git" ]; then
+    return 0
+  else
+    url="$(basename "$d")"
+  fi
+  printf '%s\n' "$url" | tr '[:upper:]' '[:lower:]'
+}
+
 if ls -d "$HOME"/.claude/skills/chagok-* >/dev/null 2>&1; then
   echo "주의: 개인 폴더 ~/.claude/skills/에 chagok-* 스킬이 있습니다. 같은 이름이면 개인 것이 우선해 옛 버전이 쓰입니다. 지우세요."
 fi
@@ -68,10 +93,16 @@ for t in "${targets[@]}"; do
   n=$((n + 1))
   dir="$(cd "$t" 2>/dev/null && pwd)" || { echo "건너뜀: $t (폴더 없음)"; rc=1; continue; }
   name="$(basename "$dir")"
-  case "$name" in
+  repo="$(repo_of "$dir")"
+  case "$repo" in
     chagok-backend|chagok-frontend) ;;
-    *) echo "건너뜀: $dir (chagok-backend·chagok-frontend에서만 복사합니다)"; continue ;;
+    *) echo "건너뜀: $dir (판별: '${repo:-대상 아님 — 레포 안 하위 폴더·.git·bare·Git이 읽지 못함}' — origin이 chagok-backend·chagok-frontend인 레포 최상위·worktree에서만 복사합니다)"
+       # 예전 규칙(폴더 이름)이라면 복사됐을 폴더, Git이 읽지 못한 레포는 사본이 낡은 채 남지 않게 실패로 센다.
+       case "$name" in chagok-backend|chagok-frontend) rc=1 ;; esac
+       [ -z "$repo" ] && [ -e "$dir/.git" ] && rc=1
+       continue ;;
   esac
+  shown="$name"; [ "$repo" = "$name" ] || shown="$name($repo)"   # worktree는 「.wt-x(chagok-frontend)」로 표시
   C="$dir/.claude"; REC="$C/.synced-from"
 
   # 2) 이전 동기화 기록 — 새 형식은 "sha …"·"tree …" 줄, 옛 형식은 첫 단어가 커밋.
@@ -115,7 +146,7 @@ for t in "${targets[@]}"; do
 
   same=0; [ ${#write[@]} -eq 0 ] && [ ${#remove[@]} -eq 0 ] && same=1
   recok=0; [ "$prevver" = "$VER" ] && [ "$prev" = "$SHA" ] && recok=1
-  label="$name: $(head -1 "$REC" 2>/dev/null || echo '동기화 기록 없음') → ${SHA:0:7} ($REF)"
+  label="$shown: $(head -1 "$REC" 2>/dev/null || echo '동기화 기록 없음') → ${SHA:0:7} ($REF)"
 
   if [ "$MODE" = check ]; then
     if [ $same -eq 1 ]; then echo "최신       $label"

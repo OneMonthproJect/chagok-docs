@@ -196,6 +196,41 @@ ok "S14 rc=0·덮어씀" '[ $rc -eq 0 ] && ! grep -q 기록없이손댐 "$F/.cla
 ok "S14 백업·안내" 'grep -rq 기록없이손댐 "$W/.claude-sync-backup" && echo "$out" | grep -q "이전 동기화 기록이 없어"'
 ok "S14 관리 대상 아닌 파일 보존" '[ -f "$F/.claude/skills/my-own.md" ]'
 
+echo "--- S19 (#211 2번) 대상 판별 = origin 주소: worktree·다른 폴더 이름은 받고, 이름만 같은 다른 레포·레포 안 하위 폴더는 건너뜀, origin 없으면 폴더 이름"
+git -C "$F" worktree add -q -b wt-test "$W/.wt-fe" origin/develop
+out=$(bash chagok-docs/scripts/sync-claude.sh .wt-fe 2>&1); rc=$?; echo "$out" | sed 's/^/    /'
+ok "S19 worktree 받음(원본과 같음)" '[ $rc -eq 0 ] && diff -rq "$F/.claude/rules" "$W/.wt-fe/.claude/rules" >/dev/null && diff -rq "$F/.claude/agents" "$W/.wt-fe/.claude/agents" >/dev/null'
+ok "S19 worktree 표시·기록" 'echo "$out" | grep -q "\.wt-fe(chagok-frontend)" && grep -q "^tree " "$W/.wt-fe/.claude/.synced-from"'
+ok "S19 worktree 사본은 커밋 대상 아님" '[ -z "$(git -C "$W/.wt-fe" status --porcelain)" ]'
+out=$(bash chagok-docs/scripts/sync-claude.sh --check .wt-fe 2>&1); rc=$?
+ok "S19 worktree check 최신" '[ $rc -eq 0 ] && echo "$out" | grep -q "^최신"'
+mkdir -p "$T/x" "$T/y" "$T/s"
+git init -q "$T/x/chagok-frontend"; git -C "$T/x/chagok-frontend" remote add origin https://example.invalid/someone/not-chagok.git
+out=$(bash chagok-docs/scripts/sync-claude.sh "$T/x/chagok-frontend" 2>&1); rc=$?; echo "$out" | sed 's/^/    /'
+ok "S19 이름만 같은 다른 레포 건너뜀·실패로 셈" '[ $rc -ne 0 ] && echo "$out" | grep -q "건너뜀.*not-chagok" && [ ! -e "$T/x/chagok-frontend/.claude" ]'
+mkdir -p "$B/sub/chagok-frontend"
+out=$(bash chagok-docs/scripts/sync-claude.sh chagok-backend/sub/chagok-frontend 2>&1); echo "$out" | sed 's/^/    /'
+ok "S19 레포 안 하위 폴더 건너뜀" 'echo "$out" | grep -q 건너뜀 && [ ! -e "$B/sub/chagok-frontend/.claude" ]'
+rm -rf "$B/sub"
+out=$(bash chagok-docs/scripts/sync-claude.sh chagok-frontend/.git 2>&1); rc=$?; echo "$out" | sed 's/^/    /'
+ok "S19 .git 폴더 건너뜀" 'echo "$out" | grep -q 건너뜀 && [ ! -e "$F/.git/.claude" ]'
+git clone -q --bare "$T/R/chagok-frontend.git" "$T/x/chagok-frontend.git"
+out=$(bash chagok-docs/scripts/sync-claude.sh "$T/x/chagok-frontend.git" 2>&1); echo "$out" | sed 's/^/    /'
+ok "S19 bare 레포 건너뜀" 'echo "$out" | grep -q 건너뜀 && [ ! -e "$T/x/chagok-frontend.git/.claude" ]'
+git init -q "$T/y/chagok-backend"
+out=$(bash chagok-docs/scripts/sync-claude.sh "$T/y/chagok-backend" 2>&1); rc=$?
+ok "S19 origin 없으면 폴더 이름으로 판별" '[ $rc -eq 0 ] && [ -s "$T/y/chagok-backend/.claude/rules/ai-rules.md" ]'
+git init -q "$T/s/any-name"; git -C "$T/s/any-name" remote add origin git@github.com:org/chagok-backend.git
+out=$(bash chagok-docs/scripts/sync-claude.sh "$T/s/any-name" 2>&1); rc=$?
+ok "S19 SSH 주소·다른 폴더 이름도 origin으로 판별" '[ $rc -eq 0 ] && [ -s "$T/s/any-name/.claude/rules/ai-rules.md" ]'
+git init -q "$T/s/win-path"; git -C "$T/s/win-path" remote add origin 'C:\repos\ChaGok-Frontend'
+out=$(bash chagok-docs/scripts/sync-claude.sh "$T/s/win-path" 2>&1); rc=$?
+ok "S19 Windows 경로·대소문자 다른 origin 판별" '[ $rc -eq 0 ] && [ -s "$T/s/win-path/.claude/rules/ai-rules.md" ]'
+git init -q "$T/s/scp-short"; git -C "$T/s/scp-short" remote add origin 'gh:chagok-backend.git'
+out=$(bash chagok-docs/scripts/sync-claude.sh "$T/s/scp-short" 2>&1); rc=$?
+ok "S19 host:repo.git 형식 origin 판별" '[ $rc -eq 0 ] && [ -s "$T/s/scp-short/.claude/rules/ai-rules.md" ]'
+rm -rf "$W/.claude-sync-work"
+
 echo "=== 동기화 PASS $pass / FAIL $fail"
 
 # --- ai-tools
