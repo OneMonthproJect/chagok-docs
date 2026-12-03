@@ -35,6 +35,7 @@ com.wanted.chagok
 ├── global/                  모든 도메인이 쓰는 기반. 업무 규칙 없음
 │   ├── config/              SecurityConfig(기본 거부), WebConfig, ClockConfig
 │   ├── auth/                LoginStaff(staffId·shopId·role), LoginAdmin, @CurrentStaff 주입. (P1) 계정 상태 확인: AccountStatus·AccountStatusReader(account가 구현)·요청 확인 필터·상태별 허용 URL 표 (chagok-docs#207)
+│   ├── audit/               AuditLog (D-97 S2 보안 감사 로그 한 줄을 만드는 한 곳, 업무 규칙 없음)
 │   ├── error/               ErrorCode(enum), BusinessException, GlobalExceptionHandler
 │   ├── response/            ApiResponse (08 공통 응답)
 │   └── web/                 RequestIdFilter(요청 ID 로그), PageLimit(쪽 크기 상한), MileageRange(주행거리 범위)
