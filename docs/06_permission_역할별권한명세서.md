@@ -65,7 +65,7 @@ P0에서는 정비사 계정 추가·기준표·정비소 개설을 시드 데�
 | 비활성 (`staff.active = false`) | — (사장은 비활성화 불가) | 모든 정비소 API 403 `ACCOUNT_INACTIVE` (비활성화 전에 받은 토큰 포함, D-62) | 없음 |
 | 첫 비밀번호 변경 전 (`password_change_required`) | 403 `PASSWORD_CHANGE_REQUIRED` | 403 `PASSWORD_CHANGE_REQUIRED` | 03, 24 |
 | 약관 동의 전 (그 정비소에 현재 버전 동의 기록 없음) | 403 `TERMS_AGREEMENT_REQUIRED` | 해당 없음 | 03, 24, 52 |
-| 정비소 정지 (P1) | 새 로그인 403 `SHOP_SUSPENDED`, 이미 받은 토큰은 만료까지(즉시 차단 P2) | 같음 | — |
+| 정비소 정지 (P1, 기존 토큰 차단은 D-97 S6) | 새 로그인 403 `SHOP_SUSPENDED`, 이미 받은 토큰도 정비소 API 요청마다 403 `SHOP_SUSPENDED`(03 포함, 08 0.6 1b) | 같음 | — |
 
 역할 변경·정비소 소속 이동·계정 삭제 기능은 없다(D-63 C09, 05 POL-149).
 
@@ -87,7 +87,7 @@ P0에서는 정비사 계정 추가·기준표·정비소 개설을 시드 데�
 | 정비사가 3일 제한을 넘겨 수정·정정 (P0-나머지) | 403 `EDIT_PERIOD_EXPIRED` |
 | 재배정 마감 후(전날까지가 아님) 일반 재배정 (P0-나머지) | 409 `ASSIGNEE_CHANGE_CLOSED` |
 | 다른 정비소 데이터 | 404 `NOT_FOUND` (권한 문제가 아니라 "없음"으로 답함) |
-| 정지된 정비소 로그인 (P1) | 403 `SHOP_SUSPENDED` |
+| 정지된 정비소 로그인·기존 토큰 요청 (P1, 기존 토큰은 D-97 S6) | 403 `SHOP_SUSPENDED` |
 | 비활성 정비사 계정 로그인, 비활성화 전에 받은 토큰으로 정비소 API (P1) | 403 `ACCOUNT_INACTIVE` (08 X19, D-62) |
 | 임시 비밀번호 상태에서 03·24 밖의 API 호출 (P1, 사장·정비사) | 403 `PASSWORD_CHANGE_REQUIRED` (08 X20) |
 | 약관 동의 전 사장이 03·24·52 밖의 API 호출 (P1) | 403 `TERMS_AGREEMENT_REQUIRED` (08 X21) |
