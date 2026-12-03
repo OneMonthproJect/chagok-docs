@@ -392,7 +392,7 @@ GitHub의 `Closes #` 자동 클로즈는 기본 브랜치(`main`) 머지에서�
 | M4 기능 동결 | `v0.9-m4-freeze` | 완료 정의를 충족한 기능만. 이후 `FEATURE_FREEZE=true`, `fix/`·`docs/`만 |
 | M5 최종 시연 | `v1.0-m5-demo` | 동결 이후 수정분만. 다른 팀원 PC에서 시연 |
 
-날짜·담당은 D-15에서 PM이 정합니다(**결정 대기**, 임의 일정 없음). 릴리스는 **세 레포에 같은 날 같은 태그**를 답니다.
+날짜는 PM이 정했습니다(D-15 후속): M3 2026-12-03 13:00 · M4 기능 동결 2026-12-07(월) 14:00 · M5 2026-12-09 15:00 (chagok-docs#315 issuecomment-7365058224·#328). 릴리스는 **세 레포에 같은 날 같은 태그**를 답니다.
 
 | | 팀원 PR (`feature/…` → develop) | 릴리스 PR (develop → main) |
 |---|---|---|
@@ -639,7 +639,7 @@ bash chagok-docs/scripts/update-workspace.sh --check
 | 결과 | 판정 하나(진행 / 쪼개기 / 결정 이슈 / 보류 / 거절) + 근거 + 대신 할 수 있는 것. 결정 이슈면 `decision.md` 양식 초안. 축소 요청은 통째로 빼기 / 유지 |
 | 선행 · 연계 | 진행 → `chagok-issue-writer`, 빼기 → `chagok-spec-sync` 모드 A. 에이전트판: `chagok-scope-keeper`(같은 스킬을 별도 맥락에서 실행) |
 | 읽기 · 쓰기 | 읽기만. 코드·문서·이슈를 만들지 않음 |
-| 승인 · 검증 | 결정은 사람(전원 합의). 열린 P0-핵심이 있으면 새 기능을 "진행"으로 판정하지 않음. P2 착수 의견은 M3 통과 후에도 "거절"(D-70) |
+| 승인 · 검증 | 결정은 사람(전원 합의). 열린 P0-핵심이 있으면 새 기능을 "진행"으로 판정하지 않음. P2 착수 의견은 D-96에 따라 chagok-docs#323에 PM이 승인한 A·B 항목만 진행, 그 밖은 "거절" |
 | 금지 · 주의 | 애매하면 보류. 지금 단계는 추정이면 "추정"으로 표시. 이슈 생성은 사람이 `gh issue create --repo OneMonthproJect/chagok-docs` |
 
 ```text
@@ -1211,7 +1211,7 @@ chagok-pr-review로 다른 팀원의 PR #<번호>를 리뷰하고, 내가 직접
 | settings.json ask 보강 | **반영** (#73, L3, 세 레포 같은 패턴) | 패턴 밖 명령(19.1)은 지시문으로 금지 유지 |
 | PR 없는 AI 작업 기록 | **확정** (D-67) | 25장 |
 | 프론트 인증 운영(토큰 저장 위치·401 이동·CORS·배포 출처) | **확정** (D-68) — 코드 반영 대기 | 05 POL-11·126, 09 S-01. 코드는 12 4장 3번(S-01) 이슈에서 |
-| 마일스톤 날짜·담당 | **결정 대기** (D-15, PM) | 임의 일정 없음 |
+| 마일스톤 날짜·담당 | **확정** (PM, chagok-docs#315 issuecomment-7365058224·#328) | M3 12-03 13:00 · M4 12-07 14:00 · M5 12-09 15:00 |
 | 영역별 개발 담당·코드 레포 CODEOWNERS | **미정** (STARTER 01은 추천안) | Assignee는 확정 후 |
 | 형상관리 대행 범위·독립 검토 | **확정** (D-93, 대행 중) | CONTRIBUTING 11장 |
 | 보조 DB관리 대행 범위 | **정의 없음** (❓) | 24.8 (추천안은 정책 아님) |
@@ -1236,7 +1236,7 @@ chagok-pr-review로 다른 팀원의 PR #<번호>를 리뷰하고, 내가 직접
 
 | 대상 | 상태 | 근거 |
 |---|---|---|
-| Claude Code 공용 원본 | 배포 중 = docs `origin/main` `175144b`(#259 릴리스, 2026-11-30). develop(`aa75345` 기준)은 `ai-rules.md`·`chagok-pr-review`·`chagok-release-check` 스킬 문구가 main과 달라 다음 릴리스 대기 | `git diff origin/main origin/develop -- .claude` |
+| Claude Code 공용 원본 | 배포 중 = docs `origin/main` `e8671ef`(#286 릴리스, 2026-12-01, 코드 레포 사본 `.synced-from`도 같음). develop의 `.claude` 변경은 다음 릴리스 대기 | `git diff origin/main origin/develop -- .claude` |
 | 작성자 PC 복사본 (backend·frontend) | **확인함** — `.synced-from` `a1ef976 (develop)`, `update-workspace.sh --check` 결과 `최신`(새 스크립트, 읽기 전용) | #208 PR B 본문 |
 | 다른 팀원 PC | **미확인** | 릴리스 공지 후 각자 15장 결과 회신 |
 | claude.ai `.skill` | #208은 스킬 본문을 바꾸지 않아 재배포 대상 아님. 이전 재배포(issue-coder·bug-fix)는 **미확인** | 형상관리자 확인 필요 |
