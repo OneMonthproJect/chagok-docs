@@ -1,6 +1,6 @@
 ---
 name: chagok-issue-coder
-description: 차곡 GitHub 이슈 번호나 이슈 본문을 받아, CONVENTIONS.md 구조 규칙(도메인 api 경계, 의존 방향, screen 조립, cycle 단일 모듈, 정비소 격리)과 완료 정의에 맞춰 Spring Boot 백엔드·React 프론트 코드와 테스트를 작성하고 브랜치 이름·커밋 메시지·PR 본문(Closes # 또는 Refs #)까지 만든다. "#12 구현해줘", "이 이슈 코딩", "F-CYC 만들어줘", "PR 본문 써줘"처럼 차곡 기능 구현 요청이면 이 스킬을 사용한다.
+description: '차곡 GitHub 이슈 번호나 이슈 본문을 받아, CONVENTIONS.md 구조 규칙(도메인 api 경계, 의존 방향, screen 조립, cycle 단일 모듈, 정비소 격리)과 완료 정의에 맞춰 Spring Boot 백엔드·React 프론트 코드와 테스트를 작성하고 브랜치 이름·커밋 메시지·PR 본문(Closes # 또는 Refs #)까지 만든다. "#12 구현해줘", "이 이슈 코딩", "F-CYC 만들어줘", "PR 본문 써줘"처럼 차곡 기능 구현 요청이면 이 스킬을 사용한다.'
 ---
 
 # 차곡 이슈 → 코드
