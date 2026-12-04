@@ -22,6 +22,7 @@
 | CI | GitHub Actions: `pr-check`, `backend-ci`(MySQL 8 + Flyway), `frontend-ci` | CONTRIBUTING 5장 | 모든 PR |
 | 리뷰 보조 | CodeRabbit (`review-me`·`release` 라벨 PR만) | CONTRIBUTING 6장 | 코드 레포만 |
 | 개발 환경 | JDK 21, Node 22 LTS, MySQL 8 | GUIDE | 시간대 Asia/Seoul 💡. DB 접속 정보는 환경변수(`DB_URL`·`DB_USERNAME`·`DB_PASSWORD`) |
+| 외부 공공데이터 (P1-보완 02-2 D·E) | 도로명주소 검색(행정안전부)·사업자 상태조회(국세청, 공공데이터포털) — **백엔드만 호출**(브라우저는 08 59·60만) | chagok-docs#317, #315 ② | 키는 환경변수 `CHAGOK_JUSO_API_KEY`·`CHAGOK_NTS_SERVICE_KEY`(기본 빈 값 — 없어도 기동, 그때는 `UNAVAILABLE`). 커밋·번들·응답·로그에 넣지 않는다. 새 의존성 없이 Spring 기본 HTTP 클라이언트, 3xx 따라가지 않음·응답 1MB 상한. 시연용 예외 번호는 `demo` 프로필(`application-demo.yaml`)에만, `prod`에 있으면 기동 실패. 차종 추천(02-2 A)은 프론트 정적 자료라 키 없음 |
 | 3.5가 아닌 4.1인 이유 | 3.5.x는 2026-06 OSS 지원 종료 | D-41 | 모듈화된 스타터(`webmvc`·`flyway`)와 Jackson 3에 맞춰 둠 |
 
 ## 2. 전체 구조
