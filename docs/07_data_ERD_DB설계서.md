@@ -529,10 +529,10 @@ P2 확장 E1의 사장이 채우는 사업장정보·운영시간·임시 휴무
 - 복합 FK는 **V1에서 8개**(위 표의 기존 6개 + 담당 2개: reservation→staff, maintenance_record→staff), **V2 이후 10개**(이력 표 2개 추가)다. `created_by_staff_id`·`changed_by_staff_id`는 값이 토큰에서만 오므로 복합 FK를 더하지 않고 단일 FK로 둔다(불필요한 제약을 늘리지 않음).
 - 복합 FK의 부모 쪽 UNIQUE(shop_id, id)는 **V1에서 customer·vehicle·service_item·reservation·staff 5개** 테이블에 있고, V2에서 maintenance_record가 더해져 6개가 된다. `id`가 PK라 값이 겹칠 일은 없고, FK가 참조할 키를 만드는 용도다.
 - V3(P1)에서 `contact_log`가 복합 FK 1개(customer)를 더해 **11개**가 된다.
-- V8(P2 확장)에서 `reservation → contact_log`(`contact_log_id`)가 복합 FK로 더해지고, 부모 키로 `contact_log`에 UNIQUE(shop_id, id)를 둔다(chagok-backend#254, DB 담당 리뷰). 재고 표의 복합 FK는 재고 문서 PR이 이 절에 옮긴다.
+- V8(P2 확장)에서 `reservation → contact_log`(`contact_log_id`)가 복합 FK로 더해지고, 부모 키로 `contact_log`에 UNIQUE(shop_id, id)를 둔다(chagok-backend#254, DB 담당 리뷰). 재고 표의 복합 FK는 아래 재고 줄(4.5)에 있다.
 - V8(P2 확장)의 사업장정보·운영시간 표(4.6)는 복합 FK를 더하지 않는다. 세 표 모두 `shop` 하나만 가리키고 값이 토큰에서만 오기 때문이다. `shop_change_log.actor_id`는 FK가 없다(4.6).
 - 각 테이블의 `shop_id → shop.id` 단일 FK도 그대로 둔다(I-1). 복합 FK 인덱스가 `shop_id`로 시작하므로 인덱스가 늘지 않는다.
-- V8(P2 확장)의 재고 표(4.5)는 복합 FK 4개(`stock_movement → part·vehicle`, `maintenance_part_usage → part·vehicle`)를 더하고, 부모 키로 `part`에 UNIQUE(shop_id, id)를 둔다(`vehicle`은 V1부터 있음). `stock_movement.staff_id`는 토큰의 계정이라 단일 FK다(chagok-backend#254).
+- V8(P2 확장)의 재고 표(4.5)는 복합 FK 4개(`stock_movement → part·vehicle`, `maintenance_part_usage → part·vehicle`)를 더하고, 부모 키로 `part`에 UNIQUE(shop_id, id)를 둔다(`vehicle`은 V1부터 있음). `stock_movement.staff_id`는 토큰의 계정이라 단일 FK다(chagok-backend#254). 그래서 복합 FK는 V3의 11개에 V7 `customer_consent_history → customer` 1개, V8 `reservation → contact_log` 1개와 재고 4개를 더해 **V8 뒤 17개**다(chagok-backend `V1InitMigrationTest`의 기대 목록과 같음).
 - 서버 검증이 먼저다. 복합 FK 위반(MySQL 1452)이 실제로 나면 서버 검증이 빠진 버그이므로 500 `INTERNAL_ERROR`로 처리하고(트랜잭션 롤백), 404·409로 바꿔 숨기지 않는다(08 0.3).
 
 ## 6. 마이그레이션 계획 (Flyway)
@@ -544,7 +544,7 @@ P2 확장 E1의 사장이 채우는 사업장정보·운영시간·임시 휴무
 | `V3__p1_schema.sql` | P1 | `staff.active`, 연락 기록 `contact_log`(4.3), 약관 동의 기록 `terms_agreement`(4.4). 약관 동의 표를 V3에 넣기로 확정(2026-11-30). V3 이슈는 시연 시드를 바꾸지 않는다 (chagok-backend#134). 연락 기록 시드 행은 7.6(chagok-backend#138) |
 | `V4__p1_d56_schema.sql` | P1 | `customer.status`(+ `ck_customer_status`)·`anonymized_at`(+ `status`와 묶는 `ck_customer_status_anonymized_at`), `vehicle.active`. 기존 행은 기본값(`ACTIVE`·`NULL`·`TRUE`)으로 채운다. 05 POL-46 시연 범위 검토 완료(2026-11-29) 뒤에 연다. V3를 먼저 머지하므로 같은 버전에 넣지 않는다. 인덱스는 더하지 않는다. 시연 시드는 바꾸지 않는다 (chagok-backend#153) |
 | `V5__p1_reservation_canceled_at.sql` | P1-보완 | `reservation.canceled_at`(DATETIME NULL) + `ck_reservation_canceled_at_status`(3.8). 기존 행은 NULL, 기본값·인덱스 없음, 시연 시드 변경 없음(chagok-backend#224, #315 ㉑). V6부터는 P2(번호는 DB 담당 승인 순서) — develop에 이미 있는 `V6__p2_message_template.sql`(chagok-backend#237)은 P2 일괄 문서 PR에서 이 표에 넣는다 |
-| `V8__p2_expansion_schema.sql` (P2 확장 한 파일, chagok-backend#254) | P2 확장 | 사용자 결정(2026-12-04)으로 기능별 버전 대신 한 파일: 재고(part·stock_movement·maintenance_part_usage, #235), 사업장정보·운영시간(shop 칼럼 6개·shop_business_hours·shop_closure·shop_change_log, #232), 취소 사유·연락 연결(`reservation.cancel_reason`·`contact_log_id` + 복합 FK, `contact_log` UNIQUE(shop_id, id), 3.8·4.3·5.1, #233). 운영시간 시각은 00:00~23:30만(`ck_shop_business_hours_range`). DB 선행 PR, 번호·스키마는 DB 담당 승인 — 재고·사업장정보 표 정의는 각 기능 문서 PR이 이 문서에 옮긴다 |
+| `V8__p2_expansion_schema.sql` (P2 확장 한 파일, chagok-backend#254) | P2 확장 | 사용자 결정(2026-12-04)으로 기능별 버전 대신 한 파일: 재고(part·stock_movement·maintenance_part_usage, #235), 사업장정보·운영시간(shop 칼럼 6개·shop_business_hours·shop_closure·shop_change_log, #232), 취소 사유·연락 연결(`reservation.cancel_reason`·`contact_log_id` + 복합 FK, `contact_log` UNIQUE(shop_id, id), 3.8·4.3·5.1, #233). 운영시간 시각은 00:00~23:30만(`ck_shop_business_hours_range`). DB 선행 PR, 번호·스키마는 DB 담당 승인 — 표 정의는 재고 4.5(chagok-docs#352), 사업장정보·운영시간 4.6(chagok-docs#353) |
 
 D-51·D-57·D-58의 V1 변경은 V1 파일 자체에 반영한 뒤 머지됐다(chagok-backend#4, PR #5, 2026-11-23). V2도 `develop`에 머지됐다(chagok-backend#31, PR #92, 2026-11-26). 이미 머지된 마이그레이션은 고치지 않고, 바꿀 것은 다음 버전 파일로 더한다.
 
