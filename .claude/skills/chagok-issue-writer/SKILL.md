@@ -39,7 +39,7 @@ description: 차곡 프로젝트에서 04 기능명세서의 기능 ID(F-AUTH, F
 - 순서: `기반` → cycle → 고객·차량 → 정비 기록 → 재점검 대상·방문 중 안내 → 예약·날짜별 목록·방문 완료 → (M2 통합 검증) → P0-나머지 → P1 → (M3 MVP 검증).
 - MVP = P0 + P1. P1 이슈는 사용자가 "M2 통합 검증 통과"를 확인해 주기 전에는 만들지 않는다.
 - P2 이슈는 PM이 승인한 대표 이슈의 항목만 만든다 — chagok-docs#323 A·B(D-96, D-70 개정)·chagok-docs#335 E1~E6(#315 PM 승인 issuecomment-7372049685). 마일스톤 M4 기능 동결(#335는 동결 전에 못 끝낼 이슈면 「P2 확장」, ⑫), 본문 「결정 이슈」 칸에 그 대표 이슈 링크. 그 밖의 P2 요청은 만들지 않고 scope-guard로 넘긴다.
-- 00의 Non-goal 기능은 이슈를 만들지 않는다(단 #335 E4 내부 부품 재고는 PM 승인 한정 예외). 요청받으면 이유를 말하고 멈춘다.
+- 00의 Non-goal 기능은 이슈를 만들지 않는다(단 #335 E4 내부 부품 재고는 PM 승인 한정 예외 — 원가(D-98)·외부 공급업체 주문·결제·회계·자동 발주·자동 재고 조정은 예외 밖). 요청받으면 이유를 말하고 멈춘다.
 - 기반 이슈 세트를 요청받으면 CONTRIBUTING 9장의 3개를 만든다(라벨 `기반`, 마일스톤 M2 통합 검증):
   1. (`chagok-backend`) 백엔드 생성 + `global`(SecurityConfig 기본 거부, LoginStaff, ErrorCode·전역 처리기(표준 예외 포함), ApiResponse, Clock, RequestIdFilter, OSIV off) + `ArchitectureTest` + `EndpointGuardTest` (`chagok-backend/README.md`「지금 상태」)
   2. (`chagok-frontend`) 프론트 생성 + `shared`(client.ts, StatusBadge, Layout) + ESLint 경계 규칙 (`chagok-frontend/README.md`)
