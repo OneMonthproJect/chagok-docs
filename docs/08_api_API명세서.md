@@ -239,7 +239,7 @@ DB 제약 위반의 처리 (M1 결정 A): `CONFLICT`는 사용자가 고칠 수 
 | 55 | GET | `/api/vehicles/{vehicleId}/visits/{visitKey}` | F-CUS-05 (방문 상세 S-11, D-99 chagok-docs#314) | P1-보완 | 사장·정비사 |
 | 56 | POST | `/api/items` | F-ITEM-01 (새 항목 추가, D-100 chagok-docs#316) | P1-보완 | 사장 |
 | 57 | GET | `/api/insights/briefing` | F-STAT-01 (오늘 운영 브리핑 S-13) | P1-보완 | 사장 |
-| 58 | GET | `/api/insights/report?from=&to=` | F-STAT-01 (운영 분석 S-12) | P1-보완 | 사장 |
+| 58 | GET | `/api/insights/report?from=&to=` | F-STAT-01 (운영 분석 S-12, P2-E2·E3로 확장 — 8.10) | P1-보완·P2 | 사장 |
 | 59 | GET | `/api/admin/address-search?keyword=&page=` | F-ADM-01 (정비소 주소 검색, 공공데이터) | P1-보완 | 서비스 관리자 |
 | 60 | POST | `/api/admin/business-status` | F-ADM-01 (사업자 상태조회, 공공데이터) | P1-보완 | 서비스 관리자 |
 | 61 | GET | `/api/vehicle-models` | F-CUS-02·03·06 (차종 칸 추천: 우리 정비소 등록 차종) | P1-보완 | 사장·정비사 |
@@ -1644,7 +1644,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 55 | — | 11 `items[]` 한 건 | 방문 한 건 (F-CUS-05, P1-보완, D-99). 사장·정비사. 확인 순서: 형식 400 → 차량 404 → 방문 404. 상세 8.7 |
 | 56 | `{ name, cycleMonths, cycleKm }` | 13의 항목 하나 | 새 항목 추가 (F-ITEM-01, P1-보완, D-100). 사장. `code`는 서버가 `CUSTOM_n`으로 정함, 정비소당 12개(꺼진 항목 포함)까지, 같은 이름은 409 `CONFLICT`. 상세 8.8 |
 | 57 | — | `{ date, tasks, distinctCustomerCount, slots }` | 오늘 운영 브리핑 (F-STAT-01, P1-보완, S-13). 사장. 상세 8.9 |
-| 58 | `?from=&to=` | 기간 운영 분석(예약·방문·연락·취소·담당·항목·제안) | 운영 분석 (F-STAT-01, P1-보완, S-12). 사장. 최대 92일, 비율은 0~1이고 분모 0이면 `null`. 상세 8.10 |
+| 58 | `?from=&to=` | 기간 운영 분석(예약·방문·연락·취소·담당·항목·제안) | 운영 분석 (F-STAT-01, P1-보완 + P2-E2·E3, S-12). 사장. 최대 366일(P2-E2 1단계부터, P1-보완 구현은 92일), 비율은 0~1이고 분모 0이면 `null`. P2-E2·E3: 직전 기간 비교·차트별 요약·노쇼·회복·정비·담당·차량 지표·제안 R6~R13. 상세 8.10 |
 | 59 | `?keyword=&page=` | `{ status, items, page, size, totalElements, totalPages }` | 정비소 주소 검색 (F-ADM-01, P1-보완, 공공데이터). 서비스 관리자. 외부 실패는 200 `UNAVAILABLE`. 상세 8.11 |
 | 60 | `{ brn }` | `{ brn, status, closedDate, checkedAt }` | 사업자 상태조회 (F-ADM-01, P1-보완, 공공데이터). 서비스 관리자. 참고 표시만(32·54 저장을 막지 않음). 상세 8.11 |
 | 61 | — | `{ items, totalModels }` | 우리 정비소 등록 차종 (F-CUS-02·03·06 차종 칸 추천, P1-보완). 사장·정비사. 상세 8.12 |
@@ -2259,17 +2259,17 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 위 예시는 `tasks` 6개 중 2개, `slots.days` 7개 중 2개만 적었다.
 
-### 8.10 58 GET `/api/insights/report?from=&to=` — 운영 분석 (P1-보완, F-STAT-01, 사장)
+### 8.10 58 GET `/api/insights/report?from=&to=` — 운영 분석 (P1-보완 + P2-E2·E3, F-STAT-01, 사장)
 
 기간의 운영 숫자를 한 번에 준다(S-12, 계약 chagok-docs#317 issuecomment-7344348004·7363226664·7363924743·7369477665·7371208653, PM 결정 chagok-docs#315 issuecomment-7368697732 ①~④). **산식은 서버 한 곳**이고 화면은 받은 값을 글자·그래프로만 보인다. 전환율(`conversionRate`)과 판단 규칙 R4·R5는 두지 않는다(PM 결정 안 B).
 
-이 절은 **P1-보완 구현 기준**(최대 92일, 제안 R2·R3)이다. P2-E2·E3 확장(최대 366일, 직전 기간 비교·요약 문장, R6~R13, 정비·담당·차량 지표)은 chagok-docs#343이 이 절을 넓혀 단계별로 구분한다(chagok-docs#335).
+아래 표·JSON은 **P1-보완 계약**이다. P2-E2·E3(chagok-docs#335)는 기존 필드를 그대로 두고 **필드를 더하기만** 하며, 최대 기간을 366일로 늘린다 — 더하는 것은 이 절 끝 「P2-E2·E3 확장」에 단계별로 적는다.
 
 | 쿼리 | 타입 | 규칙 |
 |---|---|---|
 | from, to | date | 선택, 둘 다 포함. 기본값은 `to` = 오늘, `from` = `to` − 29일(30일). 미래 `to`도 그대로 쓴다 |
 
-- **서버가 확인하는 순서**(모두 400 `INVALID_INPUT`): 형식(그 쿼리, 「형식이 올바르지 않습니다.」) → DB 날짜 범위 1000-01-01 ~ 9999-12-30 밖(그 쿼리, 「날짜를 확인해 주세요.」, 0.1 기간 쿼리 날짜와 같음) → `from` > `to`(field `from`, 「시작일은 종료일보다 늦을 수 없습니다.」) → 92일 초과(field `from`, 「기간은 92일 이내로 골라 주세요.」)
+- **서버가 확인하는 순서**(모두 400 `INVALID_INPUT`): 형식(그 쿼리, 「형식이 올바르지 않습니다.」) → DB 날짜 범위 1000-01-01 ~ 9999-12-30 밖(그 쿼리, 「날짜를 확인해 주세요.」, 0.1 기간 쿼리 날짜와 같음) → `from` > `to`(field `from`, 「시작일은 종료일보다 늦을 수 없습니다.」) → 기간 초과(field `from`): P1-보완 구현은 92일(「기간은 92일 이내로 골라 주세요.」), **P2-E2 1단계부터 366일(「기간은 366일 이내로 골라 주세요.」)**
 - **비율**: 모두 0~1(소수 넷째 자리 반올림)이고 **분모가 0이면 `null`**(0%가 아님). 분모가 5 미만이면 화면이 「표본 적음(n건)」을 붙인다(PM 결정 5장 ①). 분모 칸: 상태별 비율·취소율 = `reservations.total`, 노쇼율 = `reservations.pastReservations`, 재방문율 = `visits.visitedCustomers`, 연락 결과 비율 = `contacts.total`, 14일 안 재예약 비율 = `cancellations.withTime`
 - 고객 수·차량 수·예약 건수·방문 횟수·기록 건수는 서로 다른 칸이다. 이전 기간 = 같은 길이의 바로 앞 기간
 
@@ -2287,7 +2287,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | cancellations | 기간 안 예약 시각의 취소 예약(= `byStatus.CANCELED` 집합) 중 취소 시각(07 `reservation.canceled_at`, V5) 기준 지표. `withTime` · `withoutTime`(취소 시각 기록 전 취소, 아래 두 지표에서 뺌) · `rebookedWithin14Days`(취소 시각부터 14일 안(취소 날짜 ~ +14일 23:59)에 같은 차량에 새로 등록된(등록 시각 ≥ 취소 시각) 취소·노쇼 아닌 예약이 있는 취소 건수) · `rebookedWithin14DaysRate`(분모 `withTime`) · `leadTime` `{ SAME_DAY(0일 이하), D1_2, D3_7, D8_PLUS }`(예약 날짜 − 취소 날짜) |
 | byAssignee[] | 담당 배정 건수(평가 아님) `{ staffId, name, reservations(취소 제외), completed }` |
 | byItem[] | 기록일이 기간 안인 정비 기록 수(방문 수 아님) `{ itemId, name, total, byType{ REPLACE, INSPECT, EXTERNAL, DECLINE } }`, `sortOrder` 순 |
-| suggestions[] | 사실 기반 제안 R2·R3만(PM 결정 5장 ⑥). 조건이 풀리면 다시 조회할 때 사라진다(저장 없음). 아래 표 |
+| suggestions[] | 사실 기반 제안 — P1-보완은 R2·R3만(PM 결정 5장 ⑥), P2-E2 2단계부터 R6·R7·R8·R9·R13을 더한다(「P2-E2·E3 확장」). 조건이 풀리면 다시 조회할 때 사라진다(저장 없음). 아래 표 |
 
 | id | 만드는 조건 | message (서버 고정, n은 근거 수) | evidence | link |
 |---|---|---|---|---|
@@ -2331,6 +2331,96 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 ```
 
 위 예시의 배열은 일부만 적었다(`byDay`는 실제로 기간의 모든 날짜, `byWeekday`는 7개).
+
+#### P2-E2·E3 확장 (chagok-docs#335)
+
+계약 원본: chagok-docs#335 issuecomment-7372537183(1단계)·7373056467(2단계)·7381693062(E3)·7372422712(문턱 확정값)·7382125904(정정 5건, 재검토 7382570232). 권한·정비소(사장만, 토큰 `shopId`만 — X8·X9·X16)와 위 P1-보완 필드의 정의는 그대로다. 저장 없음(조회 때 계산), 생성형 AI·예측 없음.
+
+**단계별 도입** — 코드는 단계마다 필드를 **더하기만** 한다. 앞 단계 PR은 자기 범위만 이 절과 대조한다.
+
+| 단계 | 코드 PR | 더하는 응답 필드 | `summaries[].chart` | 제안 |
+|---|---|---|---|---|
+| P1-보완 | (develop) | 위 표 | — | R2·R3 |
+| E2 1단계 | chagok-backend#242·chagok-frontend#232 | `includesToday`·`comparison`·`summaries` + 최대 기간 366일 | 9개(TREND·STATUS·WEEKDAY_HOUR·VISITS·CONTACTS·CANCELED_NOT_REBOOKED·CANCELLATIONS·ITEMS·ASSIGNEES) | R2·R3 |
+| E2 2단계 | chagok-backend#243·chagok-frontend#233 | `byWeekdayHourOutcome`·`noShows`, `contacts.absentFollowUp`, `cancellations.visitedWithin30Days`·`cancellations.repeatVehicles` | +NO_SHOWS (10개) | +R6·R7·R8·R9·R13 |
+| E3 | chagok-backend#244·chagok-frontend#234 | `maintenance`·`assigneeLoads`·`vehicles` | +MAINTENANCE·VEHICLE_MODELS·VEHICLE_BANDS (13개) | — |
+
+**공통 규칙(더함)**
+- 익명화·비활성 고객·차량은 집계 건수에는 들고 **업무 목록과 R2·R3·R6에서는 빠진다**(57과 같은 「활성 고객의 활성 차량」). R7·R8·R9·R13은 집계 기반이라 거르지 않는다. 목록에 연락처는 싣지 않는다.
+- **`Recovery` `{observed, count, rate, pending}`** — 분모 판정: 사건 날짜 + N일째가 오늘보다 앞이면 관찰 끝(`observed`), 아니면 `pending`(미회복으로 보지 않음). `rate` = `count`/`observed`(0이면 null). 셈 창: 연락·재예약은 **사건 시각 뒤**(같은 날 포함) ~ N일째 날, 방문·교체는 사건 날짜 **다음 날** ~ N일째 날.
+- **반복**(취소·노쇼): 예약 시각이 (오늘 − 12개월) 00:00 이후(상한 없음, B2a 노쇼 횟수와 같은 기간)인 그 상태 예약이 같은 차량에 2회 이상.
+
+**더하는 응답 필드**
+
+| 필드 | 뜻 |
+|---|---|
+| `includesToday` | 기간 끝이 오늘이면 true(진행 중 — 건수 감소를 단정하지 않음) |
+| `contacts.absentFollowUp` (Recovery) | 기간 안 「부재」 중 7일 안 같은 고객 다음 연락 |
+| `cancellations.visitedWithin30Days` (Recovery)·`cancellations.repeatVehicles` | 취소 날짜 다음 날 ~ 30일째 같은 차량 방문 / 반복 취소 차량 수(공통 규칙). 대상은 `withTime` 취소 |
+| `byWeekdayHourOutcome[]` `{weekday, hour, total, canceled, noShow}` | 요일×시 칸별 예약(취소 포함)·취소·노쇼, 0인 칸 없음(#335 issuecomment-7373056467) |
+| `noShows` `{count, firstVisitPlanned, repeatVehicles, contactedWithin7Days, rebookedWithin14Days, visitedWithin30Days, slotReused, notRecovered{count, items[≤20]}}` | 취소와 따로. `count` = `byStatus.NO_SHOW`. `firstVisitPlanned` = 예약 날짜 전 그 차량 방문이 없던 노쇼. `repeatVehicles` = 반복 노쇼 차량 수(공통 규칙, 정비소 전체 — R7의 「반복 노쇼 차량」도 같음). 회복 3개(Recovery) = 7일 안 그 고객 연락 / 14일 안 같은 차량에 **노쇼 뒤 등록된** 취소·노쇼 아닌 예약 / 30일 안 방문. `slotReused` = 같은 시각·담당의 다른 방문 완료가 있던 노쇼(손실 시간·금액은 계산하지 않음). **`notRecovered`** = 기간 안 노쇼를 차량마다 가장 최근 1건으로 고른 뒤, 노쇼 날짜 + 14일이 지났고 그 노쇼 시각 뒤 지금까지 재예약(등록)·방문·연락이 하나도 없는 **활성 고객의 활성 차량**. 최근 12개월 안 마지막 연락 결과가 연락 거부·번호 오류인 고객 제외(정정 ①). 최근 노쇼 순 |
+| `maintenance` `{byType, previousByType, repeatReplacements{count, vehicles, items[≤20]}, declineFollowUp}` | 구분별 기록 수 이번·직전. 반복 교체 = 기간 안 교체 중 같은 차량·항목의 바로 앞 교체가 1~180일 앞. `declineFollowUp`(Recovery) = 기간 안 거절 중 90일 안 같은 차량·항목 교체. 재점검 예정·경과는 계산하지 않는다(cycle, 14) |
+| `assigneeLoads[]` `{staffId, name, reserved, inProgress, completed, noShow, peakDate, peakCount, byWeekday}` | 담당별 예약(취소 제외) 상태·가장 많은 날·요일별 — 평가·순위 아님, 소요 시간이 없어 일정 겹침은 판단하지 않음 |
+| `vehicles` `{byModel[≤10], otherVisits, yearBands, hiddenYearBands, unknownYear, mileageBands, hiddenMileageBands, unknownMileage, top[≤10], makerFuel}` | 차종 = 입력한 모델명 그대로(앞뒤 공백만 지움, `null` = 미입력), 방문 많은 순 10개, `otherVisits` = 나머지 차종 방문 합. 구간 = 기간 안 교체를 연식 5년(5의 배수 연도부터, 예 2015~2019)·기록 당시 주행거리 5만 km(0부터, 예 0~49,999) 구간으로(양 끝 포함, `unknown…` = 연식·주행거리 미기록 교체 수), **교체 5건 미만 구간은 싣지 않고 `hidden…`에 센다**. `top` = 전체 기간 누적 방문 많은 활성 차량. `makerFuel`은 항상 `"NOT_AVAILABLE"`(차량 기록에 제조사·연료 없음). 공식 교체 주기·고장률이 아니다 |
+| `comparison[]` `{key, unit, current, previous, currentBase, previousBase, change, comparable, direction}` | 직전 기간 비교 7개(RESERVATIONS·CANCEL_RATE·NO_SHOW_RATE·VISITS·RETURNING_RATE·CONTACTS·RESERVED_RESULT_RATE). RATE는 두 분모 모두 5 이상일 때만 `comparable`, `direction`은 RATE \|change\| ≥ 0.05 · COUNT \|change\| ≥ 2일 때 UP·DOWN, 아니면 SAME, 비교 불가면 null. 노쇼율 분모는 두 기간 모두 지금 기준 지난 예약 |
+| `summaries[]` `{chart, sentences[1~2], suggestionIds}` | 차트별 서버 요약 문장(규칙·문장 틀, 같은 응답이면 같은 문장). 데이터 0건이면 그 차트의 「…없습니다」 한 문장 |
+
+**더하는 하위 모양**
+
+| 이름 | 필드 |
+|---|---|
+| `Recovery` | `{observed, count, rate, pending}` |
+| `OutcomeCell` | `{weekday, hour, total, canceled, noShow}` |
+| `NoShowItem` | `{vehicleId, plateNumber, customerId, customerName, noShowDate}` |
+| `RepeatItem` | `{vehicleId, plateNumber, itemName, previousDate, date}` |
+| `AssigneeLoad` | `{staffId, name, reserved, inProgress, completed, noShow, peakDate, peakCount, byWeekday}` — `peakDate` 예약 없으면 null, `byWeekday` 요일 7개(0 포함) |
+| `ModelCount` | `{model, vehicles, visits, records}` |
+| `Band` | `{from, to, sample, items[{itemId, name, count}]}` — `items` 많은 순 |
+| `TopVehicle` | `{vehicleId, plateNumber, model, visits, records, lastVisit}` — `model` 미입력이면 null, `lastVisit`(날짜) 방문이 없으면 null |
+| `Comparison` | `{key, unit, current, previous, currentBase, previousBase, change, comparable, direction}` |
+| `Suggestion` | `{id, message, evidence, link}` |
+| `ChartSummary` | `{chart, sentences, suggestionIds}` |
+
+**제안 규칙(R2~R13)** — 조건이 풀리면 다음 조회에서 사라진다(저장 없음). 이동만 하고 연락·예약·배정을 자동으로 바꾸지 않는다. 우선순위(1 → 3) 순, **같은 순위는 표 순서**(R2·R3·R6·R7·R8·R9·R13). R6~R13은 `evidence.alternatives`에 대안 2개(R2·R3에는 없음). R2·R3의 조건·문구는 위 P1-보완 표 그대로다.
+
+| id | 우선 | 조건 | `evidence` | link |
+|---|---|---|---|---|
+| R6 | 1 | `noShows.notRecovered.count` ≥ 1 | `vehicles`, `alternatives` | `NO_SHOW_LIST` |
+| R7 | 2 | 지금 ~ 7일 뒤 날의 끝 사이 예약·진행중 예약 중 반복 노쇼 차량 ≥ 1 | `vehicles`, `alternatives` | `UPCOMING` |
+| R8 | 3 | 칸 취소+노쇼 ≥ 3, 칸 total ≥ 5, 칸 비율 ≥ 전체 비율 × 2(전체 total ≥ 5) — 가장 높은 칸 하나, 「원인은 기록만으로 알 수 없습니다」 | `weekday`, `hour`, `cellRate`, `allRate`, `alternatives` | `RESERVATIONS_TAB` |
+| R9 | 3 | 당일·1~2일 전 취소 비중이 직전 기간보다 10%p 이상 큼(두 기간 `withTime` ≥ 5) | `current`, `previous`, `alternatives` | `RESERVATIONS_TAB` |
+| R13 | 3 | 지금 ~ 7일 뒤 예약·진행중 ≥ 5이고 한 담당 비중 ≥ 60% — 「업무 평가가 아니라 일정 조정 참고」 | `staffId`, `share`, `alternatives` | `WORK_TAB` |
+
+`summaries[].chart` 13개: TREND·STATUS·WEEKDAY_HOUR·VISITS·CONTACTS·CANCELED_NOT_REBOOKED·CANCELLATIONS·ITEMS·ASSIGNEES·NO_SHOWS·MAINTENANCE·VEHICLE_MODELS·VEHICLE_BANDS(순서 고정은 아님 — 화면은 키로 찾는다).
+
+**JSON 예시**(P2 필드만, 줄임 — 배열·맵 일부만)
+```json
+{
+  "period": { "from": "2026-10-26", "to": "2026-11-24", "days": 30 },
+  "includesToday": true,
+  "comparison": [
+    { "key": "RESERVATIONS", "unit": "COUNT", "current": 24, "previous": 20, "currentBase": 24, "previousBase": 20, "change": 4, "comparable": true, "direction": "UP" },
+    { "key": "RETURNING_RATE", "unit": "RATE", "current": 0.4, "previous": 0.5, "currentBase": 10, "previousBase": 4, "change": -0.1, "comparable": false, "direction": null }
+  ],
+  "noShows": {
+    "count": 1, "firstVisitPlanned": 0, "repeatVehicles": 0,
+    "contactedWithin7Days": { "observed": 1, "count": 0, "rate": 0.0, "pending": 0 },
+    "rebookedWithin14Days": { "observed": 1, "count": 0, "rate": 0.0, "pending": 0 },
+    "visitedWithin30Days": { "observed": 0, "count": 0, "rate": null, "pending": 1 },
+    "slotReused": 0,
+    "notRecovered": { "count": 1, "items": [{ "vehicleId": 4, "plateNumber": "78라0004", "customerId": 4, "customerName": "최지은", "noShowDate": "2026-11-04" }] }
+  },
+  "vehicles": { "byModel": [{ "model": "아반떼", "vehicles": 4, "visits": 6, "records": 7 }, { "model": null, "vehicles": 2, "visits": 2, "records": 3 }], "otherVisits": 0, "makerFuel": "NOT_AVAILABLE" },
+  "suggestions": [
+    { "id": "R6", "message": "노쇼 뒤 다시 예약·방문·연락이 없는 차량 1대가 있습니다.", "evidence": { "vehicles": 1, "alternatives": ["일정 확인 연락", "다음 점검 시기까지 메모만 남기기"] }, "link": "NO_SHOW_LIST" }
+  ],
+  "summaries": [
+    { "chart": "NO_SHOWS", "sentences": ["노쇼 1건 중 첫 방문 예정이던 예약은 0건입니다.", "노쇼 뒤 30일이 지난 건이 아직 없어 방문 회복은 판단하지 않습니다."], "suggestionIds": ["R6"] }
+  ]
+}
+```
+- 에러: 400 `INVALID_INPUT`(위 검증, `fieldErrors[0].field` = `from`/`to`), 401 `AUTH_REQUIRED`, 403 `FORBIDDEN`(정비사·서비스 관리자). 시험: 권한 3종·격리(B 정비소 미포함, 차량 지표 `findVehicleRefs` shop_id 조건 포함)·경계(366/367일, 관찰 7·14·30·90·180일, 분모 4·5, 구간 4·5건).
+- ❓ 문서 정리 때 정할 것: 「가장 많은」 동점 문장, 끝이 미래인 기간의 `includesToday`, 직전 기간이 정비소 가입 전일 때 건수 비교 문장, `repeatReplacements.count`의 활성 차량 기준, R6·R7의 연락 미동의 고객 포함 여부(#335 issuecomment-7382570232 — 정해지면 위 R6·R7 행과 `noShows.notRecovered`에 반영).
 
 ### 8.11 59·60 공공데이터 조회 — 주소 검색·사업자 상태조회 (P1-보완 02-2 D·E, F-ADM-01, 서비스 관리자)
 
