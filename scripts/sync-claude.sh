@@ -71,7 +71,9 @@ repo_of() {
     prefix="$(git -C "$d" rev-parse --show-prefix 2>/dev/null)" || return 0
     [ -z "$prefix" ] || return 0
     if url="$(git -C "$d" remote get-url origin 2>/dev/null)" && [ -n "$url" ]; then
-      url="${url%/}"; url="${url%.git}"; url="${url##*/}"; url="${url##*\\}"; url="${url##*:}"
+      # 소문자로 먼저 바꿔 .GIT도 벗기고, 끝의 / 와 \ 를 먼저 지운다(Windows 경로). origin 말고 다른 이름의 remote는 보지 않는다.
+      url="$(printf '%s\n' "$url" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
+      url="${url%/}"; url="${url%\\}"; url="${url%.git}"; url="${url##*/}"; url="${url##*\\}"; url="${url##*:}"
     else
       url="$(basename "$d")"
     fi
@@ -80,7 +82,7 @@ repo_of() {
   else
     url="$(basename "$d")"
   fi
-  printf '%s\n' "$url" | tr '[:upper:]' '[:lower:]'
+  printf '%s\n' "$url" | LC_ALL=C tr '[:upper:]' '[:lower:]'
 }
 
 if ls -d "$HOME"/.claude/skills/chagok-* >/dev/null 2>&1; then
@@ -97,9 +99,16 @@ for t in "${targets[@]}"; do
   case "$repo" in
     chagok-backend|chagok-frontend) ;;
     *) echo "건너뜀: $dir (판별: '${repo:-대상 아님 — 레포 안 하위 폴더·.git·bare·Git이 읽지 못함}' — origin이 chagok-backend·chagok-frontend인 레포 최상위·worktree에서만 복사합니다)"
-       # 예전 규칙(폴더 이름)이라면 복사됐을 폴더, Git이 읽지 못한 레포는 사본이 낡은 채 남지 않게 실패로 센다.
-       case "$name" in chagok-backend|chagok-frontend) rc=1 ;; esac
-       [ -z "$repo" ] && [ -e "$dir/.git" ] && rc=1
+       # 예전 규칙(폴더 이름)이라면 복사됐을 폴더는 사본이 낡은 채 남지 않게 실패로 세고, origin을 확인하는 방법을 알린다.
+       if [ "$name" = chagok-backend ] || [ "$name" = chagok-frontend ]; then
+         rc=1
+         if [ -n "$repo" ]; then
+           echo "  → 폴더 이름은 $name인데 origin은 '$repo'입니다. git -C \"$dir\" remote get-url origin 으로 확인하고, fork·미러라면 origin을 차곡 레포 주소로 바꾸세요(git remote set-url origin <주소>)."
+         fi
+       fi
+       # .git이 있는데 Git이 읽지 못한 레포(safe.directory 등)도 실패로 센다.
+       if [ -z "$repo" ] && [ -e "$dir/.git" ]; then rc=1; fi
+       # 레포 안 하위 폴더는 건너뜀만 알리고 실패로 세지 않는다(옛 동작과 같음).
        continue ;;
   esac
   shown="$name"; [ "$repo" = "$name" ] || shown="$name($repo)"   # worktree는 「.wt-x(chagok-frontend)」로 표시
