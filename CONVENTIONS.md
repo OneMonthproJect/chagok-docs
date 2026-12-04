@@ -79,7 +79,7 @@ domain/customer/
 - 다른 도메인에 값이 필요해지면 `api`에 메서드를 **추가**한다(기존 메서드 시그니처는 바꾸지 않는다).
 - `controller/dto`의 응답 record는 그 화면 전용이다. 다른 도메인이 계산 재료로 쓰지 않는다(그럴 땐 `api`).
 
-> **회고와 다른 선택 (이유 표시):** 회고 3-1은 계약 인터페이스를 "쓰는 쪽"에 두라고 했다. 여기서는 "주는 쪽의 `api` 패키지"에 둔다. 쓰는 쪽에 두면 주는 쪽이 쓰는 쪽 패키지를 import해야 해서 2번 규칙(방향 = 외래키 방향)이 뒤집히고, 짧은 기간에 팀이 익히기도 어렵다. 1팀이 겪은 "경계가 덜 끊김"은 계약 안에 Entity가 섞여서였으므로, `api`에 record·enum만 두는 규칙으로 막는다. 예외: `global/auth`의 `AccountStatusReader`(3장 규칙 표, chagok-docs#207)는 쓰는 쪽인 `global`에 둔다. (P2-E1) `reservation.api`의 `BusinessHoursForBooking`도 쓰는 쪽인 `reservation`에 두고 `screen/booking`이 구현한다(3장 규칙 표, 사용자 결정 2026-12-04).
+> **회고와 다른 선택 (이유 표시):** 회고 3-1은 계약 인터페이스를 "쓰는 쪽"에 두라고 했다. 여기서는 "주는 쪽의 `api` 패키지"에 둔다. 쓰는 쪽에 두면 주는 쪽이 쓰는 쪽 패키지를 import해야 해서 2번 규칙(방향 = 외래키 방향)이 뒤집히고, 짧은 기간에 팀이 익히기도 어렵다. 1팀이 겪은 "경계가 덜 끊김"은 계약 안에 Entity가 섞여서였으므로, `api`에 record·enum만 두는 규칙으로 막는다. 예외: `global/auth`의 `AccountStatusReader`(3장 규칙 표, chagok-docs#207)는 쓰는 쪽인 `global`에 둔다. (P2-E1) `reservation.api`의 `BusinessHoursForBooking`도 쓰는 쪽인 `reservation`에 두고 `screen/booking`이 구현한다(3장 규칙 표, 사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857).
 
 ---
 
@@ -126,7 +126,7 @@ customer, item, shop, cycle ──▶ (다른 도메인 없음. contact를 부�
 | shop_id는 `global/auth`의 로그인 정보에서 | 도메인들이 shop 도메인을 부를 필요가 없다 |
 | 여러 도메인을 묶는 판정·쓰기는 `screen`에서 (D-74, chagok-docs#221) | 한 도메인이 다른 도메인 값을 알아야 거절할 수 있거나(고객 삭제의 「정비 이력 있음」, 정비사 비활성화의 「담당 유효 예약 있음」) 여러 도메인 표를 한 번에 만들어야 할 때(정비소 개설), 표에 없는 방향을 더하지 않고 `screen`이 각 `api`를 읽어 판정한 뒤 각 `api`의 쓰기 메서드를 부른다. 도메인은 자기 표만 바꾼다. 자기 상태로 판단하는 규칙은 그대로 Entity에 둔다(5장) |
 | `global/auth`의 `AccountStatusReader`는 `account`가 구현한다 (P1, chagok-docs#207) | 계정 상태 확인(08 0.6)은 역할 확인보다 먼저 Security 필터에서 돌아야 하지만 판정 값은 `account`에 있다. 그래서 `global/auth`에 인터페이스와 필터를 두고 `account/service`가 구현한다. **이 한 곳만 허용하는 의존 역전**이며, 다른 도메인 값이 global에 필요해지면 `결정` 이슈로 올린다. 업무 판정은 `account`, global에는 필터와 상태별 허용 URL 표만 둔다(판정 없음, 11 3.3.1) |
-| 예약 16·19의 운영시간 확인은 `reservation.api`의 창구를 `screen/booking`이 구현한다 (P2-E1, 사용자 결정 2026-12-04) | 예약 등록·변경 안에서 운영시간을 봐야 하지만 표에 `reservation → shop` 방향이 없다. 그래서 `reservation.api`에 `BusinessHoursForBooking`(interface, 값만 주고받음)을 두고, 구현 `BusinessHoursForBookingAdapter`는 두 `api`를 함께 쓸 수 있는 `screen/booking`에 둔다. 판정은 `shop.api` 한 곳(`BusinessCalendar`)이라 70·71의 걸린 예약 안내와 같은 답이다. 위 도메인 화살표 표는 바뀌지 않는다(chagok-backend#252) |
+| 예약 16·19의 운영시간 확인은 `reservation.api`의 창구를 `screen/booking`이 구현한다 (P2-E1, 사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857) | 예약 등록·변경 안에서 운영시간을 봐야 하지만 표에 `reservation → shop` 방향이 없다. 그래서 `reservation.api`에 `BusinessHoursForBooking`(interface, 값만 주고받음)을 두고, 구현 `BusinessHoursForBookingAdapter`는 두 `api`를 함께 쓸 수 있는 `screen/booking`에 둔다. 판정은 `shop.api` 한 곳(`BusinessCalendar`)이라 70·71의 걸린 예약 안내와 같은 답이다. 위 도메인 화살표 표는 바뀌지 않는다(chagok-backend#252). **이 창구 한 곳에 한정**하고, 같은 방식이 또 필요하면 `결정` 이슈로 따로 정한다(`AccountStatusReader` 선례) |
 
 ---
 

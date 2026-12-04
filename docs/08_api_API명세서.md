@@ -153,7 +153,7 @@ P2-E1(8.14)이 기존 코드를 쓰는 곳: `CONFLICT` — 68의 다른 정비�
 | 항목 `code` | 기본 6개 `ENGINE_OIL` · `AIR_CLEANER` · `AC_FILTER` · `BRAKE_PAD` · `TIRE` · `BATTERY`(정비소마다 있음). P1-보완부터 사장이 56으로 더한 항목은 `CUSTOM_n`(n은 그 정비소의 가장 큰 n + 1, D-100 chagok-docs#316, 07 3.6). S-07 약식 도면 위치는 기본 6개에만 있다(새 항목은 도면에 찍지 않음) |
 | 요일 `weekday` (P2-E1, 69·70, 07 4.6 `ck_shop_business_hours_weekday`와 같음) | `MONDAY` · `TUESDAY` · `WEDNESDAY` · `THURSDAY` · `FRIDAY` · `SATURDAY` · `SUNDAY`. 70 요청은 이 순서 그대로 7개 |
 | 운영시간 충돌 이유 `reason` (P2-E1, 16·19 `details.reason`, 70·71 `conflicts[].reason`) | `CLOSURE` 임시 휴무 · `CLOSED_DAY` 정기 휴무 · `OUTSIDE_HOURS` 영업시간 밖(시작 시각 < 여는 시각 또는 ≥ 닫는 시각) · `BREAK` 휴게(휴게 시작 ≤ 시작 시각 < 휴게 종료). 한 일시가 여럿에 걸리면 이 순서로 앞의 하나만 |
-| 오늘 휴무 종류 `closedType` (P2-E1, 67 `today`) | `REGULAR` 정기 휴무 · `CLOSURE` 임시 휴무 · `null`(영업일). 같은 날이면 임시 휴무가 먼저(사용자 결정 2026-12-04) |
+| 오늘 휴무 종류 `closedType` (P2-E1, 67 `today`) | `REGULAR` 정기 휴무 · `CLOSURE` 임시 휴무 · `null`(영업일). 같은 날이면 임시 휴무가 먼저(사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857) |
 | 사업자 확인 `brnCheck.status` (P2-E1, 68) | `ACTIVE` 계속사업자로 확인(60의 `ACTIVE`·`DEMO_EXCEPTION`) · `UNCHECKED` 조회 실패·키 없음으로 확인하지 못했지만 저장함(❓2 결정 issuecomment-7399583991) |
 | 정비소 상태 `status` (P1, 31·33·34) | `ACTIVE` 이용 중 · `SUSPENDED` 정지 (07 3.2 CHECK와 같음) |
 
@@ -191,7 +191,7 @@ P2-E1(8.14)이 기존 코드를 쓰는 곳: `CONFLICT` — 68의 다른 정비�
   - 허용은 위 6개의 **메서드 + 경로가 정확히 일치**할 때만이다(경로 끝 `/`·대소문자·인코딩된 글자 같은 변형, 다른 메서드는 허용하지 않음). 임시 휴무 71·72와 24·52는 허용이 아니다 — 그래서 4번을 지나 5번에 있는 사장이 52를 다시 보내면 403 `SHOP_PROFILE_REQUIRED`다(8.1 52).
   - 완료 = 68로 필수 6칸(`name`·`phone`·`ownerName`·`ownerPhone`·`brn`·`shopAddress`)이 차 있고 70으로 7개 요일이 정해짐. 마지막 저장(68 또는 70) 때 서버가 완료 시각을 남기고, **같은 토큰**으로 다음 요청부터 정상이다. 완료 시각은 지우지 않는다.
   - 마이그레이션(V8) 뒤 기존 정비소의 사장은 다음 요청부터 5번이다(값을 채우지 않음, 07 4.6). 시연 시드 정비소는 완료 상태로 둔다(DB 담당).
-  - 화면은 03 `shopProfileRequired`로 같은 단계를 보여 줄 뿐이고, 새로 고침·직접 주소·다른 API로 건너뛰어도 서버가 막는다(X19~X21과 같은 방식, X 번호는 따로 두지 않고 `AccountStatusFilterTest`가 확인, 9장).
+  - 화면은 03 `shopProfileRequired`로 같은 단계를 보여 줄 뿐이고, 새로 고침·직접 주소·다른 API로 건너뛰어도 서버가 막는다(X19~X21과 같은 방식, X23, `AccountStatusFilterTest`가 확인, 9장).
   - 이 403은 정상 온보딩 흐름이라 보안 감사 로그를 남기지 않는다(3·4번과 같음).
 - `/api/admin/**`는 이 확인 대상이 아니다. 서비스 관리자 토큰은 `platform_admin` 계정이라 `staff` 상태가 없고, 사장·정비사 토큰으로 `/api/admin/**`를 부르면 계정 상태와 관계없이 403 `FORBIDDEN`이다(X18).
 - 정비소 정지(`SHOP_SUSPENDED`)는 로그인과 이미 발급된 토큰 모두 막는다(1b, D-97 S6). 재개(34)하면 같은 토큰으로 다시 쓸 수 있다. 정지 정비소의 비활성 정비사는 로그인도 기존 토큰도 `SHOP_SUSPENDED`다(1b가 2번보다 먼저). 요청마다 정비소 1건을 더 읽는다(11 3.3.1).
@@ -317,10 +317,10 @@ F-NTF-01(아침 알림)은 알림 시간·허용 여부를 브라우저에 저�
 
 서버가 확인하는 순서: 요청 형식(400) → (D-97) IP 기준 제한(429) → (D-97) 계정 기준 제한(429, 제한 중이면 비밀번호를 확인하지 않음) → 아이디·비밀번호(없는 아이디와 틀린 비밀번호는 같은 `LOGIN_FAILED`, 실패 기록) → (P1) 정비소 정지 `SHOP_SUSPENDED` → (P1) 정비사 비활성 `ACCOUNT_INACTIVE`. 비밀번호가 맞은 뒤에만 계정 상태를 알려 주므로, 비밀번호를 모르는 사람은 계정이 있는지·정지·비활성인지 알 수 없다.
 
-P1부터 응답 `staff`에 03과 같은 계정 상태 필드(`passwordChangeRequired`·`termsAgreementRequired`·`termsVersion`)가 붙는다. 예(임시 비밀번호로 처음 로그인하는 정비사):
+P1부터 응답 `staff`에 03과 같은 계정 상태 필드(`passwordChangeRequired`·`termsAgreementRequired`·`termsVersion`)가 붙고, (P2-E1)부터 `shopProfileRequired`(03과 같은 판정 — 사업장 필수정보가 미완료인 사장이면 true, 0.6 5번)도 붙는다. 예(임시 비밀번호로 처음 로그인하는 정비사):
 
 ```json
-"staff": { "staffId": 2, "name": "김정비", "role": "MECHANIC", "shopId": 1, "shopName": "차곡카센터", "passwordChangeRequired": true, "termsAgreementRequired": false, "termsVersion": null }
+"staff": { "staffId": 2, "name": "김정비", "role": "MECHANIC", "shopId": 1, "shopName": "차곡카센터", "passwordChangeRequired": true, "termsAgreementRequired": false, "termsVersion": null, "shopProfileRequired": false }
 ```
 
 ### 02 POST `/api/admin/auth/login` — 서비스 관리자 로그인
@@ -375,6 +375,8 @@ P1부터(D-60·D-61) 01 응답의 `staff`와 이 응답에 계정 상태 필드�
 }
 ```
 
+위 예시는 약관 동의 전 사장의 상태다.
+
 (P2-E1) 약관 동의(52)를 마친 뒤 사업장정보를 아직 채우지 않은 사장:
 
 ```json
@@ -391,7 +393,7 @@ P1부터(D-60·D-61) 01 응답의 `staff`와 이 응답에 계정 상태 필드�
 }
 ```
 
-예시는 약관 동의 전 사장의 상태다. `termsVersion` 값 형식(예시의 날짜 문자열)과 현재 버전을 두는 곳(서버 설정)은 약관 전문이 확정될 때 함께 정한다(04 F-AUTH-04). 에러: (P1) `ACCOUNT_INACTIVE`·`SHOP_SUSPENDED`(정지된 정비소는 03도 막는다, 0.6 1b, P2-B4). 03은 임시 비밀번호·약관 동의 전·(P2-E1) 사업장정보 미완료 상태의 허용 API라 계정 상태 403(`PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`·`SHOP_PROFILE_REQUIRED`)이 오지 않는다. 서버가 어긋나 03이 이 403을 받으면 화면은 S-01로 다시 보내지 않고 오류로 보여 준다(S-01↔03 반복 이동 방지, 사람이 다시 시도).
+`termsVersion` 값 형식(예시의 날짜 문자열)과 현재 버전을 두는 곳(서버 설정)은 약관 전문이 확정될 때 함께 정한다(04 F-AUTH-04). 에러: (P1) `ACCOUNT_INACTIVE`·`SHOP_SUSPENDED`(정지된 정비소는 03도 막는다, 0.6 1b, P2-B4). 03은 임시 비밀번호·약관 동의 전·(P2-E1) 사업장정보 미완료 상태의 허용 API라 계정 상태 403(`PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`·`SHOP_PROFILE_REQUIRED`)이 오지 않는다. 서버가 어긋나 03이 이 403을 받으면 화면은 S-01로 다시 보내지 않고 오류로 보여 준다(S-01↔03 반복 이동 방지, 사람이 다시 시도).
 
 ## 3. 홈
 
@@ -1267,7 +1269,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 
 날짜 규칙(`RESERVATION_PAST_DATE`)과 같은 차량 유효 예약 확인은 일시를 바꿀 때(`reservedAt`을 보낼 때)만 적용한다. 유효 예약이 둘이 되는 길은 일시를 바꿔 지난 예약을 오늘 이후로 옮기는 것뿐이기 때문이다. 그래서 날짜가 어제 이전인 `RESERVED` 예약("처리 필요")도 일시를 바꾸지 않는 변경(예약 목적·메모)은 할 수 있고, 같은 차량에 다른 유효 예약이 있어도 막히지 않는다. 끝난 예약(완료·취소·노쇼)의 정정은 P0-나머지에서 별도(40번)이고, `RESERVED`는 날짜가 지났어도 40의 대상이 아니다.
 
-**운영시간 (P2-E1, chagok-backend#252)**: 운영시간을 설정한 정비소에서 `reservedAt`을 **지금 값과 다른 일시로** 보낼 때만 16과 같은 판정(400 `OUTSIDE_BUSINESS_HOURS` + `details.reason`)을 한다. 담당·예약 목적·메모만 바꾸거나 지금과 같은 `reservedAt`을 보내는 변경은 막지 않는다 — 운영시간을 바꿔도 걸린 예약은 자동 취소·변경하지 않으므로(70·71) 사람이 손댈 수 있어야 한다(제안 기본값 2, chagok-docs#335 issuecomment-7396755488). 순서는 날짜 400 → 운영시간 400 → 담당 재배정 마감·사유이고, 차량 행을 잠근 뒤 `shop` 행을 공유 잠금(`FOR SHARE`)하고 한 번 더 본다(16과 같은 차량 → 정비소 → 직원 순서, 그 사이에 70·71이 커밋했을 때만 결과가 다르다).
+**운영시간 (P2-E1, chagok-backend#252)**: 운영시간을 설정한 정비소에서 `reservedAt`을 **지금 값과 다른 일시로** 보낼 때만 16과 같은 판정(400 `OUTSIDE_BUSINESS_HOURS` + `details.reason`)을 한다. 담당·예약 목적·메모만 바꾸거나 지금과 같은 `reservedAt`을 보내는 변경은 막지 않는다 — 운영시간을 바꿔도 걸린 예약은 자동 취소·변경하지 않으므로(70·71) 사람이 손댈 수 있어야 한다(제안 기본값 2, chagok-docs#335 issuecomment-7396755488 — 리뷰 채택으로 확정 chagok-docs#335 issuecomment-7403963857 5). 순서는 날짜 400 → 운영시간 400 → 담당 재배정 마감·사유이고, 차량 행을 잠근 뒤 `shop` 행을 공유 잠금(`FOR SHARE`)하고 한 번 더 본다(16과 같은 차량 → 정비소 → 직원 순서, 그 사이에 70·71이 커밋했을 때만 결과가 다르다).
 
 **담당 재배정 규칙 (P0-나머지, D-53)**: 마감 기준 날짜는 **변경 전 예약 날짜**다(일시와 담당을 한 요청에 같이 보내도 변경 전 날짜로 판정).
 - 사장·정비사 모두: 오늘 < 예약 날짜(= 예약 날짜 전날까지)일 때만. 아니면 409 `ASSIGNEE_CHANGE_CLOSED`.
@@ -1991,9 +1993,9 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 ```
 
 - 서버가 정비소·동의한 사장(토큰)·약관 버전·동의 시각(`Clock`)을 기록한다(07 4.4). 체크박스 상태는 보내지 않는다 — 요청 자체가 동의이고, 화면은 체크 전에는 버튼을 비활성화한다(09 S-01).
-- 같은 정비소가 같은 버전에 이미 동의했으면 새로 기록하지 않고 기존 기록을 200으로 돌려준다(두 번 눌러도 기록 하나).
-  - (P2-E1) 단, 동의를 마치고 0.6 5번(사업장정보 미완료)에 있는 사장이 52를 다시 보내면 200이 아니라 403 `SHOP_PROFILE_REQUIRED`다 — 52는 5번의 허용 API가 아니다(0.6, chagok-backend#250). 사업장정보를 마치면 다시 위처럼 200이다.
-- 에러: `INVALID_INPUT`(버전이 현재 버전과 다름 → 화면은 03을 다시 불러 최신 버전을 보여 줌), `PASSWORD_CHANGE_REQUIRED`(비밀번호 변경 전), `FORBIDDEN`(정비사 토큰 — 정비사에게는 필수 동의가 없다, D-61), (P1 공통) `ACCOUNT_INACTIVE`
+- 같은 정비소가 같은 버전에 이미 동의했으면 새로 기록하지 않고 기존 기록을 200으로 돌려준다(두 번 눌러도 기록 하나). 단 (P2-E1) 아래 단서의 사장은 403이다.
+  - (P2-E1) 단, 동의를 마치고 0.6 5번(사업장정보 미완료)에 있는 사장이 52를 다시 보내면 200이 아니라 403 `SHOP_PROFILE_REQUIRED`다 — 52는 5번의 허용 API가 아니다(0.6, chagok-backend#250, 현 상태 유지 결정 chagok-docs#335 issuecomment-7403963857 6). 화면은 이 403을 03 재조회로 처리한다(0.2). 사업장정보를 마치면 다시 위처럼 200이다.
+- 에러: `INVALID_INPUT`(버전이 현재 버전과 다름 → 화면은 03을 다시 불러 최신 버전을 보여 줌), `PASSWORD_CHANGE_REQUIRED`(비밀번호 변경 전), `FORBIDDEN`(정비사 토큰 — 정비사에게는 필수 동의가 없다, D-61), (P1 공통) `ACCOUNT_INACTIVE`, (P2-E1) `SHOP_PROFILE_REQUIRED`(동의를 마치고 사업장정보가 미완료인 사장이 다시 보냄, 0.6 5번)
 - 약관 전문·개인정보 처리방침은 API로 내려주지 않는다. 화면이 버전별 전문(또는 링크)과 처리방침 링크를 보여 준다. 전문 작성·법률 검토는 별도 선행 과제다(04 F-AUTH-04, 05 POL-46).
 
 ### 8.2 30 GET `/api/stats/customers?from=&to=` — 신규·재방문 고객 집계 (P1, F-STAT-01, 34)
@@ -2584,7 +2586,7 @@ S-10 정비소 개설(32)·정비소 정보 수정(54) 화면의 입력 도우�
 
 ### 8.14 67~73 사업장정보·운영시간·임시 휴무 (P2-E1, 조회 사장·정비사 / 쓰기 사장)
 
-P2 확장 E1(D-101 ③④⑤, PM 승인 chagok-docs#315 정정 issuecomment-7372049685). 계약은 chagok-docs#335 issuecomment-7382745373(E1 계약 확정)·issuecomment-7396755488(제안 기본값)·issuecomment-7399583991(❓1·❓2 정리)과 그 뒤 사용자 결정(2026-12-04: 67 `today.closedType`, 70·71 걸린 예약 범위, 변경 이력의 대표자 연락처·사업자등록번호 가림, 16·19 판정 위치)이고, 구현 chagok-backend#249(67~73·03)·#250(0.6 5번)·#252(16·19)와 대조해 옮겼다. 04에 기능 ID가 없어 「P2-E1」로 적는다. 표는 07 4.6, 화면은 09 문서 PR에서 정한다.
+P2 확장 E1(D-101 ③④⑤, PM 승인 chagok-docs#315 정정 issuecomment-7372049685). 계약은 chagok-docs#335 issuecomment-7382745373(E1 계약 확정)·issuecomment-7396755488(제안 기본값)·issuecomment-7399583991(❓1·❓2 정리)과 그 뒤 사용자 결정(2026-12-04, chagok-docs#335 issuecomment-7403963857: 67 `today.closedType`, 70·71 걸린 예약 범위, 변경 이력의 대표자 연락처·사업자등록번호 가림, 16·19 판정 위치)이고, 구현 chagok-backend#249(67~73·03)·#250(0.6 5번)·#252(16·19)와 대조해 옮겼다. 04에 기능 ID가 없어 「P2-E1」로 적는다. 표는 07 4.6, 화면은 09 문서 PR에서 정한다.
 
 - **권한**: 67·69는 사장·정비사, 68·70~73은 사장만 — 정비사는 403 `FORBIDDEN`(`SecurityConfig` 한 곳). 서비스 관리자는 모두 403 `FORBIDDEN`(X16). 정비소는 토큰의 `shopId`만 쓰고 경로·본문에 정비소 id를 받지 않는다(X8).
 - **0.6 5번**: 사업장정보를 마치지 않은 사장은 03·67·68·69·70·73만 쓸 수 있다. 임시 휴무 71·72는 완료 뒤에 쓴다.
@@ -2613,7 +2615,7 @@ P2 확장 E1(D-101 ③④⑤, PM 승인 chagok-docs#315 정정 issuecomment-7372
 |---|---|---|
 | date | string(date) | 오늘(서울) |
 | closed | boolean | 오늘 쉬는가 |
-| closedType | string/null | `REGULAR` 정기 휴무 · `CLOSURE` 임시 휴무 · 영업일이면 `null`(0.4). 둘 다면 임시 휴무(사용자 결정 2026-12-04) |
+| closedType | string/null | `REGULAR` 정기 휴무 · `CLOSURE` 임시 휴무 · 영업일이면 `null`(0.4). 둘 다면 임시 휴무(사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857) |
 | closedReason | string/null | 임시 휴무의 사유(없으면 `null`). 정기 휴무면 `null`(화면이 「정기 휴무」로 표시, 제안 기본값 6) |
 | openTime, closeTime, breakStart, breakEnd | string/null | `"HH:mm"`. 휴무면 모두 `null`, 휴게가 없으면 휴게 두 칸 `null` |
 
@@ -2641,7 +2643,7 @@ P2 확장 E1(D-101 ③④⑤, PM 승인 chagok-docs#315 정정 issuecomment-7372
 | assigneeName | string/null | 담당 이름 |
 | reason | string | 0.4 운영시간 충돌 이유(`OUTSIDE_HOURS`·`CLOSED_DAY`·`BREAK`·`CLOSURE`) |
 
-- 대상은 **상태 `RESERVED`** 인 예약 중 걸리는 것. 범위는 70이 **지금 시각부터** 끝까지, 71이 그날 하루(오늘이면 지금 시각부터)다 — 오늘 이미 지난 시각의 예약은 손댈 수 없어 안내하지 않는다(사용자 결정 2026-12-04). 판정은 16·19와 같은 한 곳이다.
+- 대상은 **상태 `RESERVED`** 인 예약 중 걸리는 것. 범위는 70이 **지금 시각부터** 끝까지, 71이 그날 하루(오늘이면 지금 시각부터)다 — 오늘 이미 지난 시각의 예약은 손댈 수 없어 안내하지 않는다(사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857). 판정은 16·19와 같은 한 곳이다.
 - 정렬은 `reservedAt` → `reservationId` 오름차순, **앞 50건**만 싣고 `conflictCount`가 전체 수다(제안 기본값 3). 운영시간 미설정이면 `[]`·0.
 
 #### 67 GET `/api/shop/profile` — 사업장정보 (사장·정비사)
@@ -2691,7 +2693,7 @@ V8 이전에 만든 정비소의 사장이 처음 부를 때(대표자 칸·운�
   - 사업자등록번호를 바꾸지 않았으면 조회하지 않고 `brnCheck`는 `null`(제안 기본값 4).
 - 외부 조회는 행을 잠그기 **전**에 해서 느려도 다른 저장을 붙잡지 않는다. 다만 한 트랜잭션이라 조회 동안 DB 커넥션은 잡는다(8.11 연결 2초·응답 3초 제한). 트랜잭션은 READ COMMITTED라 잠근 뒤의 완료 판정·`today`·중복 재확인이 그 사이에 커밋된 70 등을 본다.
 - 사업자등록번호 중복은 **서버 검사(앱 검사)** 다. DB UNIQUE가 없고 다른 정비소 행을 잠그지 않아, 두 정비소가 같은 번호를 동시에 저장하면 둘 다 통과할 수 있다(DB 보장은 chagok-docs#349, DB 담당). 관리자 32·54의 중복 검사는 아직 없다(8.1 54).
-- 성공하면 `version` 1 증가(보낸 값이 모두 같아도 오르고, 이력은 남지 않는다). 필수 6칸과 운영시간이 모두 차면 완료 시각을 남겨 0.6 5번이 풀린다.
+- 성공하면 `version` 1 증가(보낸 값이 모두 같아도 오르고, 이력은 남지 않는다). 22·54의 「바뀐 칸이 없으면 변경 없음」과 다른 것은 의도다: 68·70은 화면이 칸 전체를 보내는 PUT 저장이고, 저장할 때마다 완료 판정·`today`를 다시 계산해 돌려주므로 같은 값인지 비교하지 않는다. 필수 6칸과 운영시간이 모두 차면 완료 시각을 남겨 0.6 5번이 풀린다.
 - 응답: `ShopProfile` + `brnCheck`(`{ status, checkedAt }` 또는 `null`).
 
 ```json
@@ -2776,7 +2778,7 @@ V8 이전에 만든 정비소의 사장이 처음 부를 때(대표자 칸·운�
 | version | number | ○ | 69가 준 `version`. 빠지면 field `version` 「필수 입력입니다.」, 숫자가 아니면 본문을 읽을 수 없는 400 |
 
 - `fieldErrors[].field`는 `weekdays[0].closeTime`처럼 자리 번호(0 = 월요일)와 칸 이름이다. 한 칸에 문구 하나, 칸 오류는 모아서 한 번에.
-- **확인 순서**: 형식 400 → `shop` 행 잠금 → 409 `CONCURRENT_MODIFICATION`(`version` 다름) → 7개 요일 저장(있으면 고침)과 바뀐 요일마다 이력 → `version` 1 증가(값이 모두 같아도), 처음 저장이면 `effectiveFrom` = 오늘 → 필수정보가 다 찼으면 완료 시각(0.6 5번 해제) → 걸린 예약 찾기. 한 트랜잭션이다.
+- **확인 순서**: 형식 400(`version` 누락과 `weekdays` 오류가 함께 있으면 `fieldErrors`에 모두 담아 한 번에) → `shop` 행 잠금 → 409 `CONCURRENT_MODIFICATION`(`version` 다름) → 7개 요일 저장(있으면 고침)과 바뀐 요일마다 이력 → `version` 1 증가(값이 모두 같아도 — 68과 같은 이유, 전체를 보내는 PUT 저장), 처음 저장이면 `effectiveFrom` = 오늘 → 필수정보가 다 찼으면 완료 시각(0.6 5번 해제) → 걸린 예약 찾기. 한 트랜잭션이다.
 - 응답: `BusinessHours` + `conflicts`(앞 50건) + `conflictCount`.
 
 ```json
@@ -2870,7 +2872,7 @@ V8 이전에 만든 정비소의 사장이 처음 부를 때(대표자 칸·운�
 { "success": true, "data": { "date": "2026-11-26" }, "error": null }
 ```
 
-- 에러: `INVALID_INPUT`(경로 형식), `NOT_FOUND`, `FORBIDDEN`(정비사·서비스 관리자)
+- 에러: `INVALID_INPUT`(경로 형식 — `fieldErrors`는 `[{ "field": "date", … }]`), `NOT_FOUND`, `FORBIDDEN`(정비사·서비스 관리자)
 
 #### 73 GET `/api/shop/address-search?keyword=&page=` — 사장용 주소 검색 (사장)
 
@@ -2907,12 +2909,13 @@ V8 이전에 만든 정비소의 사장이 처음 부를 때(대표자 칸·운�
 | X20 | `password_change_required = true` 계정 토큰으로 03·24 밖의 정비소 API (P1, D-60) | 403 `PASSWORD_CHANGE_REQUIRED`. 03·24는 성공, 24 성공 뒤 같은 토큰으로 정상 이용 |
 | X21 | 약관 동의 전 사장 토큰으로 03·24·52 밖의 정비소 API (P1, D-61) | 403 `TERMS_AGREEMENT_REQUIRED`. 52 성공 뒤 같은 토큰으로 정상 이용. 같은 정비소 정비사는 영향 없음 |
 | X22 | A 토큰으로 61 (P1-보완, chagok-docs#317 issuecomment-7364602686) | B 정비소에만 있는 차종은 나오지 않고, A·B 모두 있는 차종은 A의 대수·등록 시각만. B 데이터가 섞이지 않음 |
+| X23 | 사업장 필수정보 미완료 정비소의 사장 토큰으로 0.6 5번 허용 6개(03·67·68·69·70·73 — 메서드 + 경로 정확히 일치) 밖의 정비소 API, 경로 변형(끝 `/`·대소문자·인코딩) 포함 (P2-E1, chagok-backend#250) | 403 `SHOP_PROFILE_REQUIRED`. 같은 정비소의 정비사 토큰은 막히지 않음. 허용 6개는 200 |
 
 - 정지된 정비소의 이미 받은 토큰 차단(0.6 1b, D-97 S6)은 별도 X 번호를 두지 않고 **04·TEST의 L15가 머지 조건 시험**이다: 재개(34) 뒤 같은 토큰 200, 정지 정비소의 비활성 정비사도 `SHOP_SUSPENDED`(정지가 먼저), 다른 정비소·서비스 관리자 토큰은 영향 없음(PM 결정 2026-12-03, chagok-docs#325)
 
 X4·X5·X11·X17의 DB 쪽 방어(복합 FK)는 07 6.3 V1-3~V1-5로 따로 확인한다. X17·X12·X14·X15는 경로 id로 B 행을 찾는 경우라 서버의 `getOwned`(07 I-4)로 막는다. X13의 DB 쪽 방어(담당 복합 FK)는 07 6.3 V1-4로 확인한다. X18은 B-1 `EndpointGuardTest` E4로 경로 규칙을 이미 확인한다(chagok-backend#11). X19~X21은 계정 상태 확인(0.6)이고 정비소 격리가 아니다. X와 07 I-xx는 1:1이 아니다(07 5장 I-xx 「지키는 곳」).
 
-(P2-E1) 67~73은 경로·본문에 정비소 id가 없고 토큰의 `shopId`만 쓴다(X8) — 다른 정비소의 사업장정보·운영시간을 가리킬 길이 없다. 72의 경로 `date`는 그 정비소 임시 휴무에서만 찾는다(B 정비소에 같은 날짜가 있어도 A에 없으면 404, B 행은 그대로). 0.6 5번(사업장정보 미완료 사장)은 X19~X21과 같은 계정 상태 확인이라 X 번호를 새로 두지 않고 `AccountStatusFilterTest`가 확인한다(chagok-backend#250). 67~73의 역할별 허용·거부(정비사 403, 서비스 관리자 403, 토큰 없음 401)는 `EndpointGuardTest`가 확인한다.
+(P2-E1) 67~73은 경로·본문에 정비소 id가 없고 토큰의 `shopId`만 쓴다(X8) — 다른 정비소의 사업장정보·운영시간을 가리킬 길이 없다. 72의 경로 `date`는 그 정비소 임시 휴무에서만 찾는다(B 정비소에 같은 날짜가 있어도 A에 없으면 404, B 행은 그대로). 0.6 5번(사업장정보 미완료 사장)은 X19~X21과 같은 계정 상태 확인이라 X23으로 두고 `AccountStatusFilterTest`가 확인한다(chagok-backend#250). 67~73의 역할별 허용·거부(정비사 403, 서비스 관리자 403, 토큰 없음 401)는 `EndpointGuardTest`가 확인한다.
 
 ## 10. 결정 필요 (❓)
 
