@@ -203,8 +203,8 @@ erDiagram
 | created_at | DATETIME | NOT NULL | |
 | updated_at | DATETIME | NOT NULL | |
 | canceled_at | DATETIME | NULL, CHECK `canceled_at IS NULL OR status = 'CANCELED'`(`ck_reservation_canceled_at_status`) | (P1-보완, V5, chagok-docs#315 ㉑) 취소 처리 시각(서버 Clock, Asia/Seoul). 취소(20)와 정정으로 취소가 될 때(40) 넣고, 취소에서 다른 상태로 정정하면 비운다. V5 전에 취소된 행은 NULL 그대로(「기록 전 취소」, `updated_at`으로 추정해 채우지 않음). 08 58 `cancellations`가 쓴다. 인덱스는 없다(집계는 `(shop_id, reserved_at)`으로 먼저 좁힘) |
-| cancel_reason | VARCHAR(20) | NULL, CHECK `cancel_reason IS NULL OR (status = 'CANCELED' AND cancel_reason IN (…5개))`(`ck_reservation_cancel_reason`) | (P2-E2 3단계, V10 후보) 취소 사유(08 20 `cancelReason`, 선택). 고르지 않았거나 기능 전 취소는 NULL(「미입력」, 채우지 않음). 정정(40)으로 취소가 되면 NULL, 취소에서 벗어나면 비운다 |
-| contact_log_id | BIGINT | NULL, FK → contact_log(id), UNIQUE(`uk_reservation_contact_log_id`) | (P2-E2 3단계, V10 후보) 이 예약을 정한 「예약함」 연락 기록(08 16 `contactLogId`). 연락 기록은 바꾸지 않는 이력이라 예약 쪽에 둔다. 연락 하나에 예약 하나. 같은 정비소·같은 고객·결과 RESERVED는 서버가 확인한다(격리는 조회 조건) |
+| cancel_reason | VARCHAR(20) | NULL, CHECK `cancel_reason IS NULL OR (status = 'CANCELED' AND cancel_reason IN (…5개))`(`ck_reservation_cancel_reason`) | (P2-E2 3단계, V8) 취소 사유(08 20 `cancelReason`, 선택). 고르지 않았거나 기능 전 취소는 NULL(「미입력」, 채우지 않음). 정정(40)으로 취소가 되면 NULL, 취소에서 벗어나면 비운다 |
+| contact_log_id | BIGINT | NULL, FK → contact_log(id), UNIQUE(`uk_reservation_contact_log_id`) | (P2-E2 3단계, V8) 이 예약을 정한 「예약함」 연락 기록(08 16 `contactLogId`). 연락 기록은 바꾸지 않는 이력이라 예약 쪽에 둔다. 연락 하나에 예약 하나. 같은 정비소·같은 고객·결과 RESERVED는 서버가 확인한다(격리는 조회 조건) |
 
 - UNIQUE(shop_id, id): 복합 FK 부모 키 (reservation_item이 참조, V2부터 reservation_revision도 참조)
 - 인덱스: (shop_id, reserved_at), (shop_id, vehicle_id, status, reserved_at) — 유효 예약 확인이자 vehicle 복합 FK 인덱스 (이전 `(vehicle_id, status, reserved_at)` 앞에 `shop_id`를 붙임), (shop_id, assignee_staff_id, reserved_at) — 담당 중복 확인이자 staff 복합 FK 인덱스
@@ -380,7 +380,7 @@ erDiagram
 | `V3__p1_schema.sql` | P1 | `staff.active`, 연락 기록 `contact_log`(4.3), 약관 동의 기록 `terms_agreement`(4.4). 약관 동의 표를 V3에 넣기로 확정(2026-11-30). V3 이슈는 시연 시드를 바꾸지 않는다 (chagok-backend#134). 연락 기록 시드 행은 7.6(chagok-backend#138) |
 | `V4__p1_d56_schema.sql` | P1 | `customer.status`(+ `ck_customer_status`)·`anonymized_at`(+ `status`와 묶는 `ck_customer_status_anonymized_at`), `vehicle.active`. 기존 행은 기본값(`ACTIVE`·`NULL`·`TRUE`)으로 채운다. 05 POL-46 시연 범위 검토 완료(2026-11-29) 뒤에 연다. V3를 먼저 머지하므로 같은 버전에 넣지 않는다. 인덱스는 더하지 않는다. 시연 시드는 바꾸지 않는다 (chagok-backend#153) |
 | `V5__p1_reservation_canceled_at.sql` | P1-보완 | `reservation.canceled_at`(DATETIME NULL) + `ck_reservation_canceled_at_status`(3.8). 기존 행은 NULL, 기본값·인덱스 없음, 시연 시드 변경 없음(chagok-backend#224, #315 ㉑). V6부터는 P2(번호는 DB 담당 승인 순서) — develop에 이미 있는 `V6__p2_message_template.sql`(chagok-backend#237)은 P2 일괄 문서 PR에서 이 표에 넣는다 |
-| `V10__p2_cancel_reason_contact_link.sql` (후보) | P2 확장 | `reservation.cancel_reason`·`contact_log_id`(3.8). 번호는 DB 담당 승인 순서 — V8(재고)·V9(사업장정보) 뒤에만 머지(chagok-backend#251) |
+| `V8__p2_expansion_schema.sql` (P2 확장 한 파일, chagok-backend#254) | P2 확장 | 사용자 결정(2026-12-04)으로 기능별 버전 대신 한 파일: 재고(part·stock_movement·maintenance_part_usage, #235), 사업장정보·운영시간(shop 칼럼 6개·shop_business_hours·shop_closure·shop_change_log, #232), 취소 사유·연락 연결(`reservation.cancel_reason`·`contact_log_id`, 3.8, #233). DB 선행 PR, 번호·스키마는 DB 담당 승인 — 재고·사업장정보 표 정의는 각 기능 문서 PR이 이 문서에 옮긴다 |
 
 D-51·D-57·D-58의 V1 변경은 V1 파일 자체에 반영한 뒤 머지됐다(chagok-backend#4, PR #5, 2026-11-23). V2도 `develop`에 머지됐다(chagok-backend#31, PR #92, 2026-11-26). 이미 머지된 마이그레이션은 고치지 않고, 바꿀 것은 다음 버전 파일로 더한다.
 

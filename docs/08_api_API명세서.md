@@ -25,7 +25,7 @@
 | 목록 검색·정렬·마지막 쪽 (P2-E5, D-101, chagok-docs#335 확정 issuecomment-7396178143) | 기존 쪽 나누기 계약을 넓히기만 한다(빠진 값은 지금과 같게 동작). ① **마지막 쪽 맞춤**: 05·11·48·(P2-E5) 74는 요청 `page`가 마지막 쪽보다 크면 마지막 쪽을 돌려주고 응답 `page`가 실제 쪽이다(결과가 없으면 0쪽·`items: []`. 예전에는 빈 목록). ② **`sort=필드,방향`**(05·48·74): 하나만 받는다. 방향은 `asc`·`desc`(대소문자 무시). `필드`만 주면 그 필드의 기본 방향, `sort`가 없거나 비면 API 기본 정렬, `필드,`처럼 방향 칸이 비면 400. 허용 필드는 각 API 절의 표. 허용하지 않는 필드·방향, 쉼표가 둘 이상이면 400 `INVALID_INPUT` + `fieldErrors[].field = "sort"`(「허용하지 않는 정렬입니다.」). 정렬 값이 없는(null) 행은 방향과 관계없이 맨 뒤, 같은 값은 id 내림차순(48만 예외로 고객 id 오름차순, 8.4). 쪽을 넘겨도 순서는 검색 결과 전체 기준이다. ③ **`totalAll`**(05·48·74 응답): 검색어 `q` 없이 센 그 목록의 전체 수(`includeInactive`는 요청 그대로). 화면이 「데이터 없음」과 「검색 결과 없음」을 가르는 데 쓴다. ④ 11은 ①만(`sort`·`totalAll` 없음). 표시 개수 선택지(10·20·50)는 화면(09) 일이고 서버 `size` 규칙은 위 행 그대로 |
 | 정비소 | 요청에 `shopId`를 받지 않는다. 토큰의 `shop_id`만 쓴다 (I-3) |
 | 공통 오류 | 정비소 API(03~23, 36~52, 그 밖의 P1 정비소 API)는 모두 401 `AUTH_REQUIRED`(토큰 없음·만료)·403 `FORBIDDEN`(서비스 관리자 토큰)·500 `INTERNAL_ERROR`가 날 수 있다. P1부터 403 `PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`·`ACCOUNT_INACTIVE`(0.6)도 날 수 있고, 정지된 정비소의 정비소 API는 03을 포함해 모두 403 `SHOP_SUSPENDED`(0.6 1b)가 날 수 있다. 서비스 관리자 API(31~35)는 사장·정비사 토큰이면 403 `FORBIDDEN`(X18). 각 API의 "에러" 줄에는 그 밖의 것만 적는다 |
-| 요청 본문 안의 id | 경로 id와 본문 `vehicleId`(16)·`customerId`(29, P1)는 그 정비소 것이 아니면 404 `NOT_FOUND`. 본문의 정비 항목 id(`records[].itemId`, `purpose.itemIds`)는 없음·남의 것·쓰지 않는 항목 모두 400 `INVALID_INPUT` + `fieldErrors` (같은 응답이라 남의 것인지 드러나지 않음, X11). **담당 정비사 id(`assigneeId`, `mechanicId`, P0-나머지)도 없음·남의 것·비활성 모두 400 `INVALID_INPUT` + `fieldErrors`** (X13) |
+| 요청 본문 안의 id | 경로 id와 본문 `vehicleId`(16)·`customerId`(29, P1)는 그 정비소 것이 아니면 404 `NOT_FOUND`. 본문의 정비 항목 id(`records[].itemId`, `purpose.itemIds`)는 없음·남의 것·쓰지 않는 항목 모두 400 `INVALID_INPUT` + `fieldErrors` (같은 응답이라 남의 것인지 드러나지 않음, X11). **담당 정비사 id(`assigneeId`, `mechanicId`, P0-나머지)도 없음·남의 것·비활성 모두 400 `INVALID_INPUT` + `fieldErrors`** (X13) (P2-E2 3단계) 16 `contactLogId`(연락 기록 id)는 그 정비소 것이 아니면 404가 아니라 400 field `contactLogId` 「연락 기록을 찾을 수 없습니다.」(예약을 만드는 요청의 선택 연결 값이라 칸 오류로 돌려준다, 있는지 드러내지 않음) |
 | 입력 상한 (D-84) | 검색어 `q`(05·(P2-E5) 48)는 공백·하이픈을 빼기 전 50자 이하(넘으면 「50자 이하로 입력해 주세요.」), `records[]`(12)·`purpose.itemIds`(16·19)는 20개 이하. 넘으면 형식 검증 단계(소유 확인보다 먼저)에서 400 `INVALID_INPUT`, `fieldErrors[].field`는 `q`·`records`·`purpose.itemIds`. 새 에러 코드·응답 모양 없음 |
 | 요청 ID (D-85) | 서버가 요청마다 만드는 요청 ID는 서버 로그 전용이다. 응답 본문·헤더에 넣지 않는다 |
 | 로그인 시도 제한 (01·02, D-97) | 01과 02는 따로 센다. ① **계정 기준**: 같은 계정(있는 계정은 계정 id, 없는 아이디는 받은 `loginId`를 로그인 아이디 비교 콜레이션 `utf8mb4_0900_ai_ci`(07 6.1)의 비교 키(DB `WEIGHT_STRING`)로 바꾼 값 — DB가 같은 아이디로 찾는 값(대소문자·악센트·전각·제로폭 문자·`ß`=`ss` 등)은 같은 키다(아니면 `ówner_a`로 틀린 뒤 `owner_a`를 보내 응답 차이로 계정이 드러남) — **없는 아이디도 똑같이 센다**)에 `LOGIN_FAILED`가 **연속 5회**면 그 뒤 **5분** 동안 비밀번호를 확인하지 않고 429. 실패 기록은 마지막 실패 뒤 15분이 지나면 지운다. **5분 제한이 끝나면 그 계정 기록도 지우고 1회부터 다시 센다**(그래서 5분마다 최대 5회 시도). 로그인 성공(200)이면 그 계정 기록을 지운다. `SHOP_SUSPENDED`·`ACCOUNT_INACTIVE`(비밀번호는 맞음)는 세지도 지우지도 않는다. ② **IP 기준**: 같은 접속 IP(서버가 받은 연결 주소. `X-Forwarded-For` 같은 헤더는 믿지 않는다)에서 형식 검증을 통과한 01·02 요청이 **1분에 30회**를 넘으면 그 1분이 끝날 때까지 429(성공·실패 모두 셈). ③ 응답은 429 `LOGIN_TOO_MANY_ATTEMPTS` + `Retry-After` 헤더(남은 초, 올림). 문구는 계정이 있든 없든, 계정 기준이든 IP 기준이든 같다. 영구 잠금은 없다. ④ 기록은 서버 메모리에만 둔다. 종류(접속 IP·실제 계정·없는 아이디)마다 최대 10,000개이고, 실제 계정과 없는 아이디는 따로 둔다(없는 아이디를 무더기로 보내도 실제 계정 기록이 밀려나지 않게). 가득 차면 만료된 기록부터 지우고, 그래도 차 있으면 **제한 중이 아닌** 가장 오래된 기록을 지운다. 제한 중인 기록은 만료 전에 지우지 않으며, 모두 제한 중이면 새 아이디·IP는 기록하지 않는다(이 경우 없는 아이디 표만 가득 차면 새 없는 아이디는 세지 못한다 — 5분 안에 서로 다른 없는 아이디 5만 회 실패가 필요하고 IP 한도가 함께 막는다). 서버를 다시 켜면 모두 풀린다(시연 중 걸리면 5분 기다리거나 재시작). 위 값은 기본값이고 설정 `chagok.login-limit.*`(환경변수)로 바꾼다 |
@@ -1050,7 +1050,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 }
 ```
 
-서버가 확인하는 순서: 형식(필수 누락·타입·길이, 400, 18~23·37·39·40과 같은 공통 순서. `purpose.memo` 200자 초과도 여기서 400) → 차량 소유(`getOwned`, 아니면 404) → 입력 검증(30분 단위·항목, P0-나머지부터 `assigneeId` 포함, 400) → 날짜 ≥ 오늘(400) → 같은 차량 유효 예약 1건(`RESERVED` + 날짜 ≥ 오늘, 또는 `IN_PROGRESS`, 409) → (P0-나머지) 담당 중복(같은 담당 + 같은 시작 시각의 유효 예약, 409). 소요 시간이 없어 10:00 예약은 10:30 예약을 막지 않는다(시작 시각만 비교). 같은 시각 다른 담당은 허용한다. 예약 행과 예약 목적 행은 한 트랜잭션으로 저장하고 `version`은 0에서 시작한다.
+서버가 확인하는 순서: 형식(필수 누락·타입·길이, 400, 18~23·37·39·40과 같은 공통 순서. `purpose.memo` 200자 초과도 여기서 400) → 차량 소유(`getOwned`, 아니면 404) → (P2-E2 3단계, `contactLogId`가 있을 때) 연락 연결 확인(400 field `contactLogId` — 그 정비소 기록 → 이 차량 고객 → 결과 `RESERVED` → 아직 연결 안 됨 순, 같은 연락의 동시 연결은 고객 행 잠금으로 줄을 서 뒤 요청이 「이미 연결됨」 400) → 입력 검증(30분 단위·항목, P0-나머지부터 `assigneeId` 포함, 400) → 날짜 ≥ 오늘(400) → 같은 차량 유효 예약 1건(`RESERVED` + 날짜 ≥ 오늘, 또는 `IN_PROGRESS`, 409) → (P0-나머지) 담당 중복(같은 담당 + 같은 시작 시각의 유효 예약, 409). 소요 시간이 없어 10:00 예약은 10:30 예약을 막지 않는다(시작 시각만 비교). 같은 시각 다른 담당은 허용한다. 예약 행과 예약 목적 행은 한 트랜잭션으로 저장하고 `version`은 0에서 시작한다.
 
 에러: `NOT_FOUND` (X4), `INVALID_INPUT` (R1, 항목 X11, P0-나머지부터 `assigneeId` 누락·없음·남의 것·비활성 X13), `INVALID_STATUS_TRANSITION` (P1 비활성 고객·차량, F-CUS-10), `RESERVATION_PAST_DATE` (R2), `RESERVATION_ACTIVE_EXISTS` (R3), `MECHANIC_SLOT_CONFLICT` (P0-나머지, R15)
 
@@ -1248,17 +1248,23 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 ### 20 POST `/api/reservations/{reservationId}/cancel` — 취소 (P0-나머지)
 
-`RESERVED` 또는 `IN_PROGRESS`에서, 시각 전·후 모두. 요청 본문은 `version`만(취소 사유 없음, POL-100). 요청·서버 처리·실패 처리·화면 처리는 18과 같다. 선행 DB 변경 없음(`CANCELED`는 V1에 있음. `IN_PROGRESS`는 39와 같이 V2).
+`RESERVED` 또는 `IN_PROGRESS`에서, 시각 전·후 모두. 요청 본문은 `version`과 (P2-E2 3단계) 선택 `cancelReason`(`CUSTOMER_SCHEDULE`·`DONE_ELSEWHERE`·`NOT_NEEDED`·`SHOP_SCHEDULE`·`OTHER`). 빼거나 `null`·빈 문자열이면 「미입력」, 모르는 값은 400 field `cancelReason` 「허용하지 않는 값입니다.」(정비소 소유 확인보다 먼저, 05 POL-100 개정). 요청·서버 처리·실패 처리·화면 처리는 18과 같다. 선행 DB 변경 없음(`CANCELED`는 V1에 있음. `IN_PROGRESS`는 39와 같이 V2).
 
 ```json
 { "version": 0 }
+```
+
+(P2-E2 3단계) 사유를 고르면:
+
+```json
+{ "version": 0, "cancelReason": "DONE_ELSEWHERE" }
 ```
 
 ```json
 { "success": true, "data": { "reservationId": 3, "status": "CANCELED", "vehicleId": 2, "version": 1 }, "error": null }
 ```
 
-에러: `NOT_FOUND`, `INVALID_INPUT` (`version` 누락), `INVALID_STATUS_TRANSITION` (끝난 예약), `CONCURRENT_MODIFICATION` (R12). 취소하면 그 차량은 바로 다시 "유효 예약 없음"이 된다(재점검 대상의 "예약 있음"이 사라짐).
+에러: `NOT_FOUND`, `INVALID_INPUT` (`version` 누락, (P2-E2 3단계) 모르는 `cancelReason`), `INVALID_STATUS_TRANSITION` (끝난 예약), `CONCURRENT_MODIFICATION` (R12). 취소하면 그 차량은 바로 다시 "유효 예약 없음"이 된다(재점검 대상의 "예약 있음"이 사라짐).
 
 ### 21 POST `/api/reservations/{reservationId}/no-show` — 노쇼 (P0-나머지)
 
@@ -2385,7 +2391,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | `Suggestion` | `{id, message, evidence, link}` |
 | `ChartSummary` | `{chart, sentences, suggestionIds}` |
 
-**제안 규칙(R2~R13)** — 조건이 풀리면 다음 조회에서 사라진다(저장 없음). 이동만 하고 연락·예약·배정을 자동으로 바꾸지 않는다. 우선순위(1 → 3) 순, **같은 순위는 표 순서**(R2·R3·R6·R7·R8·R9·R13·R10). R6~R13·R10은 `evidence.alternatives`에 대안 2개(R2·R3에는 없음). R2·R3의 조건·문구는 위 P1-보완 표 그대로다.
+**제안 규칙(R2~R13)** — 조건이 풀리면 다음 조회에서 사라진다(저장 없음). 이동만 하고 연락·예약·배정을 자동으로 바꾸지 않는다. 우선순위(1 → 4) 순, **같은 순위는 표 순서**(R2·R3·R6·R7·R8·R9·R13·R10). R6~R13·R10은 `evidence.alternatives`에 대안 2개(R2·R3에는 없음). R2·R3의 조건·문구는 위 P1-보완 표 그대로다.
 
 | id | 우선 | 조건 | `evidence` | link |
 |---|---|---|---|---|
@@ -2419,6 +2425,9 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
   "suggestions": [
     { "id": "R6", "message": "노쇼 뒤 다시 예약·방문·연락이 없는 차량 1대가 있습니다.", "evidence": { "vehicles": 1, "alternatives": ["일정 확인 연락", "다음 점검 시기까지 메모만 남기기"] }, "link": "NO_SHOW_LIST" }
   ],
+  "cancelReasons": { "canceled": 3, "recorded": 2, "notRecorded": 1,
+    "byReason": { "CUSTOMER_SCHEDULE": 1, "DONE_ELSEWHERE": 1, "NOT_NEEDED": 0, "SHOP_SCHEDULE": 0, "OTHER": 0 } },
+  "contactReservations": { "reservedContacts": 3, "linked": 1, "linkedRate": 0.3333, "visited": 0, "pending": 1 },
   "summaries": [
     { "chart": "NO_SHOWS", "sentences": ["노쇼 1건 중 첫 방문 예정이던 예약은 0건입니다.", "노쇼 뒤 30일이 지난 건이 아직 없어 방문 회복은 판단하지 않습니다."], "suggestionIds": ["R6"] }
   ]
