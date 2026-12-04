@@ -1008,6 +1008,7 @@ P0-나머지부터는 `items[]`의 각 항목에 `assignee`가 더해진다(위 
 | purpose.other | boolean | | 기본 false |
 | purpose.memo | string | | ~200자 |
 | assigneeId | number | P0-나머지 ○ | 담당 정비사 id. 그 정비소의 활성 사장·정비사 (X13). P0-핵심은 요청에 이 필드가 없고 서버가 토큰의 계정을 담당으로 채운다 (D-51) |
+| contactLogId | number | | (P2-E2 3단계, 선택) 「예약함」 연락에서 바로 등록하면 그 연락 기록 id. 그 정비소 기록·이 차량 고객의 기록·결과 `RESERVED`·아직 연결되지 않음이어야 하고, 어긋나면 400 `INVALID_INPUT` field `contactLogId`(「연락 기록을 찾을 수 없습니다.」·「이 차량 고객의 연락 기록이 아닙니다.」·「「예약함」 연락 기록만 연결할 수 있습니다.」·「이미 다른 예약과 연결된 연락 기록입니다.」, 차량 소유 404 다음). 다른 정비소 연락 id는 「없음」(격리). 연락 하나에 예약 하나(07 `reservation.contact_log_id`) |
 
 P0-핵심 요청 예시:
 
@@ -1304,7 +1305,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 | API | 메서드·경로 | 책임 | 역할·격리 | 상태 전환·동시 수정 | 선행 DB 변경 |
 |---|---|---|---|---|---|
-| 20 | POST `/api/reservations/{reservationId}/cancel` | 예약 취소 (F-RSV-07). 본문 `{ version }` | 사장·정비사. 남의 예약 404 (X12) | `RESERVED`·`IN_PROGRESS` → `CANCELED`, 시각 전·후. 6장 상태 변경 공통. P1-보완(㉑, V5): 취소 시각 `canceled_at`(07 3.8)에 서버 시각을 남긴다 | `IN_PROGRESS`는 V2 (39와 같음) |
+| 20 | POST `/api/reservations/{reservationId}/cancel` | 예약 취소 (F-RSV-07). 본문 `{ version, cancelReason? }` — P2-E2 3단계부터 `cancelReason`(선택): `CUSTOMER_SCHEDULE`·`DONE_ELSEWHERE`·`NOT_NEEDED`·`SHOP_SCHEDULE`·`OTHER`, 빼면 「미입력」, 모르는 값은 400 field `cancelReason` 「허용하지 않는 값입니다.」(소유 확인보다 먼저, 05 POL-100 개정) | 사장·정비사. 남의 예약 404 (X12) | `RESERVED`·`IN_PROGRESS` → `CANCELED`, 시각 전·후. 6장 상태 변경 공통. P1-보완(㉑, V5): 취소 시각 `canceled_at`(07 3.8)에 서버 시각을 남긴다 | `IN_PROGRESS`는 V2 (39와 같음) |
 | 21 | POST `/api/reservations/{reservationId}/no-show` | 노쇼 (F-RSV-08). 본문 `{ version }` | 사장·정비사. 남의 예약 404 (X12) | `RESERVED` + 시각 지남 → `NO_SHOW` (R6). 6장 공통 | V2: status CHECK `NO_SHOW` |
 | 22 | PATCH `/api/customers/{customerId}` | 고객명·연락처·동의 수정 (F-CUS-06). 보낸 필드만 | 사장·정비사. 남의 고객 404 (X12) | 요청에 `version` 필수, 다르면 409 `CONCURRENT_MODIFICATION` (POL-124) | V2: `customer.version` |
 | 23 | PATCH `/api/vehicles/{vehicleId}` | 차량번호·차종·연식·최근 주행거리 수정 (F-CUS-06). 고객은 바꾸지 않음 | 사장·정비사. 남의 차량 404 (X12) | 22와 같음 | V2: `vehicle.version` |
@@ -1318,7 +1319,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 37 | PATCH `/api/records/{recordId}` | 정비 기록 수정 (F-MNT-04). 보낸 필드만. 삭제 없음 | 사장은 전체, 정비사는 본인 담당·방문일 기준 3일 이내. 남의 기록 404 (X14) | 요청에 `version` 필수, 다르면 409 `CONCURRENT_MODIFICATION`. P1: 익명화 고객 차량의 기록은 409 `INVALID_STATUS_TRANSITION`(`version`·권한 확인보다 먼저, K22) | V2: `maintenance_record.updated_at·version`, `maintenance_record_revision` |
 | 38 | GET `/api/records/{recordId}/revisions` | 정비 기록 수정 이력 (F-MNT-04) | 사장·정비사. 남의 기록 404 (X14) | — | V2: 37과 같음 |
 | 39 | POST `/api/reservations/{reservationId}/start` | 방문 접수 (F-RSV-09). 차량 도착 | 사장·정비사. 남의 예약 404 (X14) | `RESERVED` → `IN_PROGRESS`, 시각 전·후. 요청에 `version` 필수. 6장 공통 | V2: status CHECK `IN_PROGRESS` |
-| 40 | POST `/api/reservations/{reservationId}/correct` | 지난 예약 정정 (F-RSV-10): 상태·메모 | 상태 정정은 사장, 메모는 사장·담당 정비사(예약 날짜 + 3일 이내). 남의 예약 404 (X14) | 허용표 밖 409 `INVALID_STATUS_TRANSITION`. P1: 익명화 고객 차량의 예약도 409 `INVALID_STATUS_TRANSITION`(끝난 예약·`version`·권한 확인보다 먼저, K22). 요청에 `version` 필수. P1-보완(㉑, V5): `CANCELED`로 정정하면 `canceled_at`(07 3.8)에 서버 시각을 넣고, `CANCELED`에서 다른 상태로 정정하면 비운다 | V2: `reservation_revision` |
+| 40 | POST `/api/reservations/{reservationId}/correct` | 지난 예약 정정 (F-RSV-10): 상태·메모 | 상태 정정은 사장, 메모는 사장·담당 정비사(예약 날짜 + 3일 이내). 남의 예약 404 (X14) | 허용표 밖 409 `INVALID_STATUS_TRANSITION`. P1: 익명화 고객 차량의 예약도 409 `INVALID_STATUS_TRANSITION`(끝난 예약·`version`·권한 확인보다 먼저, K22). 요청에 `version` 필수. P1-보완(㉑, V5): `CANCELED`로 정정하면 `canceled_at`(07 3.8)에 서버 시각을 넣고, `CANCELED`에서 다른 상태로 정정하면 비운다. P2-E2 3단계: 정정으로는 취소 사유를 받지 않는다 — 정정으로 취소가 되면 「미입력」, 취소에서 벗어나면 `cancel_reason`을 비운다 | V2: `reservation_revision` |
 | 41 | GET `/api/reservations/{reservationId}/revisions` | 예약 재배정·정정 이력 (F-RSV-06·10) | 사장·정비사. 남의 예약 404 (X14) | — | V2: 40과 같음 |
 | 42 | GET `/api/reservations/summary?from=&to=` | 월 보기의 날짜별 건수·상태별 건수 (F-RSV-05) | 사장·정비사. 토큰의 정비소만 | — | 없음 |
 
@@ -2344,6 +2345,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | E2 1단계 | chagok-backend#242·chagok-frontend#232 | `includesToday`·`comparison`·`summaries` + 최대 기간 366일 | 9개(TREND·STATUS·WEEKDAY_HOUR·VISITS·CONTACTS·CANCELED_NOT_REBOOKED·CANCELLATIONS·ITEMS·ASSIGNEES) | R2·R3 |
 | E2 2단계 | chagok-backend#243·chagok-frontend#233 | `byWeekdayHourOutcome`·`noShows`, `contacts.absentFollowUp`, `cancellations.visitedWithin30Days`·`cancellations.repeatVehicles` | +NO_SHOWS (10개) | +R6·R7·R8·R9·R13 |
 | E3 | chagok-backend#244·chagok-frontend#234 | `maintenance`·`assigneeLoads`·`vehicles` | +MAINTENANCE·VEHICLE_MODELS·VEHICLE_BANDS (13개) | — |
+| E2 3단계 | chagok-backend#251·chagok-frontend#241 | `cancelReasons`·`contactReservations` (요청: 16 `contactLogId`, 20 `cancelReason`) | — (CANCELLATIONS에 R10 id) | +R10 |
 
 **공통 규칙(더함)**
 - 익명화·비활성 고객·차량은 집계 건수에는 들고 **업무 목록과 R2·R3·R6에서는 빠진다**(57과 같은 「활성 고객의 활성 차량」). R7·R8·R9·R13은 집계 기반이라 거르지 않는다. 목록에 연락처는 싣지 않는다.
@@ -2364,6 +2366,8 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | `vehicles` `{byModel[≤10], otherVisits, yearBands, hiddenYearBands, unknownYear, mileageBands, hiddenMileageBands, unknownMileage, top[≤10], makerFuel}` | 차종 = 입력한 모델명 그대로(앞뒤 공백만 지움, `null` = 미입력), 방문 많은 순 10개, `otherVisits` = 나머지 차종 방문 합. 구간 = 기간 안 교체를 연식 5년(5의 배수 연도부터, 예 2015~2019)·기록 당시 주행거리 5만 km(0부터, 예 0~49,999) 구간으로(양 끝 포함, `unknown…` = 연식·주행거리 미기록 교체 수), **교체 5건 미만 구간은 싣지 않고 `hidden…`에 센다**. `top` = 전체 기간 누적 방문 많은 활성 차량. `makerFuel`은 항상 `"NOT_AVAILABLE"`(차량 기록에 제조사·연료 없음). 공식 교체 주기·고장률이 아니다 |
 | `comparison[]` `{key, unit, current, previous, currentBase, previousBase, change, comparable, direction}` | 직전 기간 비교 7개(RESERVATIONS·CANCEL_RATE·NO_SHOW_RATE·VISITS·RETURNING_RATE·CONTACTS·RESERVED_RESULT_RATE). RATE는 두 분모 모두 5 이상일 때만 `comparable`, `direction`은 RATE \|change\| ≥ 0.05 · COUNT \|change\| ≥ 2일 때 UP·DOWN, 아니면 SAME, 비교 불가면 null. 노쇼율 분모는 두 기간 모두 지금 기준 지난 예약 |
 | `summaries[]` `{chart, sentences[1~2], suggestionIds}` | 차트별 서버 요약 문장(규칙·문장 틀, 같은 응답이면 같은 문장). 데이터 0건이면 그 차트의 「…없습니다」 한 문장 |
+| `cancelReasons` `{canceled, recorded, notRecorded, byReason}` | (3단계) 기간 안 예약 시각인 취소(`byStatus.CANCELED`와 같은 집합)의 취소 사유 구성. `byReason` = 5개 사유 → 건수(0 포함). 사유는 직원이 고른 분류(선택값)라 원인 판정이 아니고, 고르지 않았거나 기능 전 취소는 `notRecorded` |
+| `contactReservations` `{reservedContacts, linked, linkedRate, visited, pending}` | (3단계) 기간 안 결과 「예약함」 연락 기록(분모) 중 그 연락에서 바로 등록한 예약(16 `contactLogId`)이 있는 것·그 예약이 방문 완료·아직 예약/진행중. **전환율이 아니다** — 연결 기능 전 기록·따로 등록한 예약은 세지 않는다. `linkedRate` 분모 0이면 null |
 
 **더하는 하위 모양**
 
@@ -2381,7 +2385,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | `Suggestion` | `{id, message, evidence, link}` |
 | `ChartSummary` | `{chart, sentences, suggestionIds}` |
 
-**제안 규칙(R2~R13)** — 조건이 풀리면 다음 조회에서 사라진다(저장 없음). 이동만 하고 연락·예약·배정을 자동으로 바꾸지 않는다. 우선순위(1 → 3) 순, **같은 순위는 표 순서**(R2·R3·R6·R7·R8·R9·R13). R6~R13은 `evidence.alternatives`에 대안 2개(R2·R3에는 없음). R2·R3의 조건·문구는 위 P1-보완 표 그대로다.
+**제안 규칙(R2~R13)** — 조건이 풀리면 다음 조회에서 사라진다(저장 없음). 이동만 하고 연락·예약·배정을 자동으로 바꾸지 않는다. 우선순위(1 → 3) 순, **같은 순위는 표 순서**(R2·R3·R6·R7·R8·R9·R13·R10). R6~R13·R10은 `evidence.alternatives`에 대안 2개(R2·R3에는 없음). R2·R3의 조건·문구는 위 P1-보완 표 그대로다.
 
 | id | 우선 | 조건 | `evidence` | link |
 |---|---|---|---|---|
@@ -2390,6 +2394,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | R8 | 3 | 칸 취소+노쇼 ≥ 3, 칸 total ≥ 5, 칸 비율 ≥ 전체 비율 × 2(전체 total ≥ 5) — 가장 높은 칸 하나, 「원인은 기록만으로 알 수 없습니다」 | `weekday`, `hour`, `cellRate`, `allRate`, `alternatives` | `RESERVATIONS_TAB` |
 | R9 | 3 | 당일·1~2일 전 취소 비중이 직전 기간보다 10%p 이상 큼(두 기간 `withTime` ≥ 5) | `current`, `previous`, `alternatives` | `RESERVATIONS_TAB` |
 | R13 | 3 | 지금 ~ 7일 뒤 예약·진행중 ≥ 5이고 한 담당 비중 ≥ 60% — 「업무 평가가 아니라 일정 조정 참고」 | `staffId`, `share`, `alternatives` | `WORK_TAB` |
+| R10 | 4 | (3단계) 사유를 고른 취소 ≥ 5이고 한 사유 비중 ≥ 40%(가장 많은 사유 하나, 같으면 사유 순서) — 「사유는 직원이 고른 분류라 원인을 단정하지는 않습니다」 | `reason`, `share`, `recorded`, `alternatives` | `RESERVATIONS_TAB` |
 
 `summaries[].chart` 13개: TREND·STATUS·WEEKDAY_HOUR·VISITS·CONTACTS·CANCELED_NOT_REBOOKED·CANCELLATIONS·ITEMS·ASSIGNEES·NO_SHOWS·MAINTENANCE·VEHICLE_MODELS·VEHICLE_BANDS(순서 고정은 아님 — 화면은 키로 찾는다).
 
