@@ -41,7 +41,7 @@ com.wanted.chagok
 │   └── web/                 RequestIdFilter(요청 ID 로그), PageLimit(쪽 크기 상한), MileageRange(주행거리 범위)
 │
 ├── domain/                  업무 도메인. 표를 가진다
-│   ├── shop/                shop
+│   ├── shop/                shop, (P2-E1) shop_business_hours·shop_closure·shop_change_log 사업장정보·운영시간 API 67~69·72·73, 운영시간 판정 BusinessCalendar 한 곳(chagok-docs#335)
 │   ├── account/             staff, platform_admin, 로그인
 │   ├── customer/            customer + vehicle (고객 1:N 차량, 한 덩어리)
 │   ├── item/                service_item (정비 항목·주기)
@@ -53,9 +53,10 @@ com.wanted.chagok
 └── screen/                  화면 조립 + 여러 도메인을 묶는 판정·쓰기(D-74). 표 없음. 아무도 import하지 않음
     ├── target/              재점검 대상 목록 (시나리오 A). (P1) 문자 초안 API 28, 대상 목록의 「연락함」 날짜 `contactedAt`(chagok-docs#263)
     ├── visit/               방문·정비 기록 미리보기의 항목 상태·추가 점검 안내 (시나리오 B), 차량 상세의 항목 상태, 고객 상세 API 07(차량별 dueCount·soonCount, chagok-docs#96), (P1) 고객 목록 API 05와 07의 고객 지표 lastVisitDate·visitCount·hasUpcomingCheck(F-CUS-09, chagok-docs#217)
-    ├── booking/             예약 상세 패널: 예약 + 고객·차량 + 최근 정비 이력 + 점검 주기 요약 (기획안 v9)
+    ├── booking/             예약 상세 패널: 예약 + 고객·차량 + 최근 정비 이력 + 점검 주기 요약 (기획안 v9). (P2-E1) 예약 16·19의 운영시간 확인 창구 reservation.api BusinessHoursForBooking의 구현(BusinessHoursForBookingAdapter → shop.api)
     ├── admin/               (P1) 정비소 개설 API 32: shop·사장 staff·기본 service_item을 한 트랜잭션으로 (D-74)
-    └── lifecycle/           (P1) 고객·차량·정비사 비활성화·삭제·익명화 판정 API 43~50: 정비 이력·유효 예약·마지막 방문일 확인 후 각 도메인 쓰기 (D-74)
+    ├── lifecycle/           (P1) 고객·차량·정비사 비활성화·삭제·익명화 판정 API 43~50: 정비 이력·유효 예약·마지막 방문일 확인 후 각 도메인 쓰기 (D-74)
+    └── businesshours/       (P2-E1) 운영시간 저장 API 70·임시 휴무 추가 API 71: shop.api로 저장한 뒤 걸린 예약(예약·차량·고객·담당 이름)을 붙여 돌려줌 (chagok-docs#335)
 ```
 
 ### 도메인 하나의 안쪽
@@ -78,7 +79,7 @@ domain/customer/
 - 다른 도메인에 값이 필요해지면 `api`에 메서드를 **추가**한다(기존 메서드 시그니처는 바꾸지 않는다).
 - `controller/dto`의 응답 record는 그 화면 전용이다. 다른 도메인이 계산 재료로 쓰지 않는다(그럴 땐 `api`).
 
-> **회고와 다른 선택 (이유 표시):** 회고 3-1은 계약 인터페이스를 "쓰는 쪽"에 두라고 했다. 여기서는 "주는 쪽의 `api` 패키지"에 둔다. 쓰는 쪽에 두면 주는 쪽이 쓰는 쪽 패키지를 import해야 해서 2번 규칙(방향 = 외래키 방향)이 뒤집히고, 짧은 기간에 팀이 익히기도 어렵다. 1팀이 겪은 "경계가 덜 끊김"은 계약 안에 Entity가 섞여서였으므로, `api`에 record·enum만 두는 규칙으로 막는다. 예외: `global/auth`의 `AccountStatusReader`(3장 규칙 표, chagok-docs#207)는 쓰는 쪽인 `global`에 둔다.
+> **회고와 다른 선택 (이유 표시):** 회고 3-1은 계약 인터페이스를 "쓰는 쪽"에 두라고 했다. 여기서는 "주는 쪽의 `api` 패키지"에 둔다. 쓰는 쪽에 두면 주는 쪽이 쓰는 쪽 패키지를 import해야 해서 2번 규칙(방향 = 외래키 방향)이 뒤집히고, 짧은 기간에 팀이 익히기도 어렵다. 1팀이 겪은 "경계가 덜 끊김"은 계약 안에 Entity가 섞여서였으므로, `api`에 record·enum만 두는 규칙으로 막는다. 예외: `global/auth`의 `AccountStatusReader`(3장 규칙 표, chagok-docs#207)는 쓰는 쪽인 `global`에 둔다. (P2-E1) `reservation.api`의 `BusinessHoursForBooking`도 쓰는 쪽인 `reservation`에 두고 `screen/booking`이 구현한다(3장 규칙 표, 사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857).
 
 ---
 
@@ -96,6 +97,8 @@ screen/booking ─┤   (booking: reservation.api·customer.api·maintenance.api
                 └──▶ cycle
 screen/admin·lifecycle (P1, D-74) ──▶ admin: shop.api·account.api·item.api / lifecycle: customer.api·account.api·maintenance.api·reservation.api·contact.api (contact.api는 45 삭제의 연락 기록 이력 확인(읽기)과 49 익명화 때 연락 기록 메모 비우기(쓰기), chagok-backend#154·#155)
 screen/stats (P1, F-STAT-01) ──▶ customer.api, maintenance.api   (신규 고객 수·방문 판정, chagok-docs#216 3번)
+screen/businesshours (P2-E1) ──▶ shop.api·reservation.api·customer.api·account.api   (70·71 저장은 shop.api ShopHoursEditor, 걸린 예약의 판정은 shop.api, 예약·차량·고객·담당 이름은 각 api 읽기. chagok-backend#249)
+screen/booking (P2-E1) ──▶ shop.api   (reservation.api BusinessHoursForBooking 구현: 16·19 운영시간 판정·정비소 공유 잠금을 shop.api ShopReader로. chagok-backend#252)
 
 maintenance ────┬──▶ customer.api     (차량이 우리 정비소 것인지)
                 ├──▶ item.api         (항목이 있는지)
@@ -123,6 +126,7 @@ customer, item, shop, cycle ──▶ (다른 도메인 없음. contact를 부�
 | shop_id는 `global/auth`의 로그인 정보에서 | 도메인들이 shop 도메인을 부를 필요가 없다 |
 | 여러 도메인을 묶는 판정·쓰기는 `screen`에서 (D-74, chagok-docs#221) | 한 도메인이 다른 도메인 값을 알아야 거절할 수 있거나(고객 삭제의 「정비 이력 있음」, 정비사 비활성화의 「담당 유효 예약 있음」) 여러 도메인 표를 한 번에 만들어야 할 때(정비소 개설), 표에 없는 방향을 더하지 않고 `screen`이 각 `api`를 읽어 판정한 뒤 각 `api`의 쓰기 메서드를 부른다. 도메인은 자기 표만 바꾼다. 자기 상태로 판단하는 규칙은 그대로 Entity에 둔다(5장) |
 | `global/auth`의 `AccountStatusReader`는 `account`가 구현한다 (P1, chagok-docs#207) | 계정 상태 확인(08 0.6)은 역할 확인보다 먼저 Security 필터에서 돌아야 하지만 판정 값은 `account`에 있다. 그래서 `global/auth`에 인터페이스와 필터를 두고 `account/service`가 구현한다. **이 한 곳만 허용하는 의존 역전**이며, 다른 도메인 값이 global에 필요해지면 `결정` 이슈로 올린다. 업무 판정은 `account`, global에는 필터와 상태별 허용 URL 표만 둔다(판정 없음, 11 3.3.1) |
+| 예약 16·19의 운영시간 확인은 `reservation.api`의 창구를 `screen/booking`이 구현한다 (P2-E1, 사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857) | 예약 등록·변경 안에서 운영시간을 봐야 하지만 표에 `reservation → shop` 방향이 없다. 그래서 `reservation.api`에 `BusinessHoursForBooking`(interface, 값만 주고받음)을 두고, 구현 `BusinessHoursForBookingAdapter`는 두 `api`를 함께 쓸 수 있는 `screen/booking`에 둔다. 판정은 `shop.api` 한 곳(`BusinessCalendar`)이라 70·71의 걸린 예약 안내와 같은 답이다. 위 도메인 화살표 표는 바뀌지 않는다(chagok-backend#252). **이 창구 한 곳에 한정**하고, 같은 방식이 또 필요하면 `결정` 이슈로 따로 정한다(`AccountStatusReader` 선례) |
 
 ---
 
