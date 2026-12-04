@@ -102,7 +102,8 @@ maintenance ────┬──▶ customer.api     (차량이 우리 정비�
                 └──▶ account.api        (담당 정비사가 우리 정비소 사람인지, D-55)
 reservation ────┬──▶ customer.api
                 ├──▶ item.api         (예약 목적 항목, D-38)
-                └──▶ account.api        (담당 정비사가 우리 정비소 사람인지, D-51)
+                ├──▶ account.api        (담당 정비사가 우리 정비소 사람인지, D-51)
+                └──▶ contact.api        (P2-E2 3단계: 「예약함」 연락에서 등록한 예약의 그 연락 확인, FK reservation.contact_log_id 방향)
 account ────────────▶ shop.api
 contact (P1) ───────▶ customer.api     (고객이 우리 정비소 것인지, chagok-docs#263 (a))
 screen/target (P1) ─▶ contact.api      (「연락함」 꼬리표용 최근 연락일. 읽기는 screen/target만, chagok-docs#263 (a))
@@ -284,7 +285,7 @@ ESLint로 고정 (`eslint.config.js`에 추가, `@/` = `src/` 별칭 전제):
 | `global은_domain과_screen을_모른다` | global → domain·screen 의존 금지 |
 | `screen은_아무도_import하지_않는다` | screen 밖에서 screen 의존 금지 (domain → screen 포함) |
 | `다른_도메인은_api로만` (도메인별, `cycle` 포함) | 다른 도메인의 `api` 밖(Entity·Repository·Service·DTO) 의존 금지. `cycle`도 `cycle.api`로만 부른다 |
-| `도메인_의존_방향` (도메인별) | 3장 표에 없는 도메인 간 의존 금지 (`reservation → account.api`, `maintenance → account.api` 허용 포함) |
+| `도메인_의존_방향` (도메인별) | 3장 표에 없는 도메인 간 의존 금지 (`reservation → account.api`, `maintenance → account.api`, (P2) `reservation → contact.api` 허용 포함) |
 | `도메인_사이_순환_없음` | 도메인 사이 순환 금지 |
 | `cycle은_순수_계산이다` | cycle → 다른 도메인·Spring·JPA 금지 |
 | `Controller는_Repository를_직접_쓰지_않는다` | |
