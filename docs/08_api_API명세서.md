@@ -197,11 +197,11 @@ DB 제약 위반의 처리 (M1 결정 A): `CONFLICT`는 사용자가 고칠 수 
 | 13 | GET | `/api/items` | F-MNT-01, F-RSV-01 | P0-핵심 | 사장·정비사 |
 | 14 | GET | `/api/targets` | F-TGT-01 | P0-핵심 | 사장·정비사 |
 | 15 | GET | `/api/reservations` | F-RSV-02·05 | P0-핵심 (`assignee`·`assigneeId` 쿼리는 P0-나머지부터) | 사장·정비사 |
-| 16 | POST | `/api/reservations` | F-RSV-01 | P0-핵심 (`assigneeId`는 P0-나머지부터) | 사장·정비사 |
+| 16 | POST | `/api/reservations` | F-RSV-01 | P0-핵심 (`assigneeId`는 P0-나머지부터, 선택 `contactLogId`는 P2-E2 3단계) | 사장·정비사 |
 | 17 | GET | `/api/reservations/{reservationId}/panel` | F-RSV-03 | P0-핵심 (`assignee`는 P0-나머지부터) | 사장·정비사 |
 | 18 | POST | `/api/reservations/{reservationId}/complete` | F-RSV-04 | P0-핵심 (진행중에서 완료는 P0-나머지) | 사장·정비사 |
 | 19 | PATCH | `/api/reservations/{reservationId}` | F-RSV-06 | P0-핵심 (`assigneeId` 재배정은 P0-나머지부터) | 사장·정비사 |
-| 20 | POST | `/api/reservations/{reservationId}/cancel` | F-RSV-07 | P0-나머지 | 사장·정비사 |
+| 20 | POST | `/api/reservations/{reservationId}/cancel` | F-RSV-07 | P0-나머지 (선택 `cancelReason`은 P2-E2 3단계) | 사장·정비사 |
 | 21 | POST | `/api/reservations/{reservationId}/no-show` | F-RSV-08 | P0-나머지 | 사장·정비사 |
 | 22 | PATCH | `/api/customers/{customerId}` | F-CUS-06 | P0-나머지 | 사장·정비사 |
 | 23 | PATCH | `/api/vehicles/{vehicleId}` | F-CUS-06 | P0-나머지 | 사장·정비사 |
@@ -1052,7 +1052,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 
 서버가 확인하는 순서: 형식(필수 누락·타입·길이, 400, 18~23·37·39·40과 같은 공통 순서. `purpose.memo` 200자 초과도 여기서 400) → 차량 소유(`getOwned`, 아니면 404) → (P2-E2 3단계, `contactLogId`가 있을 때) 연락 연결 확인(400 field `contactLogId` — 그 정비소 기록 → 이 차량 고객 → 결과 `RESERVED` → 아직 연결 안 됨 순, 같은 연락의 동시 연결은 고객 행 잠금으로 줄을 서 뒤 요청이 「이미 연결됨」 400) → 입력 검증(30분 단위·항목, P0-나머지부터 `assigneeId` 포함, 400) → 날짜 ≥ 오늘(400) → 같은 차량 유효 예약 1건(`RESERVED` + 날짜 ≥ 오늘, 또는 `IN_PROGRESS`, 409) → (P0-나머지) 담당 중복(같은 담당 + 같은 시작 시각의 유효 예약, 409). 소요 시간이 없어 10:00 예약은 10:30 예약을 막지 않는다(시작 시각만 비교). 같은 시각 다른 담당은 허용한다. 예약 행과 예약 목적 행은 한 트랜잭션으로 저장하고 `version`은 0에서 시작한다.
 
-에러: `NOT_FOUND` (X4), `INVALID_INPUT` (R1, 항목 X11, P0-나머지부터 `assigneeId` 누락·없음·남의 것·비활성 X13), `INVALID_STATUS_TRANSITION` (P1 비활성 고객·차량, F-CUS-10), `RESERVATION_PAST_DATE` (R2), `RESERVATION_ACTIVE_EXISTS` (R3), `MECHANIC_SLOT_CONFLICT` (P0-나머지, R15)
+에러: `NOT_FOUND` (X4), `INVALID_INPUT` (R1, 항목 X11, P0-나머지부터 `assigneeId` 누락·없음·남의 것·비활성 X13, P2-E2 3단계부터 `contactLogId` 없음·남의 것·다른 고객·`RESERVED` 아님·이미 연결됨), `INVALID_STATUS_TRANSITION` (P1 비활성 고객·차량, F-CUS-10), `RESERVATION_PAST_DATE` (R2), `RESERVATION_ACTIVE_EXISTS` (R3), `MECHANIC_SLOT_CONFLICT` (P0-나머지, R15)
 
 `RESERVATION_ACTIVE_EXISTS`는 기존 예약 번호를 함께 준다. 화면은 그 예약의 상세 패널을 열어 확인·변경하게 한다(전화 예약 중 기존 예약 발견, 02 2.2):
 
@@ -2354,7 +2354,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | E2 3단계 | chagok-backend#251·chagok-frontend#241 | `cancelReasons`·`contactReservations` (요청: 16 `contactLogId`, 20 `cancelReason`) | — (CANCELLATIONS에 R10 id) | +R10 |
 
 **공통 규칙(더함)**
-- 익명화·비활성 고객·차량은 집계 건수에는 들고 **업무 목록과 R2·R3·R6에서는 빠진다**(57과 같은 「활성 고객의 활성 차량」). R7·R8·R9·R13은 집계 기반이라 거르지 않는다. 목록에 연락처는 싣지 않는다.
+- 익명화·비활성 고객·차량은 집계 건수에는 들고 **업무 목록과 R2·R3·R6에서는 빠진다**(57과 같은 「활성 고객의 활성 차량」). R7·R8·R9·R13·R10은 집계 기반이라 거르지 않는다. 목록에 연락처는 싣지 않는다.
 - **`Recovery` `{observed, count, rate, pending}`** — 분모 판정: 사건 날짜 + N일째가 오늘보다 앞이면 관찰 끝(`observed`), 아니면 `pending`(미회복으로 보지 않음). `rate` = `count`/`observed`(0이면 null). 셈 창: 연락·재예약은 **사건 시각 뒤**(같은 날 포함) ~ N일째 날, 방문·교체는 사건 날짜 **다음 날** ~ N일째 날.
 - **반복**(취소·노쇼): 예약 시각이 (오늘 − 12개월) 00:00 이후(상한 없음, B2a 노쇼 횟수와 같은 기간)인 그 상태 예약이 같은 차량에 2회 이상.
 
@@ -2373,7 +2373,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | `comparison[]` `{key, unit, current, previous, currentBase, previousBase, change, comparable, direction}` | 직전 기간 비교 7개(RESERVATIONS·CANCEL_RATE·NO_SHOW_RATE·VISITS·RETURNING_RATE·CONTACTS·RESERVED_RESULT_RATE). RATE는 두 분모 모두 5 이상일 때만 `comparable`, `direction`은 RATE \|change\| ≥ 0.05 · COUNT \|change\| ≥ 2일 때 UP·DOWN, 아니면 SAME, 비교 불가면 null. 노쇼율 분모는 두 기간 모두 지금 기준 지난 예약 |
 | `summaries[]` `{chart, sentences[1~2], suggestionIds}` | 차트별 서버 요약 문장(규칙·문장 틀, 같은 응답이면 같은 문장). 데이터 0건이면 그 차트의 「…없습니다」 한 문장 |
 | `cancelReasons` `{canceled, recorded, notRecorded, byReason}` | (3단계) 기간 안 예약 시각인 취소(`byStatus.CANCELED`와 같은 집합)의 취소 사유 구성. `byReason` = 5개 사유 → 건수(0 포함). 사유는 직원이 고른 분류(선택값)라 원인 판정이 아니고, 고르지 않았거나 기능 전 취소는 `notRecorded` |
-| `contactReservations` `{reservedContacts, linked, linkedRate, visited, pending}` | (3단계) 기간 안 결과 「예약함」 연락 기록(분모) 중 그 연락에서 바로 등록한 예약(16 `contactLogId`)이 있는 것·그 예약이 방문 완료·아직 예약/진행중. **전환율이 아니다** — 연결 기능 전 기록·따로 등록한 예약은 세지 않는다. `linkedRate` 분모 0이면 null |
+| `contactReservations` `{reservedContacts, linked, linkedRate, visited, pending}` | (3단계) 기간 안 결과 「예약함」 연락 기록(분모) 중 그 연락에서 바로 등록한 예약(16 `contactLogId`)이 있는 것·그 예약이 방문 완료·아직 예약/진행중. **전환율이 아니다** — 연결 기능 전 기록·따로 등록한 예약은 세지 않는다. `linkedRate` 분모 0이면 null. 연결된 예약이 취소·노쇼가 돼도 연락은 연결된 채 남고 다시 연결하지 않는다(새 예약은 연결 없이 등록) — 그래서 `linked − visited − pending` = 연결된 예약이 취소·노쇼로 끝난 수 |
 
 **더하는 하위 모양**
 
@@ -2400,7 +2400,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | R8 | 3 | 칸 취소+노쇼 ≥ 3, 칸 total ≥ 5, 칸 비율 ≥ 전체 비율 × 2(전체 total ≥ 5) — 가장 높은 칸 하나, 「원인은 기록만으로 알 수 없습니다」 | `weekday`, `hour`, `cellRate`, `allRate`, `alternatives` | `RESERVATIONS_TAB` |
 | R9 | 3 | 당일·1~2일 전 취소 비중이 직전 기간보다 10%p 이상 큼(두 기간 `withTime` ≥ 5) | `current`, `previous`, `alternatives` | `RESERVATIONS_TAB` |
 | R13 | 3 | 지금 ~ 7일 뒤 예약·진행중 ≥ 5이고 한 담당 비중 ≥ 60% — 「업무 평가가 아니라 일정 조정 참고」 | `staffId`, `share`, `alternatives` | `WORK_TAB` |
-| R10 | 4 | (3단계) 사유를 고른 취소 ≥ 5이고 한 사유 비중 ≥ 40%(가장 많은 사유 하나, 같으면 사유 순서) — 「사유는 직원이 고른 분류라 원인을 단정하지는 않습니다」 | `reason`, `share`, `recorded`, `alternatives` | `RESERVATIONS_TAB` |
+| R10 | 4 | (3단계) 사유를 고른 취소(`cancelReasons.recorded`) ≥ 5이고, 그중 한 사유 비중(그 사유 건수 ÷ `recorded`) ≥ 40%(가장 많은 사유 하나, 같으면 사유 순서) — 「사유는 직원이 고른 분류라 원인을 단정하지는 않습니다」 | `reason`, `share`, `recorded`, `alternatives` | `RESERVATIONS_TAB` |
 
 `summaries[].chart` 13개: TREND·STATUS·WEEKDAY_HOUR·VISITS·CONTACTS·CANCELED_NOT_REBOOKED·CANCELLATIONS·ITEMS·ASSIGNEES·NO_SHOWS·MAINTENANCE·VEHICLE_MODELS·VEHICLE_BANDS(순서 고정은 아님 — 화면은 키로 찾는다).
 
