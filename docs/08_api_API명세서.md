@@ -21,11 +21,12 @@
 | 로그인 아이디 (01·02, D-72) | `loginId`는 **대소문자를 구분하지 않고** 찾는다(`OWNER_A` = `owner_a`). 비교는 DB 콜레이션 `utf8mb4_0900_ai_ci`(07 6.1)를 따르고 `login_id` UNIQUE도 같은 기준이다(악센트·전각 차이도 같게 볼 수 있다). 서버는 받은 값을 바꾸지 않는다(**앞뒤 공백 자르기**·소문자 변환 없음, `" owner_a "`는 401 `LOGIN_FAILED`). 아이디 앞뒤 공백은 화면(S-01)이 보내기 전에 자른다. 비밀번호는 대소문자를 구분하고 자르지 않는다. 신규 아이디 규칙(P1, 05 11장)은 따로다 |
 | 날짜 | `"2026-11-24"` (DATE) |
 | 일시 | `"2026-11-24T10:00:00"` (Asia/Seoul, 시간대 표기 없음) |
-| 목록 쪽 나누기 | `?page=0&size=20` (M1 설계 확정). 생략하면 page 0·size 20. size 최대 50 — 50을 넘으면 서버가 50으로 줄인다(`PageLimit`, 응답 `size`도 50). page 음수, size 0 이하, 숫자가 아닌 값은 400 `INVALID_INPUT`. 쪽 나누기를 쓰는 API는 05·11과 (P1) 48뿐 (14는 전부, 15는 기간, 13·25는 `data`가 배열, 36은 `data.items`) |
+| 목록 쪽 나누기 | `?page=0&size=20` (M1 설계 확정). 생략하면 page 0·size 20. size 최대 50 — 50을 넘으면 서버가 50으로 줄인다(`PageLimit`, 응답 `size`도 50). page 음수, size 0 이하, 숫자가 아닌 값은 400 `INVALID_INPUT`. 쪽 나누기를 쓰는 API는 05·11과 (P1) 48, (P2-E5) 74뿐 (14는 전부, 15는 기간, 13·25는 `data`가 배열, 36은 `data.items`) |
+| 목록 검색·정렬·마지막 쪽 (P2-E5, D-101, chagok-docs#335 확정 issuecomment-7396178143) | 기존 쪽 나누기 계약을 넓히기만 한다(빠진 값은 지금과 같게 동작). ① **마지막 쪽 맞춤**: 05·11·48·(P2-E5) 74는 요청 `page`가 마지막 쪽보다 크면 마지막 쪽을 돌려주고 응답 `page`가 실제 쪽이다(결과가 없으면 0쪽·`items: []`. 예전에는 빈 목록). ② **`sort=필드,방향`**(05·48·74): 하나만 받는다. 방향은 `asc`·`desc`(대소문자 무시). `필드`만 주면 그 필드의 기본 방향, `sort`가 없거나 비면 API 기본 정렬, `필드,`처럼 방향 칸이 비면 400. 허용 필드는 각 API 절의 표. 허용하지 않는 필드·방향, 쉼표가 둘 이상이면 400 `INVALID_INPUT` + `fieldErrors[].field = "sort"`(「허용하지 않는 정렬입니다.」). 정렬 값이 없는(null) 행은 방향과 관계없이 맨 뒤, 같은 값은 id 내림차순(48만 예외로 고객 id 오름차순, 8.4). 쪽을 넘겨도 순서는 검색 결과 전체 기준이다. ③ **`totalAll`**(05·48·74 응답): 검색어 `q` 없이 센 그 목록의 전체 수(`includeInactive`는 요청 그대로). 화면이 「데이터 없음」과 「검색 결과 없음」을 가르는 데 쓴다. ④ 11은 ①만(`sort`·`totalAll` 없음). 표시 개수 선택지(10·20·50)는 화면(09) 일이고 서버 `size` 규칙은 위 행 그대로 |
 | 정비소 | 요청에 `shopId`를 받지 않는다. 토큰의 `shop_id`만 쓴다 (I-3) |
 | 공통 오류 | 정비소 API(03~23, 36~52, 그 밖의 P1 정비소 API)는 모두 401 `AUTH_REQUIRED`(토큰 없음·만료)·403 `FORBIDDEN`(서비스 관리자 토큰)·500 `INTERNAL_ERROR`가 날 수 있다. P1부터 403 `PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`·`ACCOUNT_INACTIVE`(0.6)도 날 수 있고, 정지된 정비소의 정비소 API는 03을 포함해 모두 403 `SHOP_SUSPENDED`(0.6 1b)가 날 수 있다. 서비스 관리자 API(31~35)는 사장·정비사 토큰이면 403 `FORBIDDEN`(X18). 각 API의 "에러" 줄에는 그 밖의 것만 적는다 |
 | 요청 본문 안의 id | 경로 id와 본문 `vehicleId`(16)·`customerId`(29, P1)는 그 정비소 것이 아니면 404 `NOT_FOUND`. 본문의 정비 항목 id(`records[].itemId`, `purpose.itemIds`)는 없음·남의 것·쓰지 않는 항목 모두 400 `INVALID_INPUT` + `fieldErrors` (같은 응답이라 남의 것인지 드러나지 않음, X11). **담당 정비사 id(`assigneeId`, `mechanicId`, P0-나머지)도 없음·남의 것·비활성 모두 400 `INVALID_INPUT` + `fieldErrors`** (X13) |
-| 입력 상한 (D-84) | 검색어 `q`(05)는 공백·하이픈을 빼기 전 50자 이하, `records[]`(12)·`purpose.itemIds`(16·19)는 20개 이하. 넘으면 형식 검증 단계(소유 확인보다 먼저)에서 400 `INVALID_INPUT`, `fieldErrors[].field`는 `q`·`records`·`purpose.itemIds`. 새 에러 코드·응답 모양 없음 |
+| 입력 상한 (D-84) | 검색어 `q`(05·(P2-E5) 48)는 공백·하이픈을 빼기 전 50자 이하(넘으면 「50자 이하로 입력해 주세요.」), `records[]`(12)·`purpose.itemIds`(16·19)는 20개 이하. 넘으면 형식 검증 단계(소유 확인보다 먼저)에서 400 `INVALID_INPUT`, `fieldErrors[].field`는 `q`·`records`·`purpose.itemIds`. 새 에러 코드·응답 모양 없음 |
 | 요청 ID (D-85) | 서버가 요청마다 만드는 요청 ID는 서버 로그 전용이다. 응답 본문·헤더에 넣지 않는다 |
 | 로그인 시도 제한 (01·02, D-97) | 01과 02는 따로 센다. ① **계정 기준**: 같은 계정(있는 계정은 계정 id, 없는 아이디는 받은 `loginId`를 로그인 아이디 비교 콜레이션 `utf8mb4_0900_ai_ci`(07 6.1)의 비교 키(DB `WEIGHT_STRING`)로 바꾼 값 — DB가 같은 아이디로 찾는 값(대소문자·악센트·전각·제로폭 문자·`ß`=`ss` 등)은 같은 키다(아니면 `ówner_a`로 틀린 뒤 `owner_a`를 보내 응답 차이로 계정이 드러남) — **없는 아이디도 똑같이 센다**)에 `LOGIN_FAILED`가 **연속 5회**면 그 뒤 **5분** 동안 비밀번호를 확인하지 않고 429. 실패 기록은 마지막 실패 뒤 15분이 지나면 지운다. **5분 제한이 끝나면 그 계정 기록도 지우고 1회부터 다시 센다**(그래서 5분마다 최대 5회 시도). 로그인 성공(200)이면 그 계정 기록을 지운다. `SHOP_SUSPENDED`·`ACCOUNT_INACTIVE`(비밀번호는 맞음)는 세지도 지우지도 않는다. ② **IP 기준**: 같은 접속 IP(서버가 받은 연결 주소. `X-Forwarded-For` 같은 헤더는 믿지 않는다)에서 형식 검증을 통과한 01·02 요청이 **1분에 30회**를 넘으면 그 1분이 끝날 때까지 429(성공·실패 모두 셈). ③ 응답은 429 `LOGIN_TOO_MANY_ATTEMPTS` + `Retry-After` 헤더(남은 초, 올림). 문구는 계정이 있든 없든, 계정 기준이든 IP 기준이든 같다. 영구 잠금은 없다. ④ 기록은 서버 메모리에만 둔다. 종류(접속 IP·실제 계정·없는 아이디)마다 최대 10,000개이고, 실제 계정과 없는 아이디는 따로 둔다(없는 아이디를 무더기로 보내도 실제 계정 기록이 밀려나지 않게). 가득 차면 만료된 기록부터 지우고, 그래도 차 있으면 **제한 중이 아닌** 가장 오래된 기록을 지운다. 제한 중인 기록은 만료 전에 지우지 않으며, 모두 제한 중이면 새 아이디·IP는 기록하지 않는다(이 경우 없는 아이디 표만 가득 차면 새 없는 아이디는 세지 못한다 — 5분 안에 서로 다른 없는 아이디 5만 회 실패가 필요하고 IP 한도가 함께 막는다). 서버를 다시 켜면 모두 풀린다(시연 중 걸리면 5분 기다리거나 재시작). 위 값은 기본값이고 설정 `chagok.login-limit.*`(환경변수)로 바꾼다 |
 | 요청 본문 상한 (D-97) | 요청 본문은 **1MB(1,048,576바이트) 이하**. 넘으면 본문을 끝까지 읽지 않고 400 `INVALID_INPUT`, `fieldErrors` 빈 배열(0.2 「본문을 읽을 수 없음」과 같은 처리, 새 코드 없음). 정상 요청 중 가장 큰 12(기록 20개·메모)도 수 KB다 |
@@ -238,10 +239,11 @@ DB 제약 위반의 처리 (M1 결정 A): `CONFLICT`는 사용자가 고칠 수 
 | 55 | GET | `/api/vehicles/{vehicleId}/visits/{visitKey}` | F-CUS-05 (방문 상세 S-11, D-99 chagok-docs#314) | P1-보완 | 사장·정비사 |
 | 56 | POST | `/api/items` | F-ITEM-01 (새 항목 추가, D-100 chagok-docs#316) | P1-보완 | 사장 |
 | 57 | GET | `/api/insights/briefing` | F-STAT-01 (오늘 운영 브리핑 S-13) | P1-보완 | 사장 |
-| 58 | GET | `/api/insights/report?from=&to=` | F-STAT-01 (운영 분석 S-12) | P1-보완 | 사장 |
+| 58 | GET | `/api/insights/report?from=&to=` | F-STAT-01 (운영 분석 S-12, P2-E2·E3로 확장 — 8.10) | P1-보완·P2 | 사장 |
 | 59 | GET | `/api/admin/address-search?keyword=&page=` | F-ADM-01 (정비소 주소 검색, 공공데이터) | P1-보완 | 서비스 관리자 |
 | 60 | POST | `/api/admin/business-status` | F-ADM-01 (사업자 상태조회, 공공데이터) | P1-보완 | 서비스 관리자 |
 | 61 | GET | `/api/vehicle-models` | F-CUS-02·03·06 (차종 칸 추천: 우리 정비소 등록 차종) | P1-보완 | 사장·정비사 |
+| 74 | GET | `/api/vehicles` | F-CUS-01·10 확장 (S-05 「차량」 보기, 04 기능 ID 없음 — P2-E5, 상세 4장 74) | P2 확장(E5, D-101, PM 승인 chagok-docs#315 issuecomment-7371973194, 번호 chagok-docs#335 확정) | 사장·정비사 |
 
 F-NTF-01(아침 알림)은 알림 시간·허용 여부를 브라우저에 저장하므로(04 F-NTF-01, D-59) API가 없다. 36~42는 P0-나머지, 43~52는 P1이다. **55~61은 P1-보완**(D-96, chagok-docs#315 ⑩)이고 요청·응답·오류·JSON은 8.7~8.12에 정했다(계약 원본 chagok-docs#317·#314·#316 댓글을 구현된 동작과 대조해 옮김). 62부터는 P2 A·B가 chagok-docs#323 계약 댓글에서 정한다. **43~49(D-56)는 05 POL-46(법적 근거 확인, 담당 PM) 확인 후 구현 착수**(문서는 확정, 구현 이슈는 확인 뒤에 연다).
 
@@ -415,11 +417,24 @@ P1부터(D-60·D-61) 01 응답의 `staff`와 이 응답에 계정 상태 필드�
 
 ## 4. 고객·차량
 
-### 05 GET `/api/customers?q=&page=&size=` — 검색·목록
+### 05 GET `/api/customers?q=&page=&size=&sort=` — 검색·목록
 
 `q`는 고객명·연락처·차량번호 일부(공백·하이픈 무시). 비우면 전체(최근 등록순).
 
 P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingCheck`(F-CUS-09, 34-4 — 아래 표, 07과 같은 정의). 쿼리 `includeInactive`(기본 false. true면 비활성 고객도 포함)와 항목의 `status`(고객 상태)는 D-56(34-1)에서 더한다. 익명화한 고객(`ANONYMIZED`)은 `includeInactive`와 관계없이 목록에 나오지 않는다(chagok-docs#282). 차량번호 중복을 막지 않는 것은 그대로. P1부터 05는 `screen/visit`이 조립한다(D-80, 경로·기존 필드 그대로).
+
+(P2-E5, D-101) 쿼리 `sort`와 응답 `totalAll`, 마지막 쪽 맞춤을 더한다(0.1 「목록 검색·정렬·마지막 쪽」). `sort`를 빼면 지금과 같은 최근 등록순이다.
+
+| sort 필드 | 기본 방향 | 정렬 값 |
+|---|---|---|
+| `createdAt` (기본) | desc | 등록순(고객 id 순). desc = 지금의 최근 등록순 |
+| `lastVisitDate` | desc | 항목의 `lastVisitDate`. 방문이 없으면 맨 뒤 |
+| `name` | asc | 이름(문자 코드 순 — 한글은 가나다순) |
+| `visitCount` | desc | 항목의 `visitCount` |
+| `vehicleCount` | desc | 차량 수(`vehicles[]` 길이) |
+| `nextDueDate` | asc | 그 고객 차량들의 항목 중 가장 이른 다음 정비 예정일(10의 `nextDueDate`와 같은 값). 없으면 맨 뒤 |
+
+같은 값이면 고객 id 내림차순. `createdAt`은 지금처럼 DB가 쪽을 나누고, 나머지는 검색 결과 전체를 정렬한 뒤 쪽을 자른다(그래서 2쪽도 전체 기준 순서).
 
 | 응답 data | 타입 | 설명 |
 |---|---|---|
@@ -429,7 +444,8 @@ P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingChe
 | items[].lastVisitDate | string(date)/null | (P1) 그 고객 차량들의 가장 늦은 방문일. 방문 = 서로 다른 `visit_key`이고 외부 기록만 있는 방문은 세지 않으며, 방문일은 그 방문에서 외부가 아닌 기록의 가장 늦은 기록일(11과 같음, D-77). 방문이 없으면 null |
 | items[].visitCount | number | (P1) 그 고객 차량들의 방문 수(위 「방문」 정의, 04 F-STAT-01·05 POL-45). 없으면 0 |
 | items[].hasUpcomingCheck | boolean | (P1) 어느 차량이든 07의 `dueCount + soonCount > 0`이면 true(같은 판정, 동의와 무관). 차량이 없거나 모두 여유·미확인이면 false |
-| page, size, totalElements, totalPages | number | 쪽 나누기(0.1). 결과가 없으면 `items: []`, `totalElements: 0` (화면 문구는 09 S-05) |
+| page, size, totalElements, totalPages | number | 쪽 나누기(0.1). 결과가 없으면 `items: []`, `totalElements: 0` (화면 문구는 09 S-05). (P2-E5) 요청 쪽이 마지막 쪽보다 크면 `page`는 마지막 쪽 |
+| totalAll | number | (P2-E5) 검색어 `q` 없이 센 전체 고객 수(`includeInactive`는 요청 그대로, 익명화 제외). `q`가 없으면 `totalElements`와 같다 |
 
 ```json
 {
@@ -451,11 +467,14 @@ P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingChe
     "page": 0,
     "size": 20,
     "totalElements": 1,
-    "totalPages": 1
+    "totalPages": 1,
+    "totalAll": 1
   },
   "error": null
 }
 ```
+
+에러: `INVALID_INPUT`(쪽 나누기 값 0.1, `q` 50자 초과 0.1, (P2-E5) `sort` 0.1).
 
 ### 06 POST `/api/customers` — 신규 고객 + 첫 차량
 
@@ -660,7 +679,7 @@ P0-나머지부터 `items[]`마다 `lastDecline`·`lastCaution`이 붙는다(해
 | records[].source | enum | P0-나머지부터. `SHOP`·`CUSTOMER_STATEMENT`(0.4). 외부(`EXTERNAL`)면 `CUSTOMER_STATEMENT`, 그 밖은 `SHOP`(07 3.7 CHECK) |
 | records[].inspectResult | enum/null | P0-나머지부터. 점검(`INSPECT`)이고 결과를 남겼을 때만 `GOOD`·`CAUTION`, 그 밖은 null(07 3.7 CHECK) |
 
-페이지 필드(`page`·`size`·`totalElements`·`totalPages`)는 05와 같다. 차량에 기록이 없으면 `items: []`. 아래 예시는 `items`를 일부(3건 중 1건)만 적었다.
+페이지 필드(`page`·`size`·`totalElements`·`totalPages`)는 05와 같다(`totalAll`·`sort`는 없음). (P2-E5) 요청 쪽이 마지막 쪽보다 크면 마지막 쪽을 돌려준다(0.1). 차량에 기록이 없으면 `items: []`. 아래 예시는 `items`를 일부(3건 중 1건)만 적었다.
 
 ```json
 {
@@ -801,6 +820,79 @@ P0-나머지 요청 예시:
 }
 ```
 
+### 74 GET `/api/vehicles?q=&page=&size=&includeInactive=&sort=` — 차량 목록 (P2-E5, 사장·정비사)
+
+P2 확장 E5(D-101, PM 승인 chagok-docs#315 issuecomment-7371973194, 번호 chagok-docs#335 확정). S-05 「차량」 보기가 쓴다. 고객을 고르지 않고 로그인 계정 정비소의 차량을 한 목록으로 본다. 쪽·정렬·검색 규칙은 E5 공통 목록 규약(chagok-docs#335 issuecomment-7396178143)을 따른다. 05와 같이 `screen/visit`이 조립한다.
+
+| 요청 쿼리 | 설명 |
+|---|---|
+| q | 차량번호·차종·고객 이름 일부. 공백·하이픈·대소문자를 무시한다(차종 영문 대비). 연락처로는 찾지 않는다. 최대 50자(05와 같음, D-84). 비우면 전체 |
+| page, size | 쪽 나누기(0.1). 요청 쪽이 마지막 쪽보다 크면 **마지막 쪽**을 돌려주고 응답 `page`가 실제 쪽이다(E5 규약). 결과가 없으면 `page` 0 |
+| includeInactive | 기본 `false`: 활성 고객의 활성 차량만. `true`: 비활성 차량과 비활성 고객의 차량도 포함(04 F-CUS-10 — 비활성 고객의 차량은 고객 상태를 따른다). 익명화한 고객(`ANONYMIZED`)의 차량은 어느 경우에도 나오지 않는다(05와 같음) |
+| sort | `필드` 또는 `필드,asc\|desc`. 생략하면 `createdAt,desc`. 방향은 대소문자를 가리지 않는다. 아래 표 밖의 필드, `asc`·`desc` 밖의 방향, 쉼표가 둘 이상인 값은 400 `INVALID_INPUT`(`fieldErrors[0].field = "sort"`) |
+
+| sort 필드 | 기본 방향 | 값 |
+|---|---|---|
+| createdAt | desc | 차량 등록 순서(차량 id). 05의 `createdAt`이 고객 id인 것과 같은 방식 |
+| lastVisitDate | desc | 아래 응답 `lastVisitDate` |
+| visitCount | desc | 아래 응답 `visitCount` |
+| nextDueDate | asc | 아래 응답 `nextDueDate` |
+| modelYear | desc | 연식 |
+| latestMileage | desc | 마지막 주행거리 |
+| plateNumber | asc | 차량번호 |
+
+- 값이 없는 차량(방문 없음, 연식·주행거리·다음 정비일 없음)은 방향과 관계없이 맨 뒤, 같은 값은 차량 id 내림차순.
+- 정렬과 검색은 대상 차량 전체에 한 뒤 쪽을 자른다(2쪽도 전체 기준).
+
+| 응답 data | 타입 | 설명 |
+|---|---|---|
+| items[].vehicleId, plateNumber, model | number, string, string | 차량(09와 같은 값) |
+| items[].modelYear, latestMileage | number/null | 비어 있을 수 있음(07 3.5) |
+| items[].active | boolean | 그 차량 자신의 값(09와 같은 뜻). 고객이 비활성이어도 바뀌지 않는다 |
+| items[].customerId, customerName | number, string | 차량의 고객 |
+| items[].customerStatus | string | 고객 상태 `ACTIVE`·`INACTIVE`. **고객이 `INACTIVE`면 화면은 차량도 비활성으로 보인다**(04 F-CUS-10, 07 `vehicles[].active`와 같은 규칙) |
+| items[].phone | string | 고객 연락처, 마스킹(0.5, 목록 D-40) |
+| items[].lastVisitDate | string(date)/null | 그 차량의 가장 늦은 방문일. 05 `lastVisitDate`와 같은 판정(방문 = 서로 다른 `visit_key`, 외부 기록만 있는 방문 제외, D-77)을 차량 하나로 본 값. 방문이 없으면 null |
+| items[].visitCount | number | 그 차량의 방문 수(위 판정, 05 `visitCount`와 같은 뜻). 기록 건수가 아니다. 없으면 0 |
+| items[].nextDueDate | string(date)/null | 그 차량의 사용하는 항목 중 가장 이른 다음 정비일. 10을 주행거리 없이 부른 결과의 `items[].nextDueDate` 최솟값과 같다(cycle 계산). 없으면 null |
+| page, size, totalElements, totalPages | number | 쪽 나누기(0.1) |
+| totalAll | number | 검색어 없이 센 그 목록(`includeInactive` 같음)의 전체 차량 수(E5 규약). 「등록된 차량 없음」과 「검색 결과 없음」을 구분한다 |
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "vehicleId": 4,
+        "plateNumber": "78라0004",
+        "model": "K5",
+        "modelYear": 2020,
+        "latestMileage": 45000,
+        "active": true,
+        "customerId": 4,
+        "customerName": "최지은",
+        "customerStatus": "ACTIVE",
+        "phone": "010-****-0004",
+        "lastVisitDate": "2026-05-20",
+        "visitCount": 2,
+        "nextDueDate": "2026-12-20"
+      }
+    ],
+    "page": 0,
+    "size": 20,
+    "totalElements": 1,
+    "totalPages": 1,
+    "totalAll": 27
+  },
+  "error": null
+}
+```
+
+예시 값은 모양을 보이는 가상 값이다. 차량 목록의 제조사·연료는 07에 칸이 없어 넣지 않았다(chagok-docs#335 계약 초안 ❓2). 「최근 정비일」(외부 정비 포함)은 `lastVisitDate`와 다른 값이 필요해지면 따로 정한다(chagok-backend#236).
+
+- 에러: `INVALID_INPUT`(`q` 51자 이상, 허용 밖 `sort` 필드·방향, 쪽 나누기 값 0.1), `AUTH_REQUIRED`, `FORBIDDEN`(서비스 관리자, X16). 다른 정비소 차량은 섞이지 않는다(X7). 요청의 `shopId`는 무시한다(X8)
+
 ## 5. 재점검 대상
 
 ### 14 GET `/api/targets` — 재점검 대상 목록
@@ -858,7 +950,7 @@ P0-나머지 요청 예시:
 
 ### 15 GET `/api/reservations?from=&to=` — 기간 조회 (날짜별 목록·캘린더)
 
-`from`·`to`는 날짜(둘 다 포함). 최대 42일(월 보기 6주). 취소·노쇼 포함, 시각 순. P0-핵심은 홈의 날짜별 예약 목록(앞뒤 날짜 이동)이, P0-나머지부터는 홈 캘린더의 주 보기와 월 보기의 날짜 목록 패널이 이 API를 쓴다(일 보기는 없음, D-54). 월 보기의 날짜별 건수·상태별 건수는 요약 API 42를 쓴다(15는 쪽 나누기 없이 기간 전체를 돌려준다, 0.1).
+`from`·`to`는 날짜(둘 다 포함). 최대 42일(월 보기 6주). 취소·노쇼 포함, 시각 순. P0-핵심은 홈의 날짜별 예약 목록(앞뒤 날짜 이동)이, P0-나머지부터는 홈 캘린더의 주 보기와 월 보기의 날짜 목록 패널이 이 API를 쓴다(일 보기는 없음, D-54). 월 보기의 날짜별 건수·상태별 건수는 요약 API 42를 쓴다(15는 쪽 나누기 없이 기간 전체를 돌려준다, 0.1). (P2-E6, D-101) 「내 담당만」을 켠 월 보기만 42 대신 이 API를 달력 42칸 기간과 `assigneeId`로 불러 화면이 42와 같은 규칙(취소만 제외)으로 센다(04 F-RSV-05, 15·42 계약 변경 없음).
 
 | 응답 data | 설명 |
 |---|---|
@@ -1542,7 +1634,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 43·44 | — (본문 없음) | `{ customerId, status }` | 고객 비활성화(43)·활성화(44) (F-CUS-10, 사장). 상세 8.5 |
 | 45 | — (본문 없음) | 없음 | 고객 삭제 `DELETE` (F-CUS-10, 사장). 이력(정비 기록·예약(취소·노쇼 포함)·연락 기록)이 없을 때만, 이력 없는 차량도 함께 삭제. 상세 8.5 |
 | 46·47 | — (본문 없음) | `{ vehicleId, active }` | 차량 비활성화(46)·활성화(47) (F-CUS-10, 사장). 차량은 비활성화만(물리 삭제 없음). 상세 8.5 |
-| 48 | `?page=&size=` | `items: [ { customerId, name(마스킹 없음), lastVisitDate, baseDate, vehicles } ]` | 보관 기간 경과 고객 목록 (F-CUS-11, 사장). 쪽 나누기 사용(0.1). 상세 8.4. POL-46 시연 범위 검토 완료(05 4.1) |
+| 48 | `?page=&size=`, (P2-E5) `q`·`sort` | `items: [ { customerId, name(마스킹 없음), lastVisitDate, baseDate, vehicles } ]`, (P2-E5) `totalAll`·`criteria` | 보관 기간 경과 고객 목록 (F-CUS-11, 사장). 쪽 나누기 사용(0.1). 상세 8.4. POL-46 시연 범위 검토 완료(05 4.1) |
 | 49 | — | `{ customerId, anonymizedAt }` | 익명화 (F-CUS-11, 사장, 되돌릴 수 없음). 이름·연락처와 함께 그 고객 차량의 `plateNumber`를 `익명-{vehicleId}`로 바꾼다(D-82, 05 POL-43). 에러 `NOT_FOUND`, `INVALID_INPUT`(경로 형식), `INVALID_STATUS_TRANSITION`(이미 익명화), `RETENTION_NOT_REACHED`, `HAS_ACTIVE_RESERVATION`, `CONCURRENT_MODIFICATION`, `FORBIDDEN`. 상세 8.4. POL-46 시연 범위 검토 완료(05 4.1) |
 | 50 | — | `{ staffId, active }` (`active`는 항상 `false`) | 정비사 비활성화 (F-STF-01, 사장). 상세 8.1. 에러 `NOT_FOUND`(없는 계정·다른 정비소 계정, X15), `INVALID_STATUS_TRANSITION`(이미 비활성), `HAS_ACTIVE_RESERVATION`(그 정비사가 담당한 유효 예약이 있음, `details.reservationId`), 사장 본인은 400 `INVALID_INPUT`, `FORBIDDEN`. 비활성 정비사는 로그인할 수 없고(`ACCOUNT_INACTIVE`) 36 담당 후보에서 빠진다. **비활성화 전에 받은 토큰으로 부르는 정비소 API도 403 `ACCOUNT_INACTIVE`**(0.6, D-62) |
 | 51 | `{ temporaryPassword }` | 없음 | 정비사 임시 비밀번호 재발급 (F-STF-01, 사장, D-60 A09). 비활성 정비사·사장 계정이 대상이면 400 `INVALID_INPUT`. 상세 8.1 |
@@ -1552,7 +1644,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 55 | — | 11 `items[]` 한 건 | 방문 한 건 (F-CUS-05, P1-보완, D-99). 사장·정비사. 확인 순서: 형식 400 → 차량 404 → 방문 404. 상세 8.7 |
 | 56 | `{ name, cycleMonths, cycleKm }` | 13의 항목 하나 | 새 항목 추가 (F-ITEM-01, P1-보완, D-100). 사장. `code`는 서버가 `CUSTOM_n`으로 정함, 정비소당 12개(꺼진 항목 포함)까지, 같은 이름은 409 `CONFLICT`. 상세 8.8 |
 | 57 | — | `{ date, tasks, distinctCustomerCount, slots }` | 오늘 운영 브리핑 (F-STAT-01, P1-보완, S-13). 사장. 상세 8.9 |
-| 58 | `?from=&to=` | 기간 운영 분석(예약·방문·연락·취소·담당·항목·제안) | 운영 분석 (F-STAT-01, P1-보완, S-12). 사장. 최대 92일, 비율은 0~1이고 분모 0이면 `null`. 상세 8.10 |
+| 58 | `?from=&to=` | 기간 운영 분석(예약·방문·연락·취소·담당·항목·제안) | 운영 분석 (F-STAT-01, P1-보완 + P2-E2·E3, S-12). 사장. 최대 366일(P2-E2 1단계부터, P1-보완 구현은 92일), 비율은 0~1이고 분모 0이면 `null`. P2-E2·E3: 직전 기간 비교·차트별 요약·노쇼·회복·정비·담당·차량 지표·제안 R6~R13. 상세 8.10 |
 | 59 | `?keyword=&page=` | `{ status, items, page, size, totalElements, totalPages }` | 정비소 주소 검색 (F-ADM-01, P1-보완, 공공데이터). 서비스 관리자. 외부 실패는 200 `UNAVAILABLE`. 상세 8.11 |
 | 60 | `{ brn }` | `{ brn, status, closedDate, checkedAt }` | 사업자 상태조회 (F-ADM-01, P1-보완, 공공데이터). 서비스 관리자. 참고 표시만(32·54 저장을 막지 않음). 상세 8.11 |
 | 61 | — | `{ items, totalModels }` | 우리 정비소 등록 차종 (F-CUS-02·03·06 차종 칸 추천, P1-보완). 사장·정비사. 상세 8.12 |
@@ -1903,9 +1995,25 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 8장 표의 48·49 모양은 그대로다. 비어 있던 48 원소 모양·49 오류는 chagok-docs#216 PM 답(옛 ❓12·❓13)으로 정했다. 사장만(정비사 403 `FORBIDDEN` K8, 서비스 관리자 403 X16), 로그인 계정의 정비소만 본다(X8·X15).
 
-#### 48 GET `/api/customers/retention-due?page=&size=` — 보관 기간 경과 고객 목록 (사장)
+#### 48 GET `/api/customers/retention-due?q=&page=&size=&sort=` — 보관 기간 경과 고객 목록 (사장)
 
 쪽 나누기 목록이다(0.2 목록 응답, `page`·`size`는 0.1).
+
+(P2-E5, D-101) 쿼리 `q`·`sort`와 응답 `totalAll`·`criteria`, 마지막 쪽 맞춤을 더한다(0.1 「목록 검색·정렬·마지막 쪽」). `q`·`sort`를 빼면 지금과 같은 순서·결과다(새 필드만 붙고, 범위 밖 쪽만 마지막 쪽으로 바뀜, 0.1 ①).
+
+| 요청 | 타입 | 설명 |
+|---|---|---|
+| q | string | (P2-E5) 이름·연락처 일부. 05·74와 같은 정규화로 비교한다(공백·하이픈·대소문자 무시, 0.1 공통 `q`). 현재 구현은 대소문자를 구분하며 chagok-backend#248에서 맞춘다. 50자 이하(0.1). 보관 기간이 지난 고객 안에서만 찾는다. 연락처는 비교에만 쓰고 응답에 싣지 않는다 |
+| sort | string | (P2-E5) 아래 표 |
+
+| sort 필드 | 기본 방향 | 정렬 값 |
+|---|---|---|
+| `baseDate` (기본) | asc | 기준일 — 오래 지난 순(지금의 48 순서) |
+| `lastVisitDate` | desc | 마지막 방문일. 방문이 없으면 맨 뒤 |
+| `createdAt` | desc | 고객 등록 **날짜**(일 단위) |
+| `name` | asc | 이름(문자 코드 순 — 한글은 가나다순) |
+
+같은 값이면 **고객 id 오름차순**(아래 「정렬」의 기존 순서, 0.1 ②의 예외 — chagok-docs#335 확정 ①). 같은 날 등록한 고객끼리도 id 오름차순이다(확정 ③).
 
 ```json
 {
@@ -1918,7 +2026,9 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
     "page": 0,
     "size": 20,
     "totalElements": 2,
-    "totalPages": 1
+    "totalPages": 1,
+    "totalAll": 2,
+    "criteria": { "retentionYears": 5, "basis": "LAST_VISIT_OR_REGISTERED" }
   },
   "error": null
 }
@@ -1926,7 +2036,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 시연 시드에는 보관 기간이 지난 고객이 3명(방문 없음 고예시·마지막 방문 5년 초과 남예시·유효 예약이 있는 도예시) 있고 기준일 오름차순으로 도예시 → 고예시 → 남예시가 나온다. 비활성 고객(구휴면)과 5년 직전 고객(엄직전)은 보관 기간이 지나지 않아 나오지 않는다(07 7.2). 예시 값은 그 모양을 보이는 가상 값이다. 첫 줄은 방문이 없어 기준일이 등록일인 고객이다.
 
-- **정렬**: `baseDate` 오름차순(보관 기간이 지난 지 가장 오래된 고객이 먼저), 같으면 `customerId` 오름차순.
+- **정렬**: `baseDate` 오름차순(보관 기간이 지난 지 가장 오래된 고객이 먼저), 같으면 `customerId` 오름차순. (P2-E5) `sort`를 주면 위 표, 같은 값 순서는 그대로 `customerId` 오름차순.
 - **5년 경계**(PM 결정, chagok-docs#300): 「기준일 + 5년」은 달력 연 단위로 더하고, 기준일이 2월 29일이면 평년의 2월 28일로 맞춘다(`LocalDate.plusYears` 동작). 판정은 서울 날짜 기준 「기준일 + 5년 ≤ 오늘」(49도 같다).
 - **나오는 고객**: 비활성 고객(`INACTIVE`)도 나온다(보관 기간은 비활성 여부와 무관하고, 거래를 끊은 고객이 주 대상이다. 49도 막지 않는다). 익명화한 고객(`ANONYMIZED`)은 나오지 않는다(이미 처리됐고 49를 다시 보내면 409, K20). chagok-docs#281 PM 리뷰.
 
@@ -1938,7 +2048,14 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | baseDate | string(date) | 기준일. `lastVisitDate`, 그것이 `null`이면 고객 등록일이라 항상 값이 있다. 기준일 + 5년 ≤ 오늘인 고객만 나온다(04 F-CUS-11) |
 | vehicles[] | array | `{ vehicleId, plateNumber }`(05 목록의 `vehicles[]`와 같은 모양, 마스킹 없음). 차량이 없으면 `[]` |
 
-- 에러: `INVALID_INPUT`(쪽 나누기 값, 0.1), `FORBIDDEN`.
+| 응답 data (P2-E5) | 타입 | 설명 |
+|---|---|---|
+| page | number | 실제 쪽. 요청 쪽이 마지막 쪽보다 크면 마지막 쪽(0.1) |
+| totalAll | number | 검색어 `q` 없이 센 보관 기간 경과 고객 전체 수. `q`가 없으면 `totalElements`와 같다 |
+| criteria.retentionYears | number | 보관 기간(년). 지금은 항상 5(05 POL-42) |
+| criteria.basis | string | 기준일 정의. 지금은 `LAST_VISIT_OR_REGISTERED` 하나(= 위 `baseDate`: 마지막 방문일, 없으면 등록일). 화면(09 S-09)은 이 값으로 선정 기준을 설명하고 날짜를 다시 계산하지 않는다. 모르는 값이면 설명을 보이지 않는다 |
+
+- 에러: `INVALID_INPUT`(쪽 나누기 값, 0.1. (P2-E5) `q` 50자 초과는 `field` `q`, 허용하지 않는 `sort`는 `field` `sort`), `FORBIDDEN`.
 
 #### 49 POST `/api/customers/{customerId}/anonymize` — 익명화 (사장, 되돌릴 수 없음)
 
@@ -2142,17 +2259,17 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 위 예시는 `tasks` 6개 중 2개, `slots.days` 7개 중 2개만 적었다.
 
-### 8.10 58 GET `/api/insights/report?from=&to=` — 운영 분석 (P1-보완, F-STAT-01, 사장)
+### 8.10 58 GET `/api/insights/report?from=&to=` — 운영 분석 (P1-보완 + P2-E2·E3, F-STAT-01, 사장)
 
 기간의 운영 숫자를 한 번에 준다(S-12, 계약 chagok-docs#317 issuecomment-7344348004·7363226664·7363924743·7369477665·7371208653, PM 결정 chagok-docs#315 issuecomment-7368697732 ①~④). **산식은 서버 한 곳**이고 화면은 받은 값을 글자·그래프로만 보인다. 전환율(`conversionRate`)과 판단 규칙 R4·R5는 두지 않는다(PM 결정 안 B).
 
-이 절은 **P1-보완 구현 기준**(최대 92일, 제안 R2·R3)이다. P2-E2·E3 확장(최대 366일, 직전 기간 비교·요약 문장, R6~R13, 정비·담당·차량 지표)은 chagok-docs#343이 이 절을 넓혀 단계별로 구분한다(chagok-docs#335).
+아래 표·JSON은 **P1-보완 계약**이다. P2-E2·E3(chagok-docs#335)는 기존 필드를 그대로 두고 **필드를 더하기만** 하며, 최대 기간을 366일로 늘린다 — 더하는 것은 이 절 끝 「P2-E2·E3 확장」에 단계별로 적는다.
 
 | 쿼리 | 타입 | 규칙 |
 |---|---|---|
 | from, to | date | 선택, 둘 다 포함. 기본값은 `to` = 오늘, `from` = `to` − 29일(30일). 미래 `to`도 그대로 쓴다 |
 
-- **서버가 확인하는 순서**(모두 400 `INVALID_INPUT`): 형식(그 쿼리, 「형식이 올바르지 않습니다.」) → DB 날짜 범위 1000-01-01 ~ 9999-12-30 밖(그 쿼리, 「날짜를 확인해 주세요.」, 0.1 기간 쿼리 날짜와 같음) → `from` > `to`(field `from`, 「시작일은 종료일보다 늦을 수 없습니다.」) → 92일 초과(field `from`, 「기간은 92일 이내로 골라 주세요.」)
+- **서버가 확인하는 순서**(모두 400 `INVALID_INPUT`): 형식(그 쿼리, 「형식이 올바르지 않습니다.」) → DB 날짜 범위 1000-01-01 ~ 9999-12-30 밖(그 쿼리, 「날짜를 확인해 주세요.」, 0.1 기간 쿼리 날짜와 같음) → `from` > `to`(field `from`, 「시작일은 종료일보다 늦을 수 없습니다.」) → 기간 초과(field `from`): P1-보완 구현은 92일(「기간은 92일 이내로 골라 주세요.」), **P2-E2 1단계부터 366일(「기간은 366일 이내로 골라 주세요.」)**
 - **비율**: 모두 0~1(소수 넷째 자리 반올림)이고 **분모가 0이면 `null`**(0%가 아님). 분모가 5 미만이면 화면이 「표본 적음(n건)」을 붙인다(PM 결정 5장 ①). 분모 칸: 상태별 비율·취소율 = `reservations.total`, 노쇼율 = `reservations.pastReservations`, 재방문율 = `visits.visitedCustomers`, 연락 결과 비율 = `contacts.total`, 14일 안 재예약 비율 = `cancellations.withTime`
 - 고객 수·차량 수·예약 건수·방문 횟수·기록 건수는 서로 다른 칸이다. 이전 기간 = 같은 길이의 바로 앞 기간
 
@@ -2170,7 +2287,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | cancellations | 기간 안 예약 시각의 취소 예약(= `byStatus.CANCELED` 집합) 중 취소 시각(07 `reservation.canceled_at`, V5) 기준 지표. `withTime` · `withoutTime`(취소 시각 기록 전 취소, 아래 두 지표에서 뺌) · `rebookedWithin14Days`(취소 시각부터 14일 안(취소 날짜 ~ +14일 23:59)에 같은 차량에 새로 등록된(등록 시각 ≥ 취소 시각) 취소·노쇼 아닌 예약이 있는 취소 건수) · `rebookedWithin14DaysRate`(분모 `withTime`) · `leadTime` `{ SAME_DAY(0일 이하), D1_2, D3_7, D8_PLUS }`(예약 날짜 − 취소 날짜) |
 | byAssignee[] | 담당 배정 건수(평가 아님) `{ staffId, name, reservations(취소 제외), completed }` |
 | byItem[] | 기록일이 기간 안인 정비 기록 수(방문 수 아님) `{ itemId, name, total, byType{ REPLACE, INSPECT, EXTERNAL, DECLINE } }`, `sortOrder` 순 |
-| suggestions[] | 사실 기반 제안 R2·R3만(PM 결정 5장 ⑥). 조건이 풀리면 다시 조회할 때 사라진다(저장 없음). 아래 표 |
+| suggestions[] | 사실 기반 제안 — P1-보완은 R2·R3만(PM 결정 5장 ⑥), P2-E2 2단계부터 R6·R7·R8·R9·R13을 더한다(「P2-E2·E3 확장」). 조건이 풀리면 다시 조회할 때 사라진다(저장 없음). 아래 표 |
 
 | id | 만드는 조건 | message (서버 고정, n은 근거 수) | evidence | link |
 |---|---|---|---|---|
@@ -2215,6 +2332,96 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 위 예시의 배열은 일부만 적었다(`byDay`는 실제로 기간의 모든 날짜, `byWeekday`는 7개).
 
+#### P2-E2·E3 확장 (chagok-docs#335)
+
+계약 원본: chagok-docs#335 issuecomment-7372537183(1단계)·7373056467(2단계)·7381693062(E3)·7372422712(문턱 확정값)·7382125904(정정 5건, 재검토 7382570232). 권한·정비소(사장만, 토큰 `shopId`만 — X8·X9·X16)와 위 P1-보완 필드의 정의는 그대로다. 저장 없음(조회 때 계산), 생성형 AI·예측 없음.
+
+**단계별 도입** — 코드는 단계마다 필드를 **더하기만** 한다. 앞 단계 PR은 자기 범위만 이 절과 대조한다.
+
+| 단계 | 코드 PR | 더하는 응답 필드 | `summaries[].chart` | 제안 |
+|---|---|---|---|---|
+| P1-보완 | (develop) | 위 표 | — | R2·R3 |
+| E2 1단계 | chagok-backend#242·chagok-frontend#232 | `includesToday`·`comparison`·`summaries` + 최대 기간 366일 | 9개(TREND·STATUS·WEEKDAY_HOUR·VISITS·CONTACTS·CANCELED_NOT_REBOOKED·CANCELLATIONS·ITEMS·ASSIGNEES) | R2·R3 |
+| E2 2단계 | chagok-backend#243·chagok-frontend#233 | `byWeekdayHourOutcome`·`noShows`, `contacts.absentFollowUp`, `cancellations.visitedWithin30Days`·`cancellations.repeatVehicles` | +NO_SHOWS (10개) | +R6·R7·R8·R9·R13 |
+| E3 | chagok-backend#244·chagok-frontend#234 | `maintenance`·`assigneeLoads`·`vehicles` | +MAINTENANCE·VEHICLE_MODELS·VEHICLE_BANDS (13개) | — |
+
+**공통 규칙(더함)**
+- 익명화·비활성 고객·차량은 집계 건수에는 들고 **업무 목록과 R2·R3·R6에서는 빠진다**(57과 같은 「활성 고객의 활성 차량」). R7·R8·R9·R13은 집계 기반이라 거르지 않는다. 목록에 연락처는 싣지 않는다.
+- **`Recovery` `{observed, count, rate, pending}`** — 분모 판정: 사건 날짜 + N일째가 오늘보다 앞이면 관찰 끝(`observed`), 아니면 `pending`(미회복으로 보지 않음). `rate` = `count`/`observed`(0이면 null). 셈 창: 연락·재예약은 **사건 시각 뒤**(같은 날 포함) ~ N일째 날, 방문·교체는 사건 날짜 **다음 날** ~ N일째 날.
+- **반복**(취소·노쇼): 예약 시각이 (오늘 − 12개월) 00:00 이후(상한 없음, B2a 노쇼 횟수와 같은 기간)인 그 상태 예약이 같은 차량에 2회 이상.
+
+**더하는 응답 필드**
+
+| 필드 | 뜻 |
+|---|---|
+| `includesToday` | 기간 끝이 오늘이면 true(진행 중 — 건수 감소를 단정하지 않음) |
+| `contacts.absentFollowUp` (Recovery) | 기간 안 「부재」 중 7일 안 같은 고객 다음 연락 |
+| `cancellations.visitedWithin30Days` (Recovery)·`cancellations.repeatVehicles` | 취소 날짜 다음 날 ~ 30일째 같은 차량 방문 / 반복 취소 차량 수(공통 규칙). 대상은 `withTime` 취소 |
+| `byWeekdayHourOutcome[]` `{weekday, hour, total, canceled, noShow}` | 요일×시 칸별 예약(취소 포함)·취소·노쇼, 0인 칸 없음(#335 issuecomment-7373056467) |
+| `noShows` `{count, firstVisitPlanned, repeatVehicles, contactedWithin7Days, rebookedWithin14Days, visitedWithin30Days, slotReused, notRecovered{count, items[≤20]}}` | 취소와 따로. `count` = `byStatus.NO_SHOW`. `firstVisitPlanned` = 예약 날짜 전 그 차량 방문이 없던 노쇼. `repeatVehicles` = 반복 노쇼 차량 수(공통 규칙, 정비소 전체 — R7의 「반복 노쇼 차량」도 같음). 회복 3개(Recovery) = 7일 안 그 고객 연락 / 14일 안 같은 차량에 **노쇼 뒤 등록된** 취소·노쇼 아닌 예약 / 30일 안 방문. `slotReused` = 같은 시각·담당의 다른 방문 완료가 있던 노쇼(손실 시간·금액은 계산하지 않음). **`notRecovered`** = 기간 안 노쇼를 차량마다 가장 최근 1건으로 고른 뒤, 노쇼 날짜 + 14일이 지났고 그 노쇼 시각 뒤 지금까지 재예약(등록)·방문·연락이 하나도 없는 **활성 고객의 활성 차량**. 최근 12개월 안 마지막 연락 결과가 연락 거부·번호 오류인 고객 제외(정정 ①). 최근 노쇼 순 |
+| `maintenance` `{byType, previousByType, repeatReplacements{count, vehicles, items[≤20]}, declineFollowUp}` | 구분별 기록 수 이번·직전. 반복 교체 = 기간 안 교체 중 같은 차량·항목의 바로 앞 교체가 1~180일 앞. `declineFollowUp`(Recovery) = 기간 안 거절 중 90일 안 같은 차량·항목 교체. 재점검 예정·경과는 계산하지 않는다(cycle, 14) |
+| `assigneeLoads[]` `{staffId, name, reserved, inProgress, completed, noShow, peakDate, peakCount, byWeekday}` | 담당별 예약(취소 제외) 상태·가장 많은 날·요일별 — 평가·순위 아님, 소요 시간이 없어 일정 겹침은 판단하지 않음 |
+| `vehicles` `{byModel[≤10], otherVisits, yearBands, hiddenYearBands, unknownYear, mileageBands, hiddenMileageBands, unknownMileage, top[≤10], makerFuel}` | 차종 = 입력한 모델명 그대로(앞뒤 공백만 지움, `null` = 미입력), 방문 많은 순 10개, `otherVisits` = 나머지 차종 방문 합. 구간 = 기간 안 교체를 연식 5년(5의 배수 연도부터, 예 2015~2019)·기록 당시 주행거리 5만 km(0부터, 예 0~49,999) 구간으로(양 끝 포함, `unknown…` = 연식·주행거리 미기록 교체 수), **교체 5건 미만 구간은 싣지 않고 `hidden…`에 센다**. `top` = 전체 기간 누적 방문 많은 활성 차량. `makerFuel`은 항상 `"NOT_AVAILABLE"`(차량 기록에 제조사·연료 없음). 공식 교체 주기·고장률이 아니다 |
+| `comparison[]` `{key, unit, current, previous, currentBase, previousBase, change, comparable, direction}` | 직전 기간 비교 7개(RESERVATIONS·CANCEL_RATE·NO_SHOW_RATE·VISITS·RETURNING_RATE·CONTACTS·RESERVED_RESULT_RATE). RATE는 두 분모 모두 5 이상일 때만 `comparable`, `direction`은 RATE \|change\| ≥ 0.05 · COUNT \|change\| ≥ 2일 때 UP·DOWN, 아니면 SAME, 비교 불가면 null. 노쇼율 분모는 두 기간 모두 지금 기준 지난 예약 |
+| `summaries[]` `{chart, sentences[1~2], suggestionIds}` | 차트별 서버 요약 문장(규칙·문장 틀, 같은 응답이면 같은 문장). 데이터 0건이면 그 차트의 「…없습니다」 한 문장 |
+
+**더하는 하위 모양**
+
+| 이름 | 필드 |
+|---|---|
+| `Recovery` | `{observed, count, rate, pending}` |
+| `OutcomeCell` | `{weekday, hour, total, canceled, noShow}` |
+| `NoShowItem` | `{vehicleId, plateNumber, customerId, customerName, noShowDate}` |
+| `RepeatItem` | `{vehicleId, plateNumber, itemName, previousDate, date}` |
+| `AssigneeLoad` | `{staffId, name, reserved, inProgress, completed, noShow, peakDate, peakCount, byWeekday}` — `peakDate` 예약 없으면 null, `byWeekday` 요일 7개(0 포함) |
+| `ModelCount` | `{model, vehicles, visits, records}` |
+| `Band` | `{from, to, sample, items[{itemId, name, count}]}` — `items` 많은 순 |
+| `TopVehicle` | `{vehicleId, plateNumber, model, visits, records, lastVisit}` — `model` 미입력이면 null, `lastVisit`(날짜) 방문이 없으면 null |
+| `Comparison` | `{key, unit, current, previous, currentBase, previousBase, change, comparable, direction}` |
+| `Suggestion` | `{id, message, evidence, link}` |
+| `ChartSummary` | `{chart, sentences, suggestionIds}` |
+
+**제안 규칙(R2~R13)** — 조건이 풀리면 다음 조회에서 사라진다(저장 없음). 이동만 하고 연락·예약·배정을 자동으로 바꾸지 않는다. 우선순위(1 → 3) 순, **같은 순위는 표 순서**(R2·R3·R6·R7·R8·R9·R13). R6~R13은 `evidence.alternatives`에 대안 2개(R2·R3에는 없음). R2·R3의 조건·문구는 위 P1-보완 표 그대로다.
+
+| id | 우선 | 조건 | `evidence` | link |
+|---|---|---|---|---|
+| R6 | 1 | `noShows.notRecovered.count` ≥ 1 | `vehicles`, `alternatives` | `NO_SHOW_LIST` |
+| R7 | 2 | 지금 ~ 7일 뒤 날의 끝 사이 예약·진행중 예약 중 반복 노쇼 차량 ≥ 1 | `vehicles`, `alternatives` | `UPCOMING` |
+| R8 | 3 | 칸 취소+노쇼 ≥ 3, 칸 total ≥ 5, 칸 비율 ≥ 전체 비율 × 2(전체 total ≥ 5) — 가장 높은 칸 하나, 「원인은 기록만으로 알 수 없습니다」 | `weekday`, `hour`, `cellRate`, `allRate`, `alternatives` | `RESERVATIONS_TAB` |
+| R9 | 3 | 당일·1~2일 전 취소 비중이 직전 기간보다 10%p 이상 큼(두 기간 `withTime` ≥ 5) | `current`, `previous`, `alternatives` | `RESERVATIONS_TAB` |
+| R13 | 3 | 지금 ~ 7일 뒤 예약·진행중 ≥ 5이고 한 담당 비중 ≥ 60% — 「업무 평가가 아니라 일정 조정 참고」 | `staffId`, `share`, `alternatives` | `WORK_TAB` |
+
+`summaries[].chart` 13개: TREND·STATUS·WEEKDAY_HOUR·VISITS·CONTACTS·CANCELED_NOT_REBOOKED·CANCELLATIONS·ITEMS·ASSIGNEES·NO_SHOWS·MAINTENANCE·VEHICLE_MODELS·VEHICLE_BANDS(순서 고정은 아님 — 화면은 키로 찾는다).
+
+**JSON 예시**(P2 필드만, 줄임 — 배열·맵 일부만)
+```json
+{
+  "period": { "from": "2026-10-26", "to": "2026-11-24", "days": 30 },
+  "includesToday": true,
+  "comparison": [
+    { "key": "RESERVATIONS", "unit": "COUNT", "current": 24, "previous": 20, "currentBase": 24, "previousBase": 20, "change": 4, "comparable": true, "direction": "UP" },
+    { "key": "RETURNING_RATE", "unit": "RATE", "current": 0.4, "previous": 0.5, "currentBase": 10, "previousBase": 4, "change": -0.1, "comparable": false, "direction": null }
+  ],
+  "noShows": {
+    "count": 1, "firstVisitPlanned": 0, "repeatVehicles": 0,
+    "contactedWithin7Days": { "observed": 1, "count": 0, "rate": 0.0, "pending": 0 },
+    "rebookedWithin14Days": { "observed": 1, "count": 0, "rate": 0.0, "pending": 0 },
+    "visitedWithin30Days": { "observed": 0, "count": 0, "rate": null, "pending": 1 },
+    "slotReused": 0,
+    "notRecovered": { "count": 1, "items": [{ "vehicleId": 4, "plateNumber": "78라0004", "customerId": 4, "customerName": "최지은", "noShowDate": "2026-11-04" }] }
+  },
+  "vehicles": { "byModel": [{ "model": "아반떼", "vehicles": 4, "visits": 6, "records": 7 }, { "model": null, "vehicles": 2, "visits": 2, "records": 3 }], "otherVisits": 0, "makerFuel": "NOT_AVAILABLE" },
+  "suggestions": [
+    { "id": "R6", "message": "노쇼 뒤 다시 예약·방문·연락이 없는 차량 1대가 있습니다.", "evidence": { "vehicles": 1, "alternatives": ["일정 확인 연락", "다음 점검 시기까지 메모만 남기기"] }, "link": "NO_SHOW_LIST" }
+  ],
+  "summaries": [
+    { "chart": "NO_SHOWS", "sentences": ["노쇼 1건 중 첫 방문 예정이던 예약은 0건입니다.", "노쇼 뒤 30일이 지난 건이 아직 없어 방문 회복은 판단하지 않습니다."], "suggestionIds": ["R6"] }
+  ]
+}
+```
+- 에러: 400 `INVALID_INPUT`(위 검증, `fieldErrors[0].field` = `from`/`to`), 401 `AUTH_REQUIRED`, 403 `FORBIDDEN`(정비사·서비스 관리자). 시험: 권한 3종·격리(B 정비소 미포함, 차량 지표 `findVehicleRefs` shop_id 조건 포함)·경계(366/367일, 관찰 7·14·30·90·180일, 분모 4·5, 구간 4·5건).
+- ❓ 문서 정리 때 정할 것: 「가장 많은」 동점 문장, 끝이 미래인 기간의 `includesToday`, 직전 기간이 정비소 가입 전일 때 건수 비교 문장, `repeatReplacements.count`의 활성 차량 기준, R6·R7의 연락 미동의 고객 포함 여부(#335 issuecomment-7382570232 — 정해지면 위 R6·R7 행과 `noShows.notRecovered`에 반영).
+
 ### 8.11 59·60 공공데이터 조회 — 주소 검색·사업자 상태조회 (P1-보완 02-2 D·E, F-ADM-01, 서비스 관리자)
 
 S-10 정비소 개설(32)·정비소 정보 수정(54) 화면의 입력 도우미다(계약 chagok-docs#317 issuecomment-7362567263·7365726791·7363287029, chagok-docs#315 ② 승인). 기존 32·53·54의 요청·응답·권한은 바뀌지 않는다.
@@ -2244,7 +2451,7 @@ S-10 정비소 개설(32)·정비소 정보 수정(54) 화면의 입력 도우�
 ```
 
 - `status`: `OK`(0건 포함) · `UNAVAILABLE`(`items` 빈 배열, 건수 0). `items[]`의 세 값은 문자열이고 null이 아니다(외부 응답에 없으면 빈 문자열, 도로명주소가 비면 `UNAVAILABLE`)
-- 화면: 고르면 도로명주소가 「정비소 주소」 칸에 들어가고 사람이 상세주소를 이어 쓴다. 칸은 직접 입력도 된다(32·54 검증 그대로)
+- 화면: 고르면 도로명주소가 「정비소 주소」 칸에 들어가고, 사람이 화면 전용 「상세주소」 칸에 동·층·호수를 쓴다. 저장할 때 화면이 「주소 + 공백 + 상세주소」로 합쳐 32·54의 `shopAddress` 한 칸으로 보낸다(요청 모양·32·54 검증 그대로, 09 S-10, chagok-frontend#187). 칸은 직접 입력도 된다
 
 **60 POST `/api/admin/business-status`**
 
@@ -2299,7 +2506,7 @@ S-10 정비소 개설(32)·정비소 정보 수정(54) 화면의 입력 도우�
 | X4 | A 토큰으로 16 `vehicleId = B 차량` | 404 |
 | X5 | A 토큰으로 12 `{B 차량}` 기록 저장 | 404, 저장 안 됨 |
 | X6 | A 토큰으로 10 미리보기 `{B 차량}?mileage=` | 404 |
-| X7 | A 토큰으로 05 `q=12가0001`, 14, 04, 15, 13 | B 데이터가 섞이지 않음 (A의 김민수만, 13은 A 정비소 항목만 — D-63 B06) |
+| X7 | A 토큰으로 05 `q=12가0001`, 14, 04, 15, 13, (P2-E5) 74 | B 데이터가 섞이지 않음 (A의 김민수만, 13은 A 정비소 항목만 — D-63 B06) |
 | X8 | A 토큰 요청 본문·쿼리에 `shopId=2`를 넣음 | 무시하고 A 기준으로 처리 |
 | X9 | 서비스 관리자 토큰으로 05 고객 목록 | 403 `FORBIDDEN` |
 | X10 | 토큰 없이 / 만료 토큰으로 04 | 401 `AUTH_REQUIRED` |
@@ -2308,7 +2515,7 @@ S-10 정비소 개설(32)·정비소 정보 수정(54) 화면의 입력 도우�
 | X13 | 다른 정비소 정비사 id를 `assigneeId`·`mechanicId`로 보냄 (16·19·12·37) (P0-나머지) | 400 `INVALID_INPUT` (없는 id와 같은 응답), 저장·변경 안 됨 |
 | X14 | 다른 정비소 기록 수정·이력 (37·38), 다른 정비소 예약 방문 접수·정정·이력 (39·40·41) (P0-나머지). (P1-보완) 55에서 A 차량 경로에 그 차량에 없는 방문(같은 정비소 다른 차량의 방문·B 정비소 방문) | 404, B 데이터 그대로 |
 | X15 | 다른 정비소 고객·차량 비활성화·활성화·삭제·익명화 (43~47·49), 정비사 비활성화 (50)·임시 비밀번호 재발급 (51), 다른 정비소 고객의 문자 초안 (28)·연락 결과 기록 (29 `customerId`), 다른 정비소 항목의 기준표 수정 (27) (P1). 48 목록과 25 정비사 목록은 X7처럼 B 데이터가 섞이지 않음 | 404, B 데이터 그대로 |
-| X16 | 서비스 관리자 토큰으로 36~42 (P0-나머지), 43~52 (P1), 55~58·61 (P1-보완) | 403 `FORBIDDEN` |
+| X16 | 서비스 관리자 토큰으로 36~42 (P0-나머지), 43~52 (P1), 55~58·61 (P1-보완), (P2-E5) 74 | 403 `FORBIDDEN` |
 | X17 | A 토큰으로 08 `POST /api/customers/{B 고객}/vehicles` (P0-핵심, D-63 B11) | 404 `NOT_FOUND`, B 고객에 차량이 생기지 않음 |
 | X18 | 사장·정비사 토큰으로 `/api/admin/**` (P0-핵심 경로 규칙, P1의 31~35·53·54, P1-보완의 59·60 포함, D-63 B10) | 403 `FORBIDDEN` |
 | X19 | 비활성화(50) 전에 받은 정비사 토큰으로 정비소 API (03 포함) (P1, D-62) | 403 `ACCOUNT_INACTIVE`, 같은 정비소의 다른 계정은 영향 없음 |
