@@ -235,7 +235,7 @@ DB 제약 위반의 처리 (M1 결정 A): `CONFLICT`는 사용자가 고칠 수 
 | 52 | POST | `/api/me/terms-agreement` | F-AUTH-04 (서비스 이용약관 동의, D-61) | P1 | 사장 |
 | 53 | GET | `/api/admin/shops/{shopId}` | F-ADM-01 (정비소 정보 조회) | P1 | 서비스 관리자 |
 | 54 | PATCH | `/api/admin/shops/{shopId}` | F-ADM-01 (정비소 정보 수정, D-70 예외 chagok-docs#296) | P1 | 서비스 관리자 |
-| 74 | GET | `/api/vehicles` | F-CUS-01·10 확장 (S-05 「차량」 보기, 04 기능 ID ❓ — P2-E5, 상세 4장 74) | P2 확장(E5, PM 승인 chagok-docs#315 issuecomment-7371973194, 번호 chagok-docs#335 확정) | 사장·정비사 |
+| 74 | GET | `/api/vehicles` | F-CUS-01·10 확장 (S-05 「차량」 보기, 04 기능 ID 없음 — P2-E5, 상세 4장 74) | P2 확장(E5, D-101, PM 승인 chagok-docs#315 issuecomment-7371973194, 번호 chagok-docs#335 확정) | 사장·정비사 |
 
 F-NTF-01(아침 알림)은 알림 시간·허용 여부를 브라우저에 저장하므로(04 F-NTF-01, D-59) API가 없다. 36~42는 P0-나머지, 43~52는 P1이다. **43~49(D-56)는 05 POL-46(법적 근거 확인, 담당 PM) 확인 후 구현 착수**(문서는 확정, 구현 이슈는 확인 뒤에 연다).
 
@@ -779,14 +779,14 @@ P0-나머지 요청 예시:
 
 ### 74 GET `/api/vehicles?q=&page=&size=&includeInactive=&sort=` — 차량 목록 (P2-E5, 사장·정비사)
 
-P2 확장 E5(PM 승인 chagok-docs#315 issuecomment-7371973194, 번호 chagok-docs#335 확정). S-05 「차량」 보기가 쓴다. 고객을 고르지 않고 로그인 계정 정비소의 차량을 한 목록으로 본다. 쪽·정렬·검색 규칙은 E5 공통 목록 규약(chagok-docs#335 issuecomment-7396178143)을 따른다. 05의 `screen/visit`이 함께 조립한다.
+P2 확장 E5(D-101, PM 승인 chagok-docs#315 issuecomment-7371973194, 번호 chagok-docs#335 확정). S-05 「차량」 보기가 쓴다. 고객을 고르지 않고 로그인 계정 정비소의 차량을 한 목록으로 본다. 쪽·정렬·검색 규칙은 E5 공통 목록 규약(chagok-docs#335 issuecomment-7396178143)을 따른다. 05와 같이 `screen/visit`이 조립한다.
 
 | 요청 쿼리 | 설명 |
 |---|---|
 | q | 차량번호·차종·고객 이름 일부. 공백·하이픈·대소문자를 무시한다(차종 영문 대비). 연락처로는 찾지 않는다. 최대 50자(05와 같음, D-84). 비우면 전체 |
 | page, size | 쪽 나누기(0.1). 요청 쪽이 마지막 쪽보다 크면 **마지막 쪽**을 돌려주고 응답 `page`가 실제 쪽이다(E5 규약). 결과가 없으면 `page` 0 |
 | includeInactive | 기본 `false`: 활성 고객의 활성 차량만. `true`: 비활성 차량과 비활성 고객의 차량도 포함(04 F-CUS-10 — 비활성 고객의 차량은 고객 상태를 따른다). 익명화한 고객(`ANONYMIZED`)의 차량은 어느 경우에도 나오지 않는다(05와 같음) |
-| sort | `필드` 또는 `필드,asc\|desc`. 생략하면 `createdAt,desc`. 아래 표 밖의 필드는 400 `INVALID_INPUT`(`fieldErrors[0].field = "sort"`) |
+| sort | `필드` 또는 `필드,asc\|desc`. 생략하면 `createdAt,desc`. 방향은 대소문자를 가리지 않는다. 아래 표 밖의 필드, `asc`·`desc` 밖의 방향, 쉼표가 둘 이상인 값은 400 `INVALID_INPUT`(`fieldErrors[0].field = "sort"`) |
 
 | sort 필드 | 기본 방향 | 값 |
 |---|---|---|
@@ -848,7 +848,7 @@ P2 확장 E5(PM 승인 chagok-docs#315 issuecomment-7371973194, 번호 chagok-do
 
 예시 값은 모양을 보이는 가상 값이다. 차량 목록의 제조사·연료는 07에 칸이 없어 넣지 않았다(chagok-docs#335 계약 초안 ❓2). 「최근 정비일」(외부 정비 포함)은 `lastVisitDate`와 다른 값이 필요해지면 따로 정한다(chagok-backend#236).
 
-- 에러: `INVALID_INPUT`(`q` 51자 이상, 허용 밖 `sort`, 쪽 나누기 값 0.1), `AUTH_REQUIRED`, `FORBIDDEN`(서비스 관리자, X16). 다른 정비소 차량은 섞이지 않는다(X7). 요청의 `shopId`는 무시한다(X8)
+- 에러: `INVALID_INPUT`(`q` 51자 이상, 허용 밖 `sort` 필드·방향, 쪽 나누기 값 0.1), `AUTH_REQUIRED`, `FORBIDDEN`(서비스 관리자, X16). 다른 정비소 차량은 섞이지 않는다(X7). 요청의 `shopId`는 무시한다(X8)
 
 ## 5. 재점검 대상
 
