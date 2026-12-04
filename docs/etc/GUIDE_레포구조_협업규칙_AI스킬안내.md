@@ -541,7 +541,7 @@ git -C chagok-docs switch develop && git -C chagok-docs pull --ff-only origin de
 |---|---|
 | 원본 | `chagok-docs/.claude/rules·skills·agents` 한 곳 |
 | 배포 기준 | **승인·릴리스된 docs `origin/main`**(형상관리자가 머지한 버전). develop에만 있는 변경, 내 docs 작업 트리·작업 브랜치·미커밋 내용은 배포되지 않음 |
-| 복사본 | `chagok-backend`·`chagok-frontend`의 `.claude/rules·skills·agents`(+ `.synced-from`). `.gitignore`로 커밋되지 않음 |
+| 복사본 | `chagok-backend`·`chagok-frontend`의 `.claude/rules·skills·agents`(+ `.synced-from`). `.gitignore`로 커밋되지 않음. **대상 판별은 폴더 이름이 아니라 origin 주소**(작업 트리 최상위이고 origin 레포 이름이 `chagok-backend`·`chagok-frontend`면 대상 — 대소문자·소유자는 보지 않음, origin이 없거나 Git 레포가 아니면 폴더 이름. `upstream` 등 origin이 아닌 이름의 remote는 보지 않음) — 그래서 작업 폴더의 코드 레포 worktree(`.wt-*`)도 받을 수 있고, 폴더 이름만 같고 origin 레포 이름이 다른 레포·레포 안 하위 폴더·`.git`·bare 레포·Git이 읽지 못한 레포(safe.directory 등)는 건너뜀. 폴더 이름이 `chagok-backend`·`chagok-frontend`인데 건너뛰었으면 실패(종료 코드 1)로 알림(chagok-docs#211) |
 | 복사본 수정 | **하지 않습니다.** 코드 레포 settings.json이 AI의 복사본 Edit을 막습니다. 손으로 고친 파일이 있으면 동기화가 그 레포를 건너뛰고 알려 줍니다 |
 | `settings.json` | 레포마다 커밋된 파일. **동기화 대상이 아닙니다** |
 | 같은 버전 | rules·skills·agents **내용**이 같으면 복사하지 않습니다(docs에 다른 문서만 머지돼도 다시 복사하지 않음) |
@@ -555,6 +555,7 @@ git -C chagok-docs switch develop && git -C chagok-docs pull --ff-only origin de
 ```bash
 bash chagok-docs/scripts/sync-claude.sh chagok-backend chagok-frontend            # 두 레포
 cd chagok-backend && bash ../chagok-docs/scripts/sync-claude.sh                    # 코드 레포 루트에서 그 레포만
+cd .wt-<이슈> && bash ../chagok-docs/scripts/sync-claude.sh                      # 코드 레포 worktree: 만든 뒤 한 번(update-workspace.sh는 worktree를 돌지 않음)
 bash chagok-docs/scripts/sync-claude.sh --check chagok-backend chagok-frontend    # 읽기 전용 확인
 ```
 
@@ -1309,7 +1310,7 @@ L1~L3는 구현 전 계획 승인이 필요합니다. L0만 한 줄 알리고 �
 **Q. 동기화에 실패하면? / 복구는?**
 | 증상 | 해결 |
 |---|---|
-| `건너뜀: … (chagok-backend·chagok-frontend에서만 복사합니다)` | 코드 레포 루트에서 실행했는지, 일괄이면 작업 폴더에서 레포 이름을 정확히 줬는지 |
+| `건너뜀: … (판별: '…' — origin이 chagok-backend·chagok-frontend인 레포 최상위·worktree에서만 복사합니다)` | ① `git -C <폴더> remote get-url origin`으로 origin 레포 이름 확인 — 폴더 이름이 `chagok-*`인데 origin이 다르면(fork·미러) 실패(rc=1)로 세고 안내가 한 줄 더 나옴. 차곡 레포 주소로 바꾸려면 `git -C <폴더> remote set-url origin <주소>` ② 레포 최상위(하위 폴더·`.git` 안이 아님)에서 실행했는지 ③ 판별이 「Git이 읽지 못함」이면 `git config --global --add safe.directory <폴더>`(다른 사용자 소유 폴더) |
 | `중단: chagok-docs에서 '…'를 찾지 못했습니다` | `git -C chagok-docs fetch origin` 뒤 다시 실행. 아무것도 바뀌지 않은 상태 |
 | `중단: … 머지되지 않은 커밋입니다` | `--ref`에 미머지 커밋을 줌. 형상관리자가 공지한 승인 커밋을 씀 |
 | `건너뜀: … 사본을 손으로 고쳤거나 원본과 같은 이름으로 만든 파일이 있습니다` | 고친 내용이 필요하면 `chagok-docs` 원본으로 PR. 버려도 되면 `bash chagok-docs/scripts/update-workspace.sh --force`(작업 폴더 `.claude-sync-backup/`에 백업) |

@@ -76,6 +76,7 @@ erDiagram
   - `brn` 저장 형식: 입력은 하이픈을 허용하고, 저장은 하이픈을 뺀 숫자 10자리만 한다(chagok-docs#126 PM 채택안 2026-11-29, 2026-11-30 DB 담당자 softy20 결정 chagok-backend#134 댓글, 13 변경 이력). 칼럼·타입·제약은 바뀌지 않는다(`VARCHAR(20)`, UNIQUE 없음). 입력을 숫자로 바꾸는 서버 처리는 정비소 개설 API 32에서 한다(08 8.1 32, chagok-backend#151). V2 이전 정비소의 빈 문자열 `''`은 그대로다.
   - `brn`에는 UNIQUE를 두지 않는다(DB관리 제안 이유: 같은 사업자가 정비소를 여러 곳 낼 수 있음. #129 리뷰에서 확인).
   - P0-나머지에서는 두 칼럼을 읽거나 쓰는 API·화면·Entity 매핑을 만들지 않는다(00 2장). 정비소 개설 API(08 32)와 화면(09 S-10)은 P1에서 만든다.
+- **P2 확장 (V8)에 추가 (P2-E1, 4.6)**: `owner_name`·`owner_phone`·`profile_version`·`hours_version`·`hours_effective_from`·`profile_completed_at` 6칼럼. 사장이 채우는 사업장정보(08 67·68)와 운영시간(69·70)의 상태다. 칼럼 정의는 4.6. `brn` UNIQUE 없음은 그대로다(사업자등록번호 중복 금지는 결정 이슈 chagok-docs#349, 지금은 08 68의 서버 검사만).
 
 ### 3.3 `staff` — 사장·정비사 계정
 
@@ -244,6 +245,7 @@ erDiagram
 | P1 (V3) | 약관 동의 기록 표 `terms_agreement` | 4.4. V3에 포함하기로 확정(2026-11-30 DB 담당자 결정, F-AUTH-04, D-61) |
 | P2 확장 (V8) | 재고 표 `part`·`stock_movement`·`maintenance_part_usage` | 4.5. P2-E4 내부 재고관리(D-101 ①, chagok-backend#235·#254). 금액 칼럼 없음(D-98·D-101 ②) |
 | P2 | 방문 테이블 분리, 동의 이력, 노쇼 관리, **정비 기록 무효 처리** 등 | 상세 기획안 13장 |
+| P2 확장 (V8) | `shop` 칼럼 6개, 사업장정보·운영시간 표 `shop_business_hours`·`shop_closure`·`shop_change_log` | 4.6. P2-E1 사업장정보·운영시간·임시 휴무(D-101 ③④⑤, chagok-backend#232·#254). `shop.brn` UNIQUE는 더하지 않음(chagok-docs#349) |
 
 ### 4.1 `maintenance_record_revision` — 정비 기록 수정 이력 (P0-나머지, V2, D-55)
 
@@ -409,6 +411,80 @@ P2 확장 E4의 정비소 **내부** 재고관리 표다(PM 승인 chagok-docs#3
 - 인덱스: (shop_id, part_id) `idx_maintenance_part_usage_shop_id_part_id`, (shop_id, vehicle_id) `idx_maintenance_part_usage_shop_id_vehicle_id` — 각 복합 FK 인덱스.
 - 08 75~82는 이 표를 읽거나 쓰지 않는다. 읽기·쓰기 규칙(차감·보정·권한)은 2단계 API 문서에서 정한다.
 
+### 4.6 사업장정보·운영시간 — `shop` 칼럼 6개·`shop_business_hours`·`shop_closure`·`shop_change_log` (P2-E1, V8, D-101 ③④⑤)
+
+P2 확장 E1의 사장이 채우는 사업장정보·운영시간·임시 휴무 표다(PM 승인 chagok-docs#315 정정 issuecomment-7372049685 ③④⑤, 계약 chagok-docs#335 issuecomment-7382745373·제안 기본값 issuecomment-7396755488·❓ 정리 issuecomment-7399583991). 마이그레이션은 P2 확장 스키마 한 파일 `V8__p2_expansion_schema.sql`의 2)절(chagok-backend#254, 번호·스키마는 DB 담당 softy20 승인)이고, API는 08 8.14(67~73)·03 `shopProfileRequired`·0.6 5번·16·19.
+
+- **두 version은 따로 센다**(`profile_version`·`hours_version`). 사업장정보 저장(08 68)과 운영시간 저장(70)이 서로를 409로 막지 않게 한다. 서버는 `shop` 행을 잠근 뒤(`SELECT … FOR UPDATE`) 비교·증가하므로 JPA `@Version`을 쓰지 않는다.
+- **기존 정비소 값을 채우지 않는다.** 새 칼럼은 NULL이고 08 67 `missingFields`에 「누락」으로 보인다(값을 지어내지 않음, 계약 1장). V2 이전 정비소의 `brn`·`shop_address` 빈 문자열 `''`도 누락이다(3.2). 시연 시드의 완료 상태는 `db/seed`에서 DB 담당이 맞춘다.
+- `shop.brn` UNIQUE는 더하지 않는다(D-73 그대로). 사업자등록번호 중복 금지는 결정 이슈 chagok-docs#349에서 정하고, 지금은 08 68의 서버 검사(앱 검사)만이다.
+- `created_at`·`updated_at`은 1장 규칙대로 서버가 넣고 DB `DEFAULT`가 없다. version만 기본 0.
+
+#### `shop` 추가 칼럼 (V8)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| owner_name | VARCHAR(30) | NULL | 대표자 성명(08 68). V8 이전 정비소는 NULL — 누락 |
+| owner_phone | VARCHAR(20) | NULL | 대표자 전화번호(08 68). 08 67에서 사장에게만 준다. 변경 이력에는 값 대신 「변경됨」만 남긴다(아래 `shop_change_log`) |
+| profile_version | INT | NOT NULL DEFAULT 0 | 사업장정보 version. 08 68이 비교하고 저장마다 1 올린다. 관리자 54는 아직 검사·증가하지 않는다(chagok-docs#349 결정 뒤, 08 8.1 54) |
+| hours_version | INT | NOT NULL DEFAULT 0 | 운영시간 version. 08 70이 비교하고 저장마다 1 올린다. 임시 휴무(71·72)는 올리지 않는다 |
+| hours_effective_from | DATE | NULL | 운영시간을 처음 저장한 날(08 70, 서울 날짜). 한 번 채우면 바꾸지 않는다(과거 소급 없음). NULL이면 운영시간 미설정 |
+| profile_completed_at | DATETIME | NULL | 필수정보(68의 6칸 + 7개 요일) 완료 시각. 68·70 저장 때 모두 찼으면 한 번 남기고 지우지 않는다(필수 칸은 비울 수 없다). NULL이면 08 0.6 5번·03 `shopProfileRequired = true`(사장) |
+
+#### `shop_business_hours` — 요일별 운영시간
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| shop_id | BIGINT | NOT NULL, FK → shop.id | (I-1) |
+| weekday | VARCHAR(10) | NOT NULL, CHECK IN ('MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY') | 요일(08 0.4) |
+| closed | BOOLEAN | NOT NULL | 정기 휴무 |
+| open_time, close_time | TIME | NULL | 여는·닫는 시각. 휴무면 둘 다 NULL, 아니면 둘 다 NOT NULL이고 `open_time < close_time`(자정 넘김 없음) |
+| break_start, break_end | TIME | NULL | 휴게. 둘 다 있거나 둘 다 없고, 있으면 `open_time ≤ break_start < break_end ≤ close_time` |
+| created_at | DATETIME | NOT NULL | |
+| updated_at | DATETIME | NOT NULL | |
+
+- 제약 이름: `uk_shop_business_hours_shop_id_weekday`(UNIQUE(shop_id, weekday) — 요일 하나에 한 행, `shop_id` FK 인덱스 겸용), `ck_shop_business_hours_weekday`, `ck_shop_business_hours_times`(위 휴무·시각 순서·휴게 규칙), `ck_shop_business_hours_half_hour`(분 0·30, 초 0), `ck_shop_business_hours_range`(네 시각 모두 00:00~23:30. `TIME`은 24:00:00·음수도 받으므로 하루 안으로 묶는다, softy20 리뷰), `fk_shop_business_hours_shop`.
+- 정비소마다 **0행(운영시간 미설정) 또는 7행**이다. 08 70이 7행을 한 번에 저장하고(있으면 고침) 지우지 않는다. 24:00과 자정 넘김은 없다(마지막 값 23:30, 제안 기본값 1).
+- CHECK는 마지막 방어선이고 서버가 먼저 400으로 막는다(08 70). 위반이 실제로 나면 0.3대로 500이다.
+
+#### `shop_closure` — 임시 휴무일
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| shop_id | BIGINT | NOT NULL, FK → shop.id | (I-1) |
+| closure_date | DATE | NOT NULL, UNIQUE(shop_id, closure_date) | 쉬는 날 |
+| reason | VARCHAR(50) | NULL | 사유(선택). 앞뒤 공백을 지우고, 비면 NULL |
+| created_at | DATETIME | NOT NULL | |
+
+- 제약 이름: `uk_shop_closure_shop_id_closure_date`(`shop_id` FK 인덱스 겸용), `fk_shop_closure_shop`.
+- **고치지 않는다**(`updated_at` 없음). 추가(08 71)와 오늘 이후 날짜의 삭제(72)만 있다. 지난 날짜 행은 지우지 않고 남기며, 69 목록과 16·19·70·71의 판정은 오늘 이후 행만 읽는다.
+- 같은 날짜는 서버가 `shop` 행을 잠근 뒤 먼저 확인해 409 `CONFLICT`로 막는다(08 71). UNIQUE는 마지막 방어선이다.
+
+#### `shop_change_log` — 사업장정보·운영시간 변경 이력 (추가만)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| shop_id | BIGINT | NOT NULL, FK → shop.id | (I-1) |
+| actor_type | VARCHAR(10) | NOT NULL, CHECK IN ('STAFF','ADMIN') | 바꾼 쪽: 직원·서비스 관리자 |
+| actor_id | BIGINT | NOT NULL, **FK 없음** | `actor_type`이 `STAFF`면 `staff.id`, `ADMIN`이면 `platform_admin.id`(토큰의 계정) |
+| field | VARCHAR(30) | NOT NULL | 바뀐 칸 이름(아래) |
+| before_value | VARCHAR(200) | NULL | 바뀌기 전 값 |
+| after_value | VARCHAR(200) | NULL | 바뀐 뒤 값 |
+| created_at | DATETIME | NOT NULL | 바꾼 시각 |
+
+- 제약 이름: `ck_shop_change_log_actor_type`, `fk_shop_change_log_shop`. 인덱스: (shop_id, created_at) `idx_shop_change_log_shop_id_created_at` — `shop_id` FK 인덱스이자 정비소별 시간순.
+- **`actor_id`에 FK를 두지 않는다**: 직원·서비스 관리자 두 표를 가리키는 다형 칼럼이라 FK 하나로 걸 수 없고 `actor_type`으로 구분한다(V8 2)절 규칙, DB 담당 softy20 승인 chagok-backend#254). 값은 토큰의 계정에서만 온다(5.1).
+- **수정·삭제하지 않는다**(`updated_at` 없음). 값이 같은 칸은 남기지 않는다. 저장과 같은 트랜잭션이라 저장이 실패하면 이력도 남지 않는다.
+- 남기는 칸 (chagok-backend#249 구현):
+  - 08 68: `name`·`phone`·`ownerName`·`shopAddress`는 값 그대로. **`ownerPhone`·`brn`은 `before_value` NULL·`after_value` 「변경됨」**(값을 저장하지 않음, 사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857). 사업자등록번호를 바꿨으면 `brnCheck`(before NULL, after `ACTIVE`·`UNCHECKED` — 상태 미확인도 남김, ❓2 결정 issuecomment-7399583991).
+  - 08 70: 바뀐 요일마다 `businessHours.MONDAY` 등. 값은 「휴무」·「09:00-18:00」·「09:00-18:00 휴게 12:00-13:00」(처음 저장이면 before NULL).
+  - 08 71·72: `closure`. 값은 「2026-11-26 사유」(사유가 없으면 날짜만). 추가는 before NULL, 삭제는 after NULL.
+  - 관리자 54(`actor_type = 'ADMIN'`)는 **아직 남기지 않는다**(chagok-docs#349 결정 뒤 54의 version·이력과 함께).
+- **조회 API는 없다**(대표자 연락처가 들어 있어 열람 범위를 정할 때 따로, 계약 4장). 서버 로그에도 값을 남기지 않는다.
+
 ## 5. 격리 규칙 (I-xx)
 
 | ID | 규칙 | 지키는 곳 |
@@ -447,11 +523,14 @@ P2 확장 E4의 정비소 **내부** 재고관리 표다(PM 승인 chagok-docs#3
 | stock_movement → staff (`staff_id`, V8) | 토큰 | — | 단일 FK | 구조상 없음 |
 | maintenance_part_usage → part·vehicle (V8) | 2단계 API의 요청 값 | 2단계 API 문서 | **복합 FK** (shop_id, part_id)·(shop_id, vehicle_id) | 2단계 API 문서 |
 | shop → platform_admin | P1 서비스 관리자 토큰 | — | FK (NULL 허용) | 정비소 범위 밖 |
+| shop_business_hours·shop_closure·shop_change_log → shop (V8, P2-E1) | 토큰 (08 68~72는 토큰의 `shopId`만, 경로·본문에 정비소 id 없음) | — | FK `shop_id` | 구조상 없음 (X8) |
+| shop_change_log `actor_id` → staff·platform_admin (V8) | 토큰 | — | **FK 없음**(다형, 4.6) | 구조상 없음 |
 
 - 복합 FK는 **V1에서 8개**(위 표의 기존 6개 + 담당 2개: reservation→staff, maintenance_record→staff), **V2 이후 10개**(이력 표 2개 추가)다. `created_by_staff_id`·`changed_by_staff_id`는 값이 토큰에서만 오므로 복합 FK를 더하지 않고 단일 FK로 둔다(불필요한 제약을 늘리지 않음).
 - 복합 FK의 부모 쪽 UNIQUE(shop_id, id)는 **V1에서 customer·vehicle·service_item·reservation·staff 5개** 테이블에 있고, V2에서 maintenance_record가 더해져 6개가 된다. `id`가 PK라 값이 겹칠 일은 없고, FK가 참조할 키를 만드는 용도다.
 - V3(P1)에서 `contact_log`가 복합 FK 1개(customer)를 더해 **11개**가 된다.
 - V8(P2 확장)에서 `reservation → contact_log`(`contact_log_id`)가 복합 FK로 더해지고, 부모 키로 `contact_log`에 UNIQUE(shop_id, id)를 둔다(chagok-backend#254, DB 담당 리뷰). 재고 표의 복합 FK는 재고 문서 PR이 이 절에 옮긴다.
+- V8(P2 확장)의 사업장정보·운영시간 표(4.6)는 복합 FK를 더하지 않는다. 세 표 모두 `shop` 하나만 가리키고 값이 토큰에서만 오기 때문이다. `shop_change_log.actor_id`는 FK가 없다(4.6).
 - 각 테이블의 `shop_id → shop.id` 단일 FK도 그대로 둔다(I-1). 복합 FK 인덱스가 `shop_id`로 시작하므로 인덱스가 늘지 않는다.
 - V8(P2 확장)의 재고 표(4.5)는 복합 FK 4개(`stock_movement → part·vehicle`, `maintenance_part_usage → part·vehicle`)를 더하고, 부모 키로 `part`에 UNIQUE(shop_id, id)를 둔다(`vehicle`은 V1부터 있음). `stock_movement.staff_id`는 토큰의 계정이라 단일 FK다(chagok-backend#254).
 - 서버 검증이 먼저다. 복합 FK 위반(MySQL 1452)이 실제로 나면 서버 검증이 빠진 버그이므로 500 `INTERNAL_ERROR`로 처리하고(트랜잭션 롤백), 404·409로 바꿔 숨기지 않는다(08 0.3).
@@ -582,6 +661,8 @@ V1-3~V1-10·V1-13은 SQL로 직접 확인하거나 `@Tag("db")` 테스트로 남
 | — | — | — | — | 서비스 관리자 1 (`platform_admin`) |
 
 사업자등록번호·주소(`shop.brn`·`shop.shop_address`, V2)는 **시연용 가짜 값**이다. 실제 번호·주소를 쓰지 않고, 번호는 숫자 10자리, 하이픈 없이 저장한다.
+
+사업장 필수정보(P2-E1, V8)는 두 정비소 모두 **완료 상태**로 넣는다. 대표자(`shop.owner_name`)는 A 박사장·B 최사장(`owner_a`·`owner_b`와 같은 이름), 대표 연락처(`shop.owner_phone`)는 시연용 가짜 값 `010-0000-0001`(A)·`010-0000-0002`(B)이다. `hours_effective_from`은 정비소 개설일, `profile_completed_at`은 정비소 생성 시각이고 `profile_version`·`hours_version`은 0이다. `shop_business_hours`는 정비소마다 월~일 7행이고 모두 휴무 아님, 09:00~19:00, 휴게 없음이다. 시드 예약이 일요일·휴게 시간에 걸려 70의 「걸리는 예약」에 뜨지 않게 7일 모두 연다. 값은 모두 시연용 가짜 값이다.
 
 | 시연 계정 💡 | 이름 💡 | 역할 | 비밀번호 |
 |---|---|---|---|
