@@ -141,17 +141,17 @@ erDiagram
 |---|---|---|---|
 | id | BIGINT | PK | |
 | shop_id | BIGINT | NOT NULL, FK → shop.id | |
-| code | VARCHAR(30) | NOT NULL | 아래 6개. UNIQUE(shop_id, code) |
+| code | VARCHAR(30) | NOT NULL | 기본 6개(아래 표). P1-보완부터 사장이 08 56으로 더한 항목은 `CUSTOM_n`(그 정비소의 가장 큰 n + 1, D-100 chagok-docs#316). UNIQUE(shop_id, code). 정비소당 12개 상한과 `CUSTOM_n` 번호는 서비스가 그 정비소 항목 행을 잠그고(08 8.8) 지키며 DB 제약은 없다 — UNIQUE는 마지막 보호 |
 | name | VARCHAR(30) | NOT NULL | 화면 표시명 |
 | cycle_months | SMALLINT | NOT NULL, CHECK > 0 | |
 | cycle_km | INT | NOT NULL, CHECK > 0 | |
 | active | BOOLEAN | NOT NULL, 기본 TRUE | 끄기·켜기는 P1(F-ITEM-01) |
-| sort_order | SMALLINT | NOT NULL | 표시 순서, 도면 위치와 연결 |
+| sort_order | SMALLINT | NOT NULL | 표시 순서. S-07 약식 도면 위치는 기본 6개의 `code`에만 있다(더한 항목은 도면에 찍지 않음). 56으로 더한 항목은 그 정비소의 가장 큰 값 + 1(맨 뒤) |
 | created_at | DATETIME | NOT NULL | 1장 원칙 "모든 테이블에 `created_at`" 반영 (M1 설계 확정). 수정(P1 F-ITEM-01) 때의 `updated_at`은 P1 착수 때 더한다 |
 
 - UNIQUE(shop_id, code), UNIQUE(shop_id, id): 뒤의 것은 복합 FK 부모 키 (maintenance_record·reservation_item이 참조)
 
-기본 기준표 (D-01) — 정비소마다 이 6행을 가진다:
+기본 기준표 (D-01) — 정비소마다 이 6행을 가진다(P1-보완부터 사장이 08 56으로 항목을 더할 수 있고, 꺼진 항목을 포함해 정비소당 12행까지. 스키마 변경은 없다, D-100):
 
 | code | name | cycle_months | cycle_km | sort_order |
 |---|---|---|---|---|
@@ -202,6 +202,7 @@ erDiagram
 | version | INT | NOT NULL, 기본 0 | 동시 수정 확인(JPA `@Version`). 바뀔 때마다 1 증가 (D-42). 변경(19)·방문 완료(18)·취소(20)·노쇼(21)·방문 접수(39)·정정(40) 모두 화면이 보낸 `version`을 이 값과 비교하고, 저장 때 `@Version`으로 다시 확인한다(M1 결정 B, 08 6장). 예약 목적 항목(`reservation_item`)만 바뀌어도 1 올린다. 실패한 요청은 이 값을 바꾸지 않는다 |
 | created_at | DATETIME | NOT NULL | |
 | updated_at | DATETIME | NOT NULL | |
+| canceled_at | DATETIME | NULL, CHECK `canceled_at IS NULL OR status = 'CANCELED'`(`ck_reservation_canceled_at_status`) | (P1-보완, V5, chagok-docs#315 ㉑) 취소 처리 시각(서버 Clock, Asia/Seoul). 취소(20)와 정정으로 취소가 될 때(40) 넣고, 취소에서 다른 상태로 정정하면 비운다. V5 전에 취소된 행은 NULL 그대로(「기록 전 취소」, `updated_at`으로 추정해 채우지 않음). 08 58 `cancellations`가 쓴다. 인덱스는 없다(집계는 `(shop_id, reserved_at)`으로 먼저 좁힘) |
 
 - UNIQUE(shop_id, id): 복합 FK 부모 키 (reservation_item이 참조, V2부터 reservation_revision도 참조)
 - 인덱스: (shop_id, reserved_at), (shop_id, vehicle_id, status, reserved_at) — 유효 예약 확인이자 vehicle 복합 FK 인덱스 (이전 `(vehicle_id, status, reserved_at)` 앞에 `shop_id`를 붙임), (shop_id, assignee_staff_id, reserved_at) — 담당 중복 확인이자 staff 복합 FK 인덱스
@@ -376,6 +377,7 @@ erDiagram
 | `V2__p0_remaining.sql` | P0-나머지 | `inspect_result`(+ CHECK 2개), `reservation.status` CHECK에 `IN_PROGRESS`·`NO_SHOW`(`ck_reservation_status`를 지우고 다시 만듦), `customer.version`·`vehicle.version`(`INT NOT NULL DEFAULT 0`), `maintenance_record.updated_at`·`version`·`UNIQUE(shop_id, id)`, `maintenance_record_revision`, `reservation_revision`, `shop.brn`·`shop.shop_address`(`NOT NULL DEFAULT ''`, D-73, #122). **한 파일로**, DB 담당자가 P0-나머지 착수 때(M2 통합 검증 통과 후) 기능 이슈(12 백로그 19·24)보다 먼저 만든다 |
 | `V3__p1_schema.sql` | P1 | `staff.active`, 연락 기록 `contact_log`(4.3), 약관 동의 기록 `terms_agreement`(4.4). 약관 동의 표를 V3에 넣기로 확정(2026-11-30). V3 이슈는 시연 시드를 바꾸지 않는다 (chagok-backend#134). 연락 기록 시드 행은 7.6(chagok-backend#138) |
 | `V4__p1_d56_schema.sql` | P1 | `customer.status`(+ `ck_customer_status`)·`anonymized_at`(+ `status`와 묶는 `ck_customer_status_anonymized_at`), `vehicle.active`. 기존 행은 기본값(`ACTIVE`·`NULL`·`TRUE`)으로 채운다. 05 POL-46 시연 범위 검토 완료(2026-11-29) 뒤에 연다. V3를 먼저 머지하므로 같은 버전에 넣지 않는다. 인덱스는 더하지 않는다. 시연 시드는 바꾸지 않는다 (chagok-backend#153) |
+| `V5__p1_reservation_canceled_at.sql` | P1-보완 | `reservation.canceled_at`(DATETIME NULL) + `ck_reservation_canceled_at_status`(3.8). 기존 행은 NULL, 기본값·인덱스 없음, 시연 시드 변경 없음(chagok-backend#224, #315 ㉑). V6부터는 P2(번호는 DB 담당 승인 순서) — develop에 이미 있는 `V6__p2_message_template.sql`(chagok-backend#237)은 P2 일괄 문서 PR에서 이 표에 넣는다 |
 
 D-51·D-57·D-58의 V1 변경은 V1 파일 자체에 반영한 뒤 머지됐다(chagok-backend#4, PR #5, 2026-11-23). V2도 `develop`에 머지됐다(chagok-backend#31, PR #92, 2026-11-26). 이미 머지된 마이그레이션은 고치지 않고, 바꿀 것은 다음 버전 파일로 더한다.
 
