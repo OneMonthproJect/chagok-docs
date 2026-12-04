@@ -21,7 +21,7 @@
 | 로그인 아이디 (01·02, D-72) | `loginId`는 **대소문자를 구분하지 않고** 찾는다(`OWNER_A` = `owner_a`). 비교는 DB 콜레이션 `utf8mb4_0900_ai_ci`(07 6.1)를 따르고 `login_id` UNIQUE도 같은 기준이다(악센트·전각 차이도 같게 볼 수 있다). 서버는 받은 값을 바꾸지 않는다(**앞뒤 공백 자르기**·소문자 변환 없음, `" owner_a "`는 401 `LOGIN_FAILED`). 아이디 앞뒤 공백은 화면(S-01)이 보내기 전에 자른다. 비밀번호는 대소문자를 구분하고 자르지 않는다. 신규 아이디 규칙(P1, 05 11장)은 따로다 |
 | 날짜 | `"2026-11-24"` (DATE) |
 | 일시 | `"2026-11-24T10:00:00"` (Asia/Seoul, 시간대 표기 없음) |
-| 목록 쪽 나누기 | `?page=0&size=20` (M1 설계 확정). 생략하면 page 0·size 20. size 최대 50 — 50을 넘으면 서버가 50으로 줄인다(`PageLimit`, 응답 `size`도 50). page 음수, size 0 이하, 숫자가 아닌 값은 400 `INVALID_INPUT`. 쪽 나누기를 쓰는 API는 05·11과 (P1) 48뿐 (14는 전부, 15는 기간, 13·25는 `data`가 배열, 36은 `data.items`) |
+| 목록 쪽 나누기 | `?page=0&size=20` (M1 설계 확정). 생략하면 page 0·size 20. size 최대 50 — 50을 넘으면 서버가 50으로 줄인다(`PageLimit`, 응답 `size`도 50). page 음수, size 0 이하, 숫자가 아닌 값은 400 `INVALID_INPUT`. 쪽 나누기를 쓰는 API는 05·11과 (P1) 48, (P2-E5) 74뿐 (14는 전부, 15는 기간, 13·25는 `data`가 배열, 36은 `data.items`) |
 | 정비소 | 요청에 `shopId`를 받지 않는다. 토큰의 `shop_id`만 쓴다 (I-3) |
 | 공통 오류 | 정비소 API(03~23, 36~52, 그 밖의 P1 정비소 API)는 모두 401 `AUTH_REQUIRED`(토큰 없음·만료)·403 `FORBIDDEN`(서비스 관리자 토큰)·500 `INTERNAL_ERROR`가 날 수 있다. P1부터 403 `PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`·`ACCOUNT_INACTIVE`(0.6)도 날 수 있고, 정지된 정비소의 정비소 API는 03을 포함해 모두 403 `SHOP_SUSPENDED`(0.6 1b)가 날 수 있다. 서비스 관리자 API(31~35)는 사장·정비사 토큰이면 403 `FORBIDDEN`(X18). 각 API의 "에러" 줄에는 그 밖의 것만 적는다 |
 | 요청 본문 안의 id | 경로 id와 본문 `vehicleId`(16)·`customerId`(29, P1)는 그 정비소 것이 아니면 404 `NOT_FOUND`. 본문의 정비 항목 id(`records[].itemId`, `purpose.itemIds`)는 없음·남의 것·쓰지 않는 항목 모두 400 `INVALID_INPUT` + `fieldErrors` (같은 응답이라 남의 것인지 드러나지 않음, X11). **담당 정비사 id(`assigneeId`, `mechanicId`, P0-나머지)도 없음·남의 것·비활성 모두 400 `INVALID_INPUT` + `fieldErrors`** (X13) |
@@ -242,6 +242,7 @@ DB 제약 위반의 처리 (M1 결정 A): `CONFLICT`는 사용자가 고칠 수 
 | 59 | GET | `/api/admin/address-search?keyword=&page=` | F-ADM-01 (정비소 주소 검색, 공공데이터) | P1-보완 | 서비스 관리자 |
 | 60 | POST | `/api/admin/business-status` | F-ADM-01 (사업자 상태조회, 공공데이터) | P1-보완 | 서비스 관리자 |
 | 61 | GET | `/api/vehicle-models` | F-CUS-02·03·06 (차종 칸 추천: 우리 정비소 등록 차종) | P1-보완 | 사장·정비사 |
+| 74 | GET | `/api/vehicles` | F-CUS-01·10 확장 (S-05 「차량」 보기, 04 기능 ID 없음 — P2-E5, 상세 4장 74) | P2 확장(E5, D-101, PM 승인 chagok-docs#315 issuecomment-7371973194, 번호 chagok-docs#335 확정) | 사장·정비사 |
 
 F-NTF-01(아침 알림)은 알림 시간·허용 여부를 브라우저에 저장하므로(04 F-NTF-01, D-59) API가 없다. 36~42는 P0-나머지, 43~52는 P1이다. **55~61은 P1-보완**(D-96, chagok-docs#315 ⑩)이고 요청·응답·오류·JSON은 8.7~8.12에 정했다(계약 원본 chagok-docs#317·#314·#316 댓글을 구현된 동작과 대조해 옮김). 62부터는 P2 A·B가 chagok-docs#323 계약 댓글에서 정한다. **43~49(D-56)는 05 POL-46(법적 근거 확인, 담당 PM) 확인 후 구현 착수**(문서는 확정, 구현 이슈는 확인 뒤에 연다).
 
@@ -800,6 +801,79 @@ P0-나머지 요청 예시:
   "error": null
 }
 ```
+
+### 74 GET `/api/vehicles?q=&page=&size=&includeInactive=&sort=` — 차량 목록 (P2-E5, 사장·정비사)
+
+P2 확장 E5(D-101, PM 승인 chagok-docs#315 issuecomment-7371973194, 번호 chagok-docs#335 확정). S-05 「차량」 보기가 쓴다. 고객을 고르지 않고 로그인 계정 정비소의 차량을 한 목록으로 본다. 쪽·정렬·검색 규칙은 E5 공통 목록 규약(chagok-docs#335 issuecomment-7396178143)을 따른다. 05와 같이 `screen/visit`이 조립한다.
+
+| 요청 쿼리 | 설명 |
+|---|---|
+| q | 차량번호·차종·고객 이름 일부. 공백·하이픈·대소문자를 무시한다(차종 영문 대비). 연락처로는 찾지 않는다. 최대 50자(05와 같음, D-84). 비우면 전체 |
+| page, size | 쪽 나누기(0.1). 요청 쪽이 마지막 쪽보다 크면 **마지막 쪽**을 돌려주고 응답 `page`가 실제 쪽이다(E5 규약). 결과가 없으면 `page` 0 |
+| includeInactive | 기본 `false`: 활성 고객의 활성 차량만. `true`: 비활성 차량과 비활성 고객의 차량도 포함(04 F-CUS-10 — 비활성 고객의 차량은 고객 상태를 따른다). 익명화한 고객(`ANONYMIZED`)의 차량은 어느 경우에도 나오지 않는다(05와 같음) |
+| sort | `필드` 또는 `필드,asc\|desc`. 생략하면 `createdAt,desc`. 방향은 대소문자를 가리지 않는다. 아래 표 밖의 필드, `asc`·`desc` 밖의 방향, 쉼표가 둘 이상인 값은 400 `INVALID_INPUT`(`fieldErrors[0].field = "sort"`) |
+
+| sort 필드 | 기본 방향 | 값 |
+|---|---|---|
+| createdAt | desc | 차량 등록 순서(차량 id). 05의 `createdAt`이 고객 id인 것과 같은 방식 |
+| lastVisitDate | desc | 아래 응답 `lastVisitDate` |
+| visitCount | desc | 아래 응답 `visitCount` |
+| nextDueDate | asc | 아래 응답 `nextDueDate` |
+| modelYear | desc | 연식 |
+| latestMileage | desc | 마지막 주행거리 |
+| plateNumber | asc | 차량번호 |
+
+- 값이 없는 차량(방문 없음, 연식·주행거리·다음 정비일 없음)은 방향과 관계없이 맨 뒤, 같은 값은 차량 id 내림차순.
+- 정렬과 검색은 대상 차량 전체에 한 뒤 쪽을 자른다(2쪽도 전체 기준).
+
+| 응답 data | 타입 | 설명 |
+|---|---|---|
+| items[].vehicleId, plateNumber, model | number, string, string | 차량(09와 같은 값) |
+| items[].modelYear, latestMileage | number/null | 비어 있을 수 있음(07 3.5) |
+| items[].active | boolean | 그 차량 자신의 값(09와 같은 뜻). 고객이 비활성이어도 바뀌지 않는다 |
+| items[].customerId, customerName | number, string | 차량의 고객 |
+| items[].customerStatus | string | 고객 상태 `ACTIVE`·`INACTIVE`. **고객이 `INACTIVE`면 화면은 차량도 비활성으로 보인다**(04 F-CUS-10, 07 `vehicles[].active`와 같은 규칙) |
+| items[].phone | string | 고객 연락처, 마스킹(0.5, 목록 D-40) |
+| items[].lastVisitDate | string(date)/null | 그 차량의 가장 늦은 방문일. 05 `lastVisitDate`와 같은 판정(방문 = 서로 다른 `visit_key`, 외부 기록만 있는 방문 제외, D-77)을 차량 하나로 본 값. 방문이 없으면 null |
+| items[].visitCount | number | 그 차량의 방문 수(위 판정, 05 `visitCount`와 같은 뜻). 기록 건수가 아니다. 없으면 0 |
+| items[].nextDueDate | string(date)/null | 그 차량의 사용하는 항목 중 가장 이른 다음 정비일. 10을 주행거리 없이 부른 결과의 `items[].nextDueDate` 최솟값과 같다(cycle 계산). 없으면 null |
+| page, size, totalElements, totalPages | number | 쪽 나누기(0.1) |
+| totalAll | number | 검색어 없이 센 그 목록(`includeInactive` 같음)의 전체 차량 수(E5 규약). 「등록된 차량 없음」과 「검색 결과 없음」을 구분한다 |
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "vehicleId": 4,
+        "plateNumber": "78라0004",
+        "model": "K5",
+        "modelYear": 2020,
+        "latestMileage": 45000,
+        "active": true,
+        "customerId": 4,
+        "customerName": "최지은",
+        "customerStatus": "ACTIVE",
+        "phone": "010-****-0004",
+        "lastVisitDate": "2026-05-20",
+        "visitCount": 2,
+        "nextDueDate": "2026-12-20"
+      }
+    ],
+    "page": 0,
+    "size": 20,
+    "totalElements": 1,
+    "totalPages": 1,
+    "totalAll": 27
+  },
+  "error": null
+}
+```
+
+예시 값은 모양을 보이는 가상 값이다. 차량 목록의 제조사·연료는 07에 칸이 없어 넣지 않았다(chagok-docs#335 계약 초안 ❓2). 「최근 정비일」(외부 정비 포함)은 `lastVisitDate`와 다른 값이 필요해지면 따로 정한다(chagok-backend#236).
+
+- 에러: `INVALID_INPUT`(`q` 51자 이상, 허용 밖 `sort` 필드·방향, 쪽 나누기 값 0.1), `AUTH_REQUIRED`, `FORBIDDEN`(서비스 관리자, X16). 다른 정비소 차량은 섞이지 않는다(X7). 요청의 `shopId`는 무시한다(X8)
 
 ## 5. 재점검 대상
 
@@ -2389,7 +2463,7 @@ S-10 정비소 개설(32)·정비소 정보 수정(54) 화면의 입력 도우�
 | X4 | A 토큰으로 16 `vehicleId = B 차량` | 404 |
 | X5 | A 토큰으로 12 `{B 차량}` 기록 저장 | 404, 저장 안 됨 |
 | X6 | A 토큰으로 10 미리보기 `{B 차량}?mileage=` | 404 |
-| X7 | A 토큰으로 05 `q=12가0001`, 14, 04, 15, 13 | B 데이터가 섞이지 않음 (A의 김민수만, 13은 A 정비소 항목만 — D-63 B06) |
+| X7 | A 토큰으로 05 `q=12가0001`, 14, 04, 15, 13, (P2-E5) 74 | B 데이터가 섞이지 않음 (A의 김민수만, 13은 A 정비소 항목만 — D-63 B06) |
 | X8 | A 토큰 요청 본문·쿼리에 `shopId=2`를 넣음 | 무시하고 A 기준으로 처리 |
 | X9 | 서비스 관리자 토큰으로 05 고객 목록 | 403 `FORBIDDEN` |
 | X10 | 토큰 없이 / 만료 토큰으로 04 | 401 `AUTH_REQUIRED` |
@@ -2398,7 +2472,7 @@ S-10 정비소 개설(32)·정비소 정보 수정(54) 화면의 입력 도우�
 | X13 | 다른 정비소 정비사 id를 `assigneeId`·`mechanicId`로 보냄 (16·19·12·37) (P0-나머지) | 400 `INVALID_INPUT` (없는 id와 같은 응답), 저장·변경 안 됨 |
 | X14 | 다른 정비소 기록 수정·이력 (37·38), 다른 정비소 예약 방문 접수·정정·이력 (39·40·41) (P0-나머지). (P1-보완) 55에서 A 차량 경로에 그 차량에 없는 방문(같은 정비소 다른 차량의 방문·B 정비소 방문) | 404, B 데이터 그대로 |
 | X15 | 다른 정비소 고객·차량 비활성화·활성화·삭제·익명화 (43~47·49), 정비사 비활성화 (50)·임시 비밀번호 재발급 (51), 다른 정비소 고객의 문자 초안 (28)·연락 결과 기록 (29 `customerId`), 다른 정비소 항목의 기준표 수정 (27) (P1). 48 목록과 25 정비사 목록은 X7처럼 B 데이터가 섞이지 않음 | 404, B 데이터 그대로 |
-| X16 | 서비스 관리자 토큰으로 36~42 (P0-나머지), 43~52 (P1), 55~58·61 (P1-보완) | 403 `FORBIDDEN` |
+| X16 | 서비스 관리자 토큰으로 36~42 (P0-나머지), 43~52 (P1), 55~58·61 (P1-보완), (P2-E5) 74 | 403 `FORBIDDEN` |
 | X17 | A 토큰으로 08 `POST /api/customers/{B 고객}/vehicles` (P0-핵심, D-63 B11) | 404 `NOT_FOUND`, B 고객에 차량이 생기지 않음 |
 | X18 | 사장·정비사 토큰으로 `/api/admin/**` (P0-핵심 경로 규칙, P1의 31~35·53·54, P1-보완의 59·60 포함, D-63 B10) | 403 `FORBIDDEN` |
 | X19 | 비활성화(50) 전에 받은 정비사 토큰으로 정비소 API (03 포함) (P1, D-62) | 403 `ACCOUNT_INACTIVE`, 같은 정비소의 다른 계정은 영향 없음 |
