@@ -203,9 +203,11 @@ erDiagram
 | created_at | DATETIME | NOT NULL | |
 | updated_at | DATETIME | NOT NULL | |
 | canceled_at | DATETIME | NULL, CHECK `canceled_at IS NULL OR status = 'CANCELED'`(`ck_reservation_canceled_at_status`) | (P1-보완, V5, chagok-docs#315 ㉑) 취소 처리 시각(서버 Clock, Asia/Seoul). 취소(20)와 정정으로 취소가 될 때(40) 넣고, 취소에서 다른 상태로 정정하면 비운다. V5 전에 취소된 행은 NULL 그대로(「기록 전 취소」, `updated_at`으로 추정해 채우지 않음). 08 58 `cancellations`가 쓴다. 인덱스는 없다(집계는 `(shop_id, reserved_at)`으로 먼저 좁힘) |
+| cancel_reason | VARCHAR(20) | NULL, CHECK `cancel_reason IS NULL OR (status = 'CANCELED' AND cancel_reason IN ('CUSTOMER_SCHEDULE','DONE_ELSEWHERE','NOT_NEEDED','SHOP_SCHEDULE','OTHER'))`(`ck_reservation_cancel_reason`) | (P2-E2 3단계, V8) 취소 사유(08 20 `cancelReason`, 선택): 고객 일정·다른 곳에서 정비함·필요 없어짐·정비소 사정·기타. 고르지 않았거나 기능 전 취소는 NULL(「미입력」, 채우지 않음). 정정(40)으로 취소가 되면 NULL, 취소에서 벗어나면 비운다 |
+| contact_log_id | BIGINT | NULL, FK (shop_id, contact_log_id) → contact_log(shop_id, id)(`fk_reservation_contact_log`), UNIQUE(`uk_reservation_contact_log_id`) | (P2-E2 3단계, V8) 이 예약을 정한 「예약함」 연락 기록(08 16 `contactLogId`). 연락 기록은 바꾸지 않는 이력이라 예약 쪽에 둔다. 연락 하나에 예약 하나(NULL은 여러 개). 정비소 관계라 복합 FK(5.1) — 다른 정비소 연락은 DB도 막는다. 같은 고객·결과 RESERVED는 서버가 확인한다(08 16) |
 
 - UNIQUE(shop_id, id): 복합 FK 부모 키 (reservation_item이 참조, V2부터 reservation_revision도 참조)
-- 인덱스: (shop_id, reserved_at), (shop_id, vehicle_id, status, reserved_at) — 유효 예약 확인이자 vehicle 복합 FK 인덱스 (이전 `(vehicle_id, status, reserved_at)` 앞에 `shop_id`를 붙임), (shop_id, assignee_staff_id, reserved_at) — 담당 중복 확인이자 staff 복합 FK 인덱스
+- 인덱스: (shop_id, reserved_at), (shop_id, vehicle_id, status, reserved_at) — 유효 예약 확인이자 vehicle 복합 FK 인덱스 (이전 `(vehicle_id, status, reserved_at)` 앞에 `shop_id`를 붙임), (shop_id, assignee_staff_id, reserved_at) — 담당 중복 확인이자 staff 복합 FK 인덱스, (V8) (shop_id, contact_log_id) — contact_log 복합 FK 인덱스(`idx_reservation_shop_id_contact_log_id`)
 - "같은 차량 유효 예약 1건"(D-22)은 서버에서 확인한다. **유효 예약** = 상태 `RESERVED` + 예약 **날짜** ≥ 오늘, 또는 `IN_PROGRESS`(V2부터). 날짜 조건이 들어가 DB 유일 제약으로 막지 않는다. 동시 요청은 예약 등록·변경(16·19)에서 차량 행 → 직원 행(담당·요청자, id 오름차순) 잠금으로 막는다(19는 일시를 바꿀 때 차량 행, 재배정일 때 요청자 행, D-88, 11 3.6). 스키마 변경 없음.
 - **담당 중복**(D-51, P0-나머지)은 서버에서 확인한다. 같은 `shop_id`·`assignee_staff_id`·`reserved_at`에 `RESERVED` 또는 `IN_PROGRESS` 예약이 자기 자신을 빼고 있으면 `MECHANIC_SLOT_CONFLICT`. 같은 시각 다른 담당은 허용한다. 상태 조건이 있어 DB 유일 제약은 두지 않는다. 동시 요청은 위와 같은 잠금으로 막는다(D-88).
 - 정비 기록과 잇는 컬럼은 없다(M1 결정 C). 방문 완료 → 정비 기록은 화면 이동이고, 저장 순서·실패 처리는 05 POL-95.
@@ -301,6 +303,7 @@ erDiagram
 | created_at | DATETIME | NOT NULL | |
 
 - 인덱스: (shop_id, customer_id, contacted_at) — 복합 FK 인덱스이자 "연락함(날짜)" 꼬리표 조회용, (staff_id).
+- (V8) UNIQUE(shop_id, id)(`uk_contact_log_shop_id_id`): 예약 → 연락 복합 FK의 부모 키(3.8 `contact_log_id`, 5.1).
 - 수정·삭제하지 않는다. `updated_at` 없음. 단 고객을 익명화할 때(08 49)는 그 고객의 `memo`만 비운다(PM 답, chagok-backend#155). "연락함" 꼬리표는 `contacted_at`이 30일 이내인 가장 최근 기록으로 계산한다(저장하지 않음).
 - 연락 기록이 있는 고객은 이력이 있는 고객이라 삭제(08 45)할 수 없다. FK가 `RESTRICT`라 지우면 500이므로 서버가 먼저 409 `HAS_HISTORY`로 막는다(chagok-docs#282, 1장). 비활성 고객에게도 기록할 수 있고 익명화한 고객에게는 기록하지 않는다(08 8.3). 익명화 때 `memo`는 비우고 나머지 칼럼은 그대로 둔다(PM 답, chagok-backend#155, 2026-12-01). 정비 기록·예약의 메모는 보존한다.
 
@@ -431,6 +434,7 @@ P2 확장 E4의 정비소 **내부** 재고관리 표다(PM 승인 chagok-docs#3
 | reservation → vehicle | 요청 값 (`vehicleId`, API 16) | `getOwned` | **복합 FK** (shop_id, vehicle_id) | 404 (X4) |
 | reservation_item → reservation | 서버 (저장한 예약) | 16·19 안에서 같은 트랜잭션 | **복합 FK** (shop_id, reservation_id) | — |
 | reservation_item → service_item | 요청 값 (`purpose.itemIds`) | 그 정비소의 쓰는 항목인지 | **복합 FK** (shop_id, service_item_id) | 400 `INVALID_INPUT` (X11) |
+| reservation → contact_log (V8, `contact_log_id`) | 요청 값 (`contactLogId`, API 16) | 그 정비소 기록·이 차량 고객·`RESERVED`·아직 연결 안 됨(08 16) | **복합 FK** (shop_id, contact_log_id) | 400 `INVALID_INPUT` `field: contactLogId` (08 16) |
 | reservation → staff (**담당**, `assignee_staff_id`) | P0-핵심: 토큰(서버가 등록자로 채움) / P0-나머지부터 **요청 값** (`assigneeId`, API 16·19) | P0-나머지부터: 그 정비소의 사장·정비사인지(비활성 제외는 `staff.active`가 생기는 P1부터) | **복합 FK** (shop_id, assignee_staff_id) | P0-핵심 구조상 없음 / P0-나머지부터 400 `INVALID_INPUT` (X13) |
 | maintenance_record → staff (**담당**, `staff_id`) | P0-핵심: 토큰(저장한 계정) / P0-나머지부터 **요청 값** (`mechanicId`, API 12·37) | P0-나머지부터: 같음 | **복합 FK** (shop_id, staff_id) | P0-핵심 구조상 없음 / P0-나머지부터 400 `INVALID_INPUT` (X13) |
 | reservation → staff (`created_by_staff_id`) | 토큰 | — | 단일 FK | 구조상 없음 |
@@ -447,6 +451,7 @@ P2 확장 E4의 정비소 **내부** 재고관리 표다(PM 승인 chagok-docs#3
 - 복합 FK는 **V1에서 8개**(위 표의 기존 6개 + 담당 2개: reservation→staff, maintenance_record→staff), **V2 이후 10개**(이력 표 2개 추가)다. `created_by_staff_id`·`changed_by_staff_id`는 값이 토큰에서만 오므로 복합 FK를 더하지 않고 단일 FK로 둔다(불필요한 제약을 늘리지 않음).
 - 복합 FK의 부모 쪽 UNIQUE(shop_id, id)는 **V1에서 customer·vehicle·service_item·reservation·staff 5개** 테이블에 있고, V2에서 maintenance_record가 더해져 6개가 된다. `id`가 PK라 값이 겹칠 일은 없고, FK가 참조할 키를 만드는 용도다.
 - V3(P1)에서 `contact_log`가 복합 FK 1개(customer)를 더해 **11개**가 된다.
+- V8(P2 확장)에서 `reservation → contact_log`(`contact_log_id`)가 복합 FK로 더해지고, 부모 키로 `contact_log`에 UNIQUE(shop_id, id)를 둔다(chagok-backend#254, DB 담당 리뷰). 재고 표의 복합 FK는 재고 문서 PR이 이 절에 옮긴다.
 - 각 테이블의 `shop_id → shop.id` 단일 FK도 그대로 둔다(I-1). 복합 FK 인덱스가 `shop_id`로 시작하므로 인덱스가 늘지 않는다.
 - V8(P2 확장)의 재고 표(4.5)는 복합 FK 4개(`stock_movement → part·vehicle`, `maintenance_part_usage → part·vehicle`)를 더하고, 부모 키로 `part`에 UNIQUE(shop_id, id)를 둔다(`vehicle`은 V1부터 있음). `stock_movement.staff_id`는 토큰의 계정이라 단일 FK다(chagok-backend#254).
 - 서버 검증이 먼저다. 복합 FK 위반(MySQL 1452)이 실제로 나면 서버 검증이 빠진 버그이므로 500 `INTERNAL_ERROR`로 처리하고(트랜잭션 롤백), 404·409로 바꿔 숨기지 않는다(08 0.3).
