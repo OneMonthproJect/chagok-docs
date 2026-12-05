@@ -480,7 +480,7 @@ P2 확장 E1의 사장이 채우는 사업장정보·운영시간·임시 휴무
 - **수정·삭제하지 않는다**(`updated_at` 없음). 값이 같은 칸은 남기지 않는다. 저장과 같은 트랜잭션이라 저장이 실패하면 이력도 남지 않는다.
 - 남기는 칸 (chagok-backend#249 구현):
   - 08 68: `name`·`phone`·`ownerName`·`shopAddress`는 값 그대로. **`ownerPhone`·`brn`은 `before_value` NULL·`after_value` 「변경됨」**(값을 저장하지 않음, 사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857). 사업자등록번호를 바꿨으면 `brnCheck`(before NULL, after `ACTIVE`·`UNCHECKED` — 상태 미확인도 남김, ❓2 결정 issuecomment-7399583991).
-  - 08 70: 바뀐 요일마다 `businessHours.MONDAY` 등. 값은 「휴무」·「09:00-18:00」·「09:00-18:00 휴게 12:00-13:00」(처음 저장이면 before NULL).
+  - 08 70: 바뀐 요일마다 `businessHours.MONDAY` 등. 값은 「휴무」·「09:00-18:00」·「09:00-18:00 휴게 12:00-13:00」(처음 저장이면 before NULL). **08 58 `businessHours`가 이 값으로 지난 날짜의 그날 운영시간을 되살린다** — 형식을 바꾸면 58도 함께 고친다(읽지 못한 값은 「모름」, chagok-backend#233).
   - 08 71·72: `closure`. 값은 「2026-11-26 사유」(사유가 없으면 날짜만). 추가는 before NULL, 삭제는 after NULL.
   - 관리자 54(`actor_type = 'ADMIN'`)는 **아직 남기지 않는다**(chagok-docs#349 결정 뒤 54의 version·이력과 함께).
 - **조회 API는 없다**(대표자 연락처가 들어 있어 열람 범위를 정할 때 따로, 계약 4장). 서버 로그에도 값을 남기지 않는다.

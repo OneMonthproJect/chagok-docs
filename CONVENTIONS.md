@@ -100,6 +100,7 @@ screen/admin·lifecycle (P1, D-74) ──▶ admin: shop.api·account.api·item.
 screen/stats (P1, F-STAT-01) ──▶ customer.api, maintenance.api   (신규 고객 수·방문 판정, chagok-docs#216 3번)
 screen/businesshours (P2-E1) ──▶ shop.api·reservation.api·customer.api·account.api   (70·71 저장은 shop.api ShopHoursEditor, 걸린 예약의 판정은 shop.api, 예약·차량·고객·담당 이름은 각 api 읽기. chagok-backend#249)
 screen/booking (P2-E1) ──▶ shop.api   (reservation.api BusinessHoursForBooking 구현: 16·19 운영시간 판정·정비소 공유 잠금을 shop.api ShopReader로. chagok-backend#252)
+screen/stats (P2-E2) ──▶ shop.api   (58 businessHours — ShopReader.findHoursHistory로 날짜별 그날 운영시간·임시 휴무, 읽기만. chagok-backend#233)
 
 maintenance ────┬──▶ customer.api     (차량이 우리 정비소 것인지)
                 ├──▶ item.api         (항목이 있는지)
