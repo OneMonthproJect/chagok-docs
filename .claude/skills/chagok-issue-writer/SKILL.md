@@ -22,7 +22,7 @@ description: 차곡 프로젝트에서 04 기능명세서의 기능 ID(F-AUTH, F
 | `docs/13_changelog_*`, 닫힌 `결정` 이슈 | 범위·ID가 바뀐 결정 (본문보다 우선) |
 | `CONTRIBUTING.md` | 이슈 규칙(3장), 단계별 규칙(9장) |
 | `chagok-backend`·`chagok-frontend`의 `.github/ISSUE_TEMPLATE/feature.md` | 이슈 본문 칸 순서 (출력이 이 칸을 그대로 채운다. 백엔드·프론트 칸이 조금 다르다) |
-| `chagok-docs/README.md` 마일스톤 표, 마일스톤 | 지금 단계, 마일스톤 이름 |
+| `docs/00_*` 8장 마일스톤 표, PM의 마일스톤 판정 기록(결정 이슈 댓글, 예: M3 = chagok-docs#315), GitHub 마일스톤 | 지금 단계, 마일스톤 이름 (태그·README 표는 단계 근거가 아님) |
 | `CONVENTIONS.md` | 패키지 구조(2장), 의존 방향(3장), 변경 검증표(9장) |
 | 코드 레포의 `.github/CODEOWNERS` | 패키지 주인 = 담당 후보 |
 
@@ -38,8 +38,8 @@ description: 차곡 프로젝트에서 04 기능명세서의 기능 ID(F-AUTH, F
 - 담당 방식(같은 사람이 짝 이슈 둘을 맡을지, 나눠 맡을지)은 12 백로그(결정 14)를 따른다. 정해져 있지 않으면 사용자에게 묻는다.
 - 순서: `기반` → cycle → 고객·차량 → 정비 기록 → 재점검 대상·방문 중 안내 → 예약·날짜별 목록·방문 완료 → (M2 통합 검증) → P0-나머지 → P1 → (M3 MVP 검증).
 - MVP = P0 + P1. P1 이슈는 사용자가 "M2 통합 검증 통과"를 확인해 주기 전에는 만들지 않는다.
-- P2 이슈는 만들지 않는다(D-70, M3 MVP 검증을 통과한 뒤에도 같다). 요청이 오면 scope-guard로 넘긴다.
-- 00의 Non-goal 기능은 이슈를 만들지 않는다. 요청받으면 이유를 말하고 멈춘다.
+- P2 이슈는 PM이 승인한 대표 이슈의 항목만 만든다 — chagok-docs#323 A·B(D-96, D-70 개정)·chagok-docs#335 E1~E6(#315 PM 승인 issuecomment-7372049685). 마일스톤 M4 기능 동결(#335는 동결 전에 못 끝낼 이슈면 「P2 확장」, ⑫), 본문 「결정 이슈」 칸에 그 대표 이슈 링크. 그 밖의 P2 요청은 만들지 않고 scope-guard로 넘긴다.
+- 00의 Non-goal 기능은 이슈를 만들지 않는다(단 #335 E4 내부 부품 재고는 PM 승인 한정 예외 — 원가(D-98)·외부 공급업체 주문·결제·회계·자동 발주·자동 재고 조정은 예외 밖). 요청받으면 이유를 말하고 멈춘다.
 - 기반 이슈 세트를 요청받으면 CONTRIBUTING 9장의 3개를 만든다(라벨 `기반`, 마일스톤 M2 통합 검증):
   1. (`chagok-backend`) 백엔드 생성 + `global`(SecurityConfig 기본 거부, LoginStaff, ErrorCode·전역 처리기(표준 예외 포함), ApiResponse, Clock, RequestIdFilter, OSIV off) + `ArchitectureTest` + `EndpointGuardTest` (`chagok-backend/README.md`「지금 상태」)
   2. (`chagok-frontend`) 프론트 생성 + `shared`(client.ts, StatusBadge, Layout) + ESLint 경계 규칙 (`chagok-frontend/README.md`)
@@ -62,7 +62,7 @@ description: 차곡 프로젝트에서 04 기능명세서의 기능 ID(F-AUTH, F
 
 ### 레포 / 라벨 / 마일스톤 / 담당
 chagok-backend · P0-핵심 · M2 통합 검증 · @담당 (모르면 ❓ 담당)
-(단계 라벨 하나는 필수, 마일스톤은 M1 설계 확정 / M2 통합 검증 / M3 MVP 검증 / M4 기능 동결 / M5 최종 시연 중 하나. P0 → M2 통합 검증·M3 MVP 검증, P1 → M3 MVP 검증. P2·Non-goal은 이슈를 만들지 않는다 — D-70)
+(단계 라벨 하나는 필수, 마일스톤은 M1 설계 확정 / M2 통합 검증 / M3 MVP 검증 / M4 기능 동결 / M5 최종 시연 중 하나. P0 → M2 통합 검증·M3 MVP 검증, P1 → M3 MVP 검증. P2는 PM이 승인한 #323 A·B·#335 E1~E6만, Non-goal은 만들지 않는다 — D-70, D-96)
 
 ### 본문
 ## 기능 ID / 단계
