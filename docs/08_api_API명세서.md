@@ -2381,7 +2381,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | period, previousPeriod | `{ from, to, days }` |
 | reservations | `total`(기간 안 예약 시각인 예약, 모든 상태) · `byStatus`(5개 상태 → 건수, 0 포함) · `byStatusRate`(상태 → 비율/null) · `cancelRate`(취소 / total) · `noShowRate`(노쇼 / `pastReservations`) · `pastReservations`(예약 시각이 지난 예약 중 취소 아닌 것) · `previousTotal` · `previousCanceled` · `totalChange`(total − previousTotal) |
 | byDay[] | 기간의 모든 날짜 `{ date, reservations(취소 제외), canceled }` |
-| byWeekday[] | 7개(MONDAY~SUNDAY) `{ weekday, count, days(기간 안 그 요일 날짜 수, 휴무일 포함), average(count / days, days 0이면 null) }` |
+| byWeekday[] | 7개(MONDAY~SUNDAY) `{ weekday, count, days(기간 안 그 요일 날짜 수, 휴무일 포함), average(count / days, days 0이면 null) }` — 영업일만 센 평균은 「P2-E2·E3 확장」의 `businessHours.byWeekday`(E1 연동) |
 | byHour[] | 예약이 있는 시(時)만 `{ hour, count }`(취소 제외) |
 | byWeekdayHour[] | 0인 칸은 싣지 않음 `{ weekday, hour, count }`(취소 제외) |
 | visits | `visits` · `visitedVehicles` · `visitedCustomers` · `returningCustomers` · `returningRate`(재방문 고객 / 방문 고객, 30과 같은 정의) |
@@ -2448,6 +2448,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | E2 2단계 | chagok-backend#243·chagok-frontend#233 | `byWeekdayHourOutcome`·`noShows`, `contacts.absentFollowUp`, `cancellations.visitedWithin30Days`·`cancellations.repeatVehicles` | +NO_SHOWS (10개) | +R6·R7·R8·R9·R13 |
 | E3 | chagok-backend#244·chagok-frontend#234 | `maintenance`·`assigneeLoads`·`vehicles` | +MAINTENANCE·VEHICLE_MODELS·VEHICLE_BANDS (13개) | — |
 | E2 3단계 | chagok-backend#251·chagok-frontend#241 | `cancelReasons`·`contactReservations` (요청: 16 `contactLogId`, 20 `cancelReason`) | — (CANCELLATIONS에 R10 id) | +R10 |
+| E1 연동 | chagok-backend#233·chagok-frontend#221 (2026-12-06) | `businessHours` — P2-E1 운영시간(8.14)을 날짜마다 그날 적용된 값으로 | +BUSINESS_HOURS (14개) | — |
 
 **공통 규칙(더함)**
 - 익명화·비활성 고객·차량은 집계 건수에는 들고 **업무 목록과 R2·R3·R6에서는 빠진다**(57과 같은 「활성 고객의 활성 차량」). R7·R8·R9·R13·R10은 집계 기반이라 거르지 않는다. 목록에 연락처는 싣지 않는다.
@@ -2469,6 +2470,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | `comparison[]` `{key, unit, current, previous, currentBase, previousBase, change, comparable, direction}` | 직전 기간 비교 7개(RESERVATIONS·CANCEL_RATE·NO_SHOW_RATE·VISITS·RETURNING_RATE·CONTACTS·RESERVED_RESULT_RATE). RATE는 두 분모 모두 5 이상일 때만 `comparable`, `direction`은 RATE \|change\| ≥ 0.05 · COUNT \|change\| ≥ 2일 때 UP·DOWN, 아니면 SAME, 비교 불가면 null. 노쇼율 분모는 두 기간 모두 지금 기준 지난 예약 |
 | `summaries[]` `{chart, sentences[1~2], suggestionIds}` | 차트별 서버 요약 문장(규칙·문장 틀, 같은 응답이면 같은 문장). 데이터 0건이면 그 차트의 「…없습니다」 한 문장 |
 | `cancelReasons` `{canceled, recorded, notRecorded, byReason}` | (3단계) 기간 안 예약 시각인 취소(`byStatus.CANCELED`와 같은 집합)의 취소 사유 구성. `byReason` = 5개 사유 → 건수(0 포함). 사유는 직원이 고른 분류(선택값)라 원인 판정이 아니고, 고르지 않았거나 기능 전 취소는 `notRecorded` |
+| `businessHours` `{configured, effectiveFrom, knownDays, unknownDays, openDays, regularClosedDays, closureDays, reservationsBySlot, byWeekday[7], openHours[]}` | (E1 연동) **날짜마다 그날 적용된 운영시간**으로 본다 — 지금 운영시간으로 지난 날짜를 판정하지 않는다. 그날 운영시간 = 요일마다 그날(포함)까지 마지막으로 저장한 값(저장한 날부터 적용, 같은 날 여러 번이면 마지막 값). 서버가 운영시간 변경 이력(07 `shop_change_log`)에서 되살리고, 이력 없이 들어간 값(시드)은 지금 값이다. `effectiveFrom`(69와 같은 값, 처음 저장한 날) 전 날짜와 되살리지 못한 값(이력 값 형식이 다름)은 **모름**(`unknownDays`) — 영업일 칸·평균에서 빼고 지어내지 않는다. 미설정이면 `effectiveFrom` null, `knownDays`·`openDays`·`regularClosedDays`·`closureDays` 0, `unknownDays` = 기간 일수, `reservationsBySlot`은 전부 `UNKNOWN`, `byWeekday` 7개는 `openDays` 0·`count` 0·`average` null, `openHours` 빈 배열. 임시 휴무는 지난 날짜를 지울 수 없어(72 삭제는 오늘 이후만) 표의 날짜가 이력이다. `configured` = `effectiveFrom`이 있음. `knownDays` = 기간 중 아는 날, `openDays`·`regularClosedDays`·`closureDays` = 아는 날 중 영업일·정기 휴무 요일·임시 휴무(임시 휴무가 먼저). **`reservationsBySlot`** = 기간 안 예약 시각인 예약(취소 제외 — 응답 최상위 `byWeekday[].count` 합과 같다. 아래 `businessHours.byWeekday`는 영업일 예약만이라 합이 더 작을 수 있다)을 그날 운영시간으로 판정한 6개 → 건수(0 포함): `IN_HOURS`·`BREAK`·`OUTSIDE_HOURS`·`CLOSED_DAY`·`CLOSURE`·`UNKNOWN`. 판정은 16·19와 같은 한 곳(예약 시작 시각, 임시 휴무 → 정기 휴무 → 영업시간 밖(여는 시각 전·닫는 시각 이후) → 휴게). **`byWeekday`** 7개 `{weekday, openDays, count, average}` = 그 요일 영업일 수, 그 영업일들의 예약(시각 무관), `count / openDays`(소수 둘째 자리, 0이면 null). **`openHours`** = 요일×시 중 영업한 날이 하루라도 있는 칸만 `{weekday, hour, openDays}` — 그 시의 정시·30분 칸 중 하나라도 영업이면 연 것. 예약 가능 수·가동률은 계산하지 않는다(수용량 없음). 기존 칸(`byWeekday`·`byHour`·`byWeekdayHour` 등)의 뜻은 그대로 |
 | `contactReservations` `{reservedContacts, linked, linkedRate, visited, pending}` | (3단계) 기간 안 결과 「예약함」 연락 기록(분모) 중 그 연락에서 바로 등록한 예약(16 `contactLogId`)이 있는 것·그 예약이 방문 완료·아직 예약/진행중. **전환율이 아니다** — 연결 기능 전 기록·따로 등록한 예약은 세지 않는다. `linkedRate` 분모 0이면 null. 연결된 예약이 취소·노쇼가 돼도 연락은 연결된 채 남고 다시 연결하지 않는다(새 예약은 연결 없이 등록) — 그래서 `linked − visited − pending` = 연결된 예약이 취소·노쇼로 끝난 수 |
 
 **더하는 하위 모양**
@@ -2498,7 +2500,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | R13 | 3 | 지금 ~ 7일 뒤 예약·진행중 ≥ 5이고 한 담당 비중 ≥ 60% — 「업무 평가가 아니라 일정 조정 참고」 | `staffId`, `share`, `alternatives` | `WORK_TAB` |
 | R10 | 4 | (3단계) 사유를 고른 취소(`cancelReasons.recorded`) ≥ 5이고, 그중 한 사유 비중(그 사유 건수 ÷ `recorded`) ≥ 40%(가장 많은 사유 하나, 같으면 사유 순서) — 「사유는 직원이 고른 분류라 원인을 단정하지는 않습니다」 | `reason`, `share`, `recorded`, `alternatives` | `RESERVATIONS_TAB` |
 
-`summaries[].chart` 13개: TREND·STATUS·WEEKDAY_HOUR·VISITS·CONTACTS·CANCELED_NOT_REBOOKED·CANCELLATIONS·ITEMS·ASSIGNEES·NO_SHOWS·MAINTENANCE·VEHICLE_MODELS·VEHICLE_BANDS(순서 고정은 아님 — 화면은 키로 찾는다).
+`summaries[].chart` 14개: TREND·STATUS·WEEKDAY_HOUR·VISITS·CONTACTS·CANCELED_NOT_REBOOKED·CANCELLATIONS·ITEMS·ASSIGNEES·NO_SHOWS·MAINTENANCE·VEHICLE_MODELS·VEHICLE_BANDS·BUSINESS_HOURS(순서 고정은 아님 — 화면은 키로 찾는다). BUSINESS_HOURS(E1 연동): 예약(취소 제외)이 0건이면 「이 기간 취소를 뺀 예약이 없습니다.」, 미설정이면 「운영시간이 아직 설정되지 않아 영업일 기준으로 보지 않았습니다.」, 아는 날이 없으면 「이 기간은 운영시간을 알 수 없는 날(처음 저장한 M월 D일 전 등)이라 영업일 기준으로 보지 않았습니다.」 한 문장. 그 밖에는 1문장 = 아는 날이 모두 휴무면 「이 기간 운영시간을 아는 날은 모두 휴무일입니다.」, 영업일 예약 0건이면 「영업일 n일 동안 취소를 뺀 예약이 없습니다.」, 5건 미만이면 「영업일 n일 동안 예약이 m건뿐이라 요일 쏠림은 판단하지 않습니다.」, 그 밖은 「영업일 n일 기준 하루 평균 예약은 X요일이 a건으로 가장 많습니다.」(같으면 앞 요일). 2문장 = 「그날 운영시간 밖에 잡힌 예약이 k건 있습니다(영업시간 밖 a건 · 휴게 b건 · 휴무일 c건).」(0건인 칸은 뺌) → 없으면 「운영시간을 알 수 없는 n일(처음 저장한 M월 D일 전 등)은 영업일 기준에서 뺐습니다.」 → 둘 다 없으면 1문장만.
 
 **JSON 예시**(P2 필드만, 줄임 — 배열·맵 일부만)
 ```json
@@ -2524,6 +2526,13 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
   "cancelReasons": { "canceled": 3, "recorded": 2, "notRecorded": 1,
     "byReason": { "CUSTOMER_SCHEDULE": 1, "DONE_ELSEWHERE": 1, "NOT_NEEDED": 0, "SHOP_SCHEDULE": 0, "OTHER": 0 } },
   "contactReservations": { "reservedContacts": 3, "linked": 1, "linkedRate": 0.3333, "visited": 0, "pending": 1 },
+  "businessHours": {
+    "configured": true, "effectiveFrom": "2026-11-05", "knownDays": 20, "unknownDays": 10,
+    "openDays": 16, "regularClosedDays": 3, "closureDays": 1,
+    "reservationsBySlot": { "IN_HOURS": 17, "BREAK": 1, "OUTSIDE_HOURS": 1, "CLOSED_DAY": 0, "CLOSURE": 1, "UNKNOWN": 1 },
+    "byWeekday": [ { "weekday": "MONDAY", "openDays": 3, "count": 5, "average": 1.67 }, { "weekday": "SUNDAY", "openDays": 0, "count": 0, "average": null } ],
+    "openHours": [ { "weekday": "MONDAY", "hour": 9, "openDays": 3 }, { "weekday": "MONDAY", "hour": 13, "openDays": 3 } ]
+  },
   "summaries": [
     { "chart": "NO_SHOWS", "sentences": ["노쇼 1건 중 첫 방문 예정이던 예약은 0건입니다.", "노쇼 뒤 30일이 지난 건이 아직 없어 방문 회복은 판단하지 않습니다."], "suggestionIds": ["R6"] }
   ]
