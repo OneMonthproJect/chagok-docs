@@ -48,7 +48,7 @@ com.wanted.chagok
 │   ├── maintenance/         maintenance_record
 │   ├── reservation/         reservation
 │   ├── contact/             (P1) contact_log 연락 결과 기록 API 29 (chagok-docs#263)
-│   ├── part/                (P2-E4) part·stock_movement·maintenance_part_usage 부품 재고 API 75~82, 재고 상태 판정 StockStatus (chagok-docs#335). api/ 없음 — 1단계에서 부르는 도메인이 없다
+│   ├── part/                (P2-E4) part·stock_movement·maintenance_part_usage 부품 재고 API 75~82, 재고 상태 판정 StockStatus (chagok-docs#335). api/ PartStockReader(P2-E2 57 재고 요약 — 사용 중 품목 수·품절·부족, 75와 같은 경계. chagok-backend#233)
 │   └── cycle/               주기 상태 계산만. 표 없음, Spring·JPA 없음. api/에 값 타입과 ItemCycleCalculator
 │
 └── screen/                  화면 조립 + 여러 도메인을 묶는 판정·쓰기(D-74). 표 없음. 아무도 import하지 않음
@@ -113,7 +113,8 @@ contact (P1) ───────▶ customer.api     (고객이 우리 정비�
 part (P2-E4) ───────▶ account.api      (재고 이동 이력의 기록한 직원 이름 `staffName`, FK stock_movement.staff_id 방향. chagok-docs#335, chagok-backend#247)
 screen/target (P1) ─▶ contact.api      (「연락함」 꼬리표용 최근 연락일. 읽기는 screen/target만, chagok-docs#263 (a))
 screen/lifecycle (P1) ─▶ contact.api    (45 삭제의 연락 기록 이력 확인(읽기), 49 익명화 때 그 고객의 연락 기록 메모 비우기(쓰기). 08 8.4 49, chagok-backend#154·#155, chagok-docs#305)
-screen/target (P1) ─▶ shop.api         (28 문자 초안의 정비소명·연락처, 읽기만. chagok-docs#263 PM 답)
+screen/target (P1) ─▶ shop.api         (28 문자 초안의 정비소명·연락처, 읽기만. chagok-docs#263 PM 답 / P2-E2 57 향후 7일 휴무 — BusinessCalendar 판정, 읽기만. chagok-backend#233)
+screen/target (P2-E2) ─▶ part.api      (57 inventory 재고 요약 PartStockReader, 읽기만. chagok-docs#335 issuecomment-7406155741, chagok-backend#233)
 customer, item, shop, cycle ──▶ (다른 도메인 없음. contact를 부르는 도메인도 없음. part를 부르는 도메인은 P2-E4 1단계에 없음)
 
 모두 ──▶ global
