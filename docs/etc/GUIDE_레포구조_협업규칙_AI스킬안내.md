@@ -151,7 +151,7 @@ chagok-backend/                          chagok-frontend/
 | `scripts/sync-claude.sh` | `chagok-docs`의 승인된 공용 AI 설정(기본 `origin/main`)을 코드 레포 `.claude/`로 복사 (14장) | Claude Code 쓰는 팀원 |
 | `scripts/ai-tools.sh` | 외부 AI 도구(선택) 상태 확인, 고정 버전 스킬 설치·제거 (11.1) | 필요한 사람 |
 | `scripts/setup-labels.sh` | 세 레포 라벨 한 번에 생성 | 형상관리 |
-| 레포마다 `.github/CODEOWNERS` | 패키지 주인. PR이 그 경로를 건드리면 주인에게 자동 리뷰 요청. docs는 D-14로 기입됨, **코드 레포 두 곳은 아직 전부 주석(미기입)** — 영역별 담당이 정해지면 채움 | 형상관리 |
+| 레포마다 `.github/CODEOWNERS` | 패키지 주인. PR이 그 경로를 건드리면 주인에게 자동 리뷰 요청. docs는 D-14로 기입됨, **코드 레포 두 곳은 `/.github/`만 `@dyk816 @eunjung01230`**(D-93 대행이 끝나면 뺌, 리뷰 요청만 가고 승인 강제는 아님), 나머지는 아직 주석 — 영역별 담당이 정해지면 채움 | 형상관리 |
 | 레포마다 `.github/ISSUE_TEMPLATE/` | docs: 문서 · 결정 / 코드 레포: 기능(짝 이슈 칸 포함) · 버그 | 전원 |
 | 레포마다 `.github/PULL_REQUEST_TEMPLATE.md` | `Closes #`, 「문서 PR」 칸, 테스트 결과, 완료 정의, 구조 체크, AI 사용 | 전원 |
 | `.gitattributes` | 줄바꿈을 LF로 통일. Windows에서 생기는 가짜 변경 방지 | 자동 |
@@ -244,7 +244,7 @@ flowchart TB
 | P1 정비소 개설 · 정지 | shop 내부 + shop.api + 보안 설정 1줄 | shop + 1줄 |
 | P1 정비소별 항목 설정 화면 | item 내부 + 화면 1개 | item만 |
 
-P1(MVP)을 더할 때도 대부분 "새 패키지를 만들고 기존 코드에는 한 줄"로 끝나도록 설계했습니다. P2는 이번 프로젝트에서 착수하지 않습니다(D-70).
+P1(MVP)을 더할 때도 대부분 "새 패키지를 만들고 기존 코드에는 한 줄"로 끝나도록 설계했습니다. P2는 기본은 착수하지 않고, D-96에 따라 M3 뒤 PM이 승인한 A·B 항목(chagok-docs#323)만 진행합니다.
 
 ## 5. 팀 역할 — 개발 역할과 운영 역할
 
@@ -305,7 +305,7 @@ git branch -D feature/#12-cycle-calc
 - 기능 이슈 제목은 `[F-기능ID] 무엇을`(04 그대로), 단계 라벨(`P0-핵심` / `P0-나머지` / `P1` / `P2` / `기반`) 하나 필수, 마일스톤 5개 중 하나, 담당자(Assignee) 지정(CONTRIBUTING 3장. 지금은 5장대로 담당 확정 후 지정).
 - 기능 하나가 API와 화면을 모두 가지면 **백엔드 이슈와 프론트 이슈로 나누고** 「짝 이슈」 칸으로 서로 링크합니다. 백엔드 이슈는 도메인 패키지 하나(또는 screen 하나), 프론트 이슈는 화면 하나가 본체입니다. 도메인 3개 이상이면 쪼갭니다.
 - 다른 레포의 이슈 · PR은 `OneMonthproJect/chagok-docs#12`처럼 레포 이름을 붙여 적습니다.
-- **단계 순서**: P1 이슈는 M2 통합 검증 통과 전에 열지 않습니다. P2·Non-goal 기능은 이번 프로젝트에서 이슈도 만들지 않습니다(D-70, M3 MVP 검증 통과 뒤에도 같음).
+- **단계 순서**: P1 이슈는 M2 통합 검증 통과 전에 열지 않습니다. Non-goal 기능은 이슈도 만들지 않습니다(D-70). P2 이슈는 D-96에 따라 M3 MVP 검증 통과 뒤 PM이 승인한 A·B 항목만 chagok-docs#323 대표 이슈 아래에서 엽니다.
 - 개발 시작 후 범위 추가는 `결정` 이슈 + 전원 합의가 먼저입니다. 합의 전에 브랜치를 열지 않습니다. 추가 의견은 PM이 `chagok-scope-guard`로 먼저 판정합니다.
 - 범위를 줄이면 기능을 통째로 빼고, 같은 날 `chagok-docs`에서 00 · 04 · 08에 "보류"로 표시합니다.
 - P0-핵심 이슈 생성 계획(순서·선행·짝 이슈)은 [STARTER 02](STARTER/02_P0_개발이슈_생성계획.md), 12 4장이 기준입니다.
@@ -339,13 +339,26 @@ PR을 열면 형식·비밀값·DB 규칙·빌드를 GitHub Actions가 자동으
 | 기준 문서(00 · 04 · 07 · 08) 변경인데 13 changelog 없음, 공용 AI 설정·공통 규칙 변경 | docs | 경고 (공용 AI 설정은 `main` 릴리스 뒤 팀 공지 안내, 28.1) |
 | Wrapper 검증 → `./gradlew build`(DB 없는 테스트, ArchitectureTest) → DB 테스트(빈 MySQL, Flyway, 앱 기동). 통과·실패·**건너뜀(검증 안 됨)** 요약 | backend `backend-ci` | 모든 PR, develop·main push. ❌ |
 | `npm ci` → `npm run lint` → `npm test` → `npm run build` | frontend `frontend-ci` | 모든 PR, develop·main push. ❌ |
+| 운영 의존성(직접·전이) 취약점: `dependency-audit` — backend는 runtimeClasspath를 OSV에 조회(HIGH·CRITICAL ❌, 그 밖 경고, 조회 실패도 ❌. 심각도 UNKNOWN은 차단하지 않고 경고로 통과), frontend는 `npm audit --omit=dev --audit-level=high`(개발 도구는 요약에만) (D-97 S3) | backend `backend-ci` · frontend `frontend-ci` | 모든 PR, develop·main push. ❌ |
+| Actions 최소 권한: 최상단 `permissions:` 없음 · `write-all`/`read-all` · `pull_request_target` + checkout (`workflow-permissions.sh`, 세 레포 같은 파일) (D-97 S3) | 세 레포 `pr-check` | ❌ (GITHUB_TOKEN 밖 secrets는 경고) |
 | 릴리스 PR 제목·본문의 닫는 키워드, 포함 커밋이 열린 이슈를 닫는 키워드 | 세 레포 | ❌ (D-49) |
-| 패키지 주인에게 리뷰 요청 | 세 레포 | CODEOWNERS 기준 자동 (코드 레포는 아직 미기입) |
+| 패키지 주인에게 리뷰 요청 | 세 레포 | CODEOWNERS 기준 자동 (코드 레포는 `/.github/`만 기입) |
 | 영역 라벨 `backend` `frontend` `db` `docs` `ci`, 유형 라벨 `feature` `fix` | 세 레포 | 자동 |
 | `review-me` 라벨 (backend: cycle · global · 마이그레이션 / frontend: `src/app` · `src/shared/api`) | 코드 레포 | 자동(표시용). 필요하면 `@coderabbitai review` |
 | 이슈 자동 클로즈(`issue-close`) → 보드 Done | 세 레포 | develop 머지 + `done-verified` + 검사 ✅ (머지 후 라벨을 붙여도 동작) |
 
-자동 검사로 찾을 수 있는 것만 막습니다. 검사가 통과해도 "보안 문제 없음", "명세와 일치"가 보장되지는 않습니다(리뷰와 `chagok-contract-checker`로 확인). GitHub의 `Closes #` 자동 클로즈는 기본 브랜치(`main`) 머지에서만 동작하므로, develop 머지에서는 `issue-close`가 대신 닫습니다. 다른 레포 이슈는 그 레포에서 직접 닫습니다.
+자동 검사로 찾을 수 있는 것만 막습니다. 검사가 통과해도 "보안 문제 없음", "명세와 일치"가 보장되지는 않습니다(리뷰와 `chagok-contract-checker`로 확인)
+
+**의존성 검사(`dependency-audit`)가 ❌일 때** — PR 변경과 관계없이 새 취약점이 공개되기만 해도 열린 PR이 모두 ❌가 될 수 있습니다(D-97 S3, chagok-docs#315 PM 조건).
+1. Actions 요약(Job Summary)의 표에서 ID·의존성·심각도를 확인하고, 형상관리자에게 알립니다.
+2. 수정 버전이 있으면 그 의존성만 호환 범위 안에서 올리는 PR을 먼저 만듭니다(무조건 최신으로 올리지 않음).
+3. 수정 버전이 없거나 오탐이면: backend는 `.github/osv-ignore.txt`에 「ID # 사유」와 재검토 기한(YYYY-MM-DD)을 **줄마다 필수**로 한 줄(날짜가 여럿이면 마지막 날짜. 기한이 지나면 관련 없는 모든 백엔드 PR과 develop CI가 ❌ → 그 줄을 지우거나 기한을 다시 리뷰받는 `.github` PR(L3). 그 PR에서 형상관리 리뷰), frontend는 그 단계를 `continue-on-error: true`(보고 전용)로 돌리는 PR — 둘 다 `.github` 변경이라 L3이고, 별도 이슈를 만들어 되돌릴 시점을 적습니다.
+4. 검사를 지우거나 다른 검사를 약하게 해서 통과시키지 않습니다.
+5. OSV·npm 조회 자체가 실패(❌)하면 다시 실행하고, 계속 실패하면 형상관리에게 알리며 그동안 머지하지 않습니다.
+6. 새 취약점 공개로 열린 다른 PR이 ❌가 되면 develop에 수정이 들어간 뒤 각 PR을 develop과 병합해 다시 실행합니다.
+7. frontend의 「보고 전용 전환」은 운영 의존성 전체 차단을 끄므로 이슈에 기한·담당이 필수입니다.
+
+GitHub의 `Closes #` 자동 클로즈는 기본 브랜치(`main`) 머지에서만 동작하므로, develop 머지에서는 `issue-close`가 대신 닫습니다. 다른 레포 이슈는 그 레포에서 직접 닫습니다.
 
 ## 8. CodeRabbit 운영
 
@@ -367,7 +380,7 @@ PR을 열면 형식·비밀값·DB 규칙·빌드를 GitHub Actions가 자동으
 - 판단: 형상관리자 1차 분류, 주기 계산은 도메인관리, 마이그레이션 · 시드는 DB관리. 수정은 그 코드를 쓴 담당자.
 - 기록: `docs/etc/DEV_REVIEW_CodeRabbit.md`에 `| 레포 | 릴리스 | 파일 | 지적 요약 | 분류 | 사유 | 수정 PR |` 한 줄씩.
 - **필요 판정 (D-66 ④, 확정)**: 코드 레포의 `review-me` 또는 L3 경로 PR은 CodeRabbit 「필요」. 완료 = 그 PR의 CodeRabbit 리뷰, 또는 그 머지 커밋이 포함된 릴리스 PR의 CodeRabbit 리뷰 + 미해결 지적마다 분류 답글. 머지 차단 조건은 아닙니다.
-- **현재 상태 (미검증)**: 지금까지 CodeRabbit 리뷰 기록이 없습니다(backend#16·frontend#13·과거 릴리스 PR). 실제 동작은 다음 코드 릴리스 PR에서 확인합니다. 리뷰가 없으면 "미실시"로 적습니다.
+- **현재 상태 (동작 확인)**: 리뷰 기록은 `docs/etc/DEV_REVIEW_CodeRabbit.md`에 있습니다(backend#66·#114 릴리스, frontend#44·#45·#72 `review-me`, frontend#81·#97 릴리스). backend#128 릴리스는 자동 리뷰가 SKIPPED라 릴리스 점검 때 확인합니다. 리뷰가 없으면 "미실시"로 적습니다.
 
 ## 9. 마일스톤과 릴리스
 
@@ -375,11 +388,11 @@ PR을 열면 형식·비밀값·DB 규칙·빌드를 GitHub Actions가 자동으
 |---|---|---|
 | M1 설계 확정 | `v0.1-m1-design` | 주기표·ERD·API 확정. **통과**(2026-11-23) |
 | M2 통합 검증 | `v0.5-m2-integration` | P0-핵심 순환이 BE·FE develop에서 끝까지 시연됨. 미달이면 P0-나머지·P1 이슈 열지 않음 |
-| M3 MVP 검증 | `v0.8-m3-mvp` | P0·P1 완료 정의 + T·X 테스트 + 빈 DB 시나리오 A·B·격리 시연. 통과 뒤에도 P2 착수 없음(D-70) |
+| M3 MVP 검증 | `v0.8-m3-mvp` | P0·P1 완료 정의 + T·X 테스트 + 빈 DB 시나리오 A·B·격리 시연. 통과 뒤에도 P2는 PM이 승인한 A·B만(D-96, #323) |
 | M4 기능 동결 | `v0.9-m4-freeze` | 완료 정의를 충족한 기능만. 이후 `FEATURE_FREEZE=true`, `fix/`·`docs/`만 |
 | M5 최종 시연 | `v1.0-m5-demo` | 동결 이후 수정분만. 다른 팀원 PC에서 시연 |
 
-날짜·담당은 D-15에서 PM이 정합니다(**결정 대기**, 임의 일정 없음). 릴리스는 **세 레포에 같은 날 같은 태그**를 답니다.
+날짜는 PM이 정했습니다(D-15 후속): M3 2026-12-03 13:00 · M4 기능 동결 2026-12-07(월) 14:00 · M5 2026-12-09 15:00 (chagok-docs#315 issuecomment-7365058224·#328). 릴리스는 **세 레포에 같은 날 같은 태그**를 답니다.
 
 | | 팀원 PR (`feature/…` → develop) | 릴리스 PR (develop → main) |
 |---|---|---|
@@ -528,7 +541,7 @@ git -C chagok-docs switch develop && git -C chagok-docs pull --ff-only origin de
 |---|---|
 | 원본 | `chagok-docs/.claude/rules·skills·agents` 한 곳 |
 | 배포 기준 | **승인·릴리스된 docs `origin/main`**(형상관리자가 머지한 버전). develop에만 있는 변경, 내 docs 작업 트리·작업 브랜치·미커밋 내용은 배포되지 않음 |
-| 복사본 | `chagok-backend`·`chagok-frontend`의 `.claude/rules·skills·agents`(+ `.synced-from`). `.gitignore`로 커밋되지 않음 |
+| 복사본 | `chagok-backend`·`chagok-frontend`의 `.claude/rules·skills·agents`(+ `.synced-from`). `.gitignore`로 커밋되지 않음. **대상 판별은 폴더 이름이 아니라 origin 주소**(작업 트리 최상위이고 origin 레포 이름이 `chagok-backend`·`chagok-frontend`면 대상 — 대소문자·소유자는 보지 않음, origin이 없거나 Git 레포가 아니면 폴더 이름. `upstream` 등 origin이 아닌 이름의 remote는 보지 않음) — 그래서 작업 폴더의 코드 레포 worktree(`.wt-*`)도 받을 수 있고, 폴더 이름만 같고 origin 레포 이름이 다른 레포·레포 안 하위 폴더·`.git`·bare 레포·Git이 읽지 못한 레포(safe.directory 등)는 건너뜀. 폴더 이름이 `chagok-backend`·`chagok-frontend`인데 건너뛰었으면 실패(종료 코드 1)로 알림(chagok-docs#211) |
 | 복사본 수정 | **하지 않습니다.** 코드 레포 settings.json이 AI의 복사본 Edit을 막습니다. 손으로 고친 파일이 있으면 동기화가 그 레포를 건너뛰고 알려 줍니다 |
 | `settings.json` | 레포마다 커밋된 파일. **동기화 대상이 아닙니다** |
 | 같은 버전 | rules·skills·agents **내용**이 같으면 복사하지 않습니다(docs에 다른 문서만 머지돼도 다시 복사하지 않음) |
@@ -542,6 +555,7 @@ git -C chagok-docs switch develop && git -C chagok-docs pull --ff-only origin de
 ```bash
 bash chagok-docs/scripts/sync-claude.sh chagok-backend chagok-frontend            # 두 레포
 cd chagok-backend && bash ../chagok-docs/scripts/sync-claude.sh                    # 코드 레포 루트에서 그 레포만
+cd .wt-<이슈> && bash ../chagok-docs/scripts/sync-claude.sh                      # 코드 레포 worktree: 만든 뒤 한 번(update-workspace.sh는 worktree를 돌지 않음)
 bash chagok-docs/scripts/sync-claude.sh --check chagok-backend chagok-frontend    # 읽기 전용 확인
 ```
 
@@ -626,7 +640,7 @@ bash chagok-docs/scripts/update-workspace.sh --check
 | 결과 | 판정 하나(진행 / 쪼개기 / 결정 이슈 / 보류 / 거절) + 근거 + 대신 할 수 있는 것. 결정 이슈면 `decision.md` 양식 초안. 축소 요청은 통째로 빼기 / 유지 |
 | 선행 · 연계 | 진행 → `chagok-issue-writer`, 빼기 → `chagok-spec-sync` 모드 A. 에이전트판: `chagok-scope-keeper`(같은 스킬을 별도 맥락에서 실행) |
 | 읽기 · 쓰기 | 읽기만. 코드·문서·이슈를 만들지 않음 |
-| 승인 · 검증 | 결정은 사람(전원 합의). 열린 P0-핵심이 있으면 새 기능을 "진행"으로 판정하지 않음. P2 착수 의견은 M3 통과 후에도 "거절"(D-70) |
+| 승인 · 검증 | 결정은 사람(전원 합의). 열린 P0-핵심이 있으면 새 기능을 "진행"으로 판정하지 않음. P2 착수 의견은 D-96에 따라 chagok-docs#323에 PM이 승인한 A·B 항목만 진행, 그 밖은 "거절" |
 | 금지 · 주의 | 애매하면 보류. 지금 단계는 추정이면 "추정"으로 표시. 이슈 생성은 사람이 `gh issue create --repo OneMonthproJect/chagok-docs` |
 
 ```text
@@ -780,7 +794,7 @@ chagok-release-check로 M2 통합 검증(v0.5-m2-integration) 릴리스 가능 �
 | `chagok-scope-keeper` | Read · Grep · Glob · Bash | 없음 (읽기 전용) | `gh issue create`는 ask |
 | `chagok-seed-builder` | Read · Grep · Glob · **Edit · Write** · Bash | **`chagok-backend/db/seed/demo_seed.sql`만** | **이 파일로만 제한하는 설정은 없음** — 지시문으로만 제한. 결과 diff를 사람이 확인 |
 
-세 레포 공통으로 settings.json이 **실제로 막는 것(deny, 명령 문자열 패턴)**: Read 도구로 `./.env`·`**/.env`·`**/.env.local`·`**/.env.*.local`·`**/.env.production`·`**/.env.development`·`**/.env.test`·`**/.env.staging`·`**/.env.prod`·`**/.env.dev`·`secrets/**`·`**/*.pem` 읽기, `Bash(git push --force*)`·`Bash(git push -f*)`·`Bash(git push origin main*)`·`Bash(git push origin develop*)`, 대상이 `main`·`develop`인 push(`git push *:main*`·`*:develop*`·`*:refs/heads/main*`·`*:refs/heads/develop*`), `git push * --force*`(`--force-with-lease`도 포함)·`* -f *`·`* -f`·`* +*`(앞에 다른 인자가 있어도), `Bash(gh issue delete *)`와 옵션을 앞세운 `Bash(gh issue -* delete *)`(`gh issue -R <저장소> delete …`), `gh repo delete·archive`, `gh release delete`, `gh secret·variable set·delete`와 옵션을 앞세운 형태(`gh release -R <저장소> delete`, `gh secret|variable -R <저장소> set|delete`), `gh api`의 DELETE(`-X DELETE`·`-XDELETE`·`-X=DELETE`·`--method DELETE`·`--method=DELETE` 글자 그대로. 소문자·따옴표 변형과 graphql 삭제 mutation은 아래 ask로만 걸림) (코드 레포는 + `.claude/rules·skills·agents` Edit). 패턴 밖은 막히지 않습니다 — 예: Bash로 파일 읽기, upstream이 develop인 상태의 인자 없는 `git push`(ask만 받음). **확인을 묻는 것(ask)**: `git commit`·`push`·`reset --hard`·`clean`·`rebase`·`tag`, `gh pr create`·`merge`·`review`·`comment`, `gh issue create`·`comment`, `gh release create`, 옵션을 서브명령 앞에 둔 형태(`gh pr -R <저장소> merge|review|comment|create|close|reopen|edit|ready`, `gh issue -R <저장소> close|reopen|comment|create|edit|transfer|lock|unlock`, `gh pr -R <저장소> lock|unlock`, `gh release -R <저장소> create|edit`, `gh label -R <저장소> create|edit|delete|clone`, `gh workflow -R <저장소> run|disable|enable`, `gh run -R <저장소> cancel|delete`), 그리고 #145 안 A(#178)에서 더한 `gh repo rename·edit`, `gh release edit`, `gh workflow run·disable·enable`, `gh run cancel·delete`, `gh issue lock·unlock·pin·unpin`, `gh pr lock·unlock`, `git restore`, `git checkout -- <경로>`·`-f`, `git switch -f·-C·--discard-changes`, `git branch -f·-C`, `git reset`(전체), `git update-ref -d`, `git reflog expire`, `git gc --prune`, `git remote remove·rm·set-url`, 앞에 옵션을 붙인 `git -C <경로> push·commit·tag·reset·clean·rebase·branch -…`(`git * <동사> *`), 그리고 #73에서 더한 `git branch -d·-D·--delete·-m·-M·--move`, `git worktree remove·prune`, `git stash drop·clear`, `git fetch`·`git pull`의 prune 옵션(`--prune`·`-p`), `git remote prune`, `gh pr close·reopen·edit·ready`, `gh issue close·reopen·edit·transfer`, `gh label create·edit·delete·clone`, `gh api`의 `-X`·`--method`·`graphql … mutation`. 일반 `git fetch`·`git pull`은 절차(issue-coder·pr-review)가 쓰므로 묻지 않습니다. **deny가 아니라 ask만 받는 것**: `git -C <경로> push origin develop`, `git push -u origin develop`처럼 위 deny 형태 밖의 push(앞 옵션이 붙으면 `git * push *` ask만 받음). **`.env` 이름**: Read deny는 위에 나열한 이름만 막습니다(`.env.example`을 읽어야 해서 `.env.*`로 일반화하지 않음). 새 `.env.*` 파일을 만들면 settings.json deny에 그 이름을 같이 더합니다. **대상 이름이 겹치는 오탐**: `git push *:main*`·`*:develop*`는 `feat:mainline`처럼 main·develop으로 시작하는 브랜치 이름도 막습니다. 반대로 `git push origin --delete main`·`git push -u origin main`·다른 remote로의 push는 deny가 아니라 ask만 받습니다(훅 #177 또는 서버 보호 필요). **알려진 오탐(읽기인데 묻는 것)**: `git -C <경로> branch --show-current`·`-vv`·`-a`(`git * branch -*`), `git stash push`, 단어 `push`·`commit`·`tag`·`reset`·`clean`·`rebase`가 인자로 들어간 `git log --grep …`. **패턴 밖이라 확인 없이 실행될 수 있는 것**(명령 문자열 매칭의 한계, 예시이며 전체 목록이 아님): ① `git config` 쓰기 ② 옵션 순서·묶음 — 위 동사 밖의 `git -C <경로> …`, `git branch -dr`·`-q -D`, `git fetch -P` ③ `-X` 없이 `-f`·`-F`·`--field`·`--raw-field`·`--input`만 준 `gh api`(POST가 됨), `gh api graphql -F query=@파일`(mutation이 파일 안에 있음) ④ 셸 별칭·스크립트 안의 명령, `bash -c`·`env`·절대 경로로 부른 명령 ⑤ PowerShell 도구가 켜진 환경(`Bash(…)` 규칙이 적용되지 않을 수 있음, A-0 확인 전). 이것들은 지시문으로 금지합니다(읽기 전용 스킬·에이전트, ai-rules).
+세 레포 공통으로 settings.json이 **실제로 막는 것(deny, 명령 문자열 패턴)**: Read 도구로 `./.env`·`**/.env`·`**/.env.local`·`**/.env.*.local`·`**/.env.production`·`**/.env.development`·`**/.env.test`·`**/.env.staging`·`**/.env.prod`·`**/.env.dev`·`secrets/**`·`**/*.pem` 읽기, `Bash(git push --force*)`·`Bash(git push -f*)`·`Bash(git push origin main*)`·`Bash(git push origin develop*)`, 대상이 `main`·`develop`인 push(`git push *:main*`·`*:develop*`·`*:refs/heads/main*`·`*:refs/heads/develop*`), `git push * --force*`(`--force-with-lease`도 포함)·`* -f *`·`* -f`·`* +*`(앞에 다른 인자가 있어도), `Bash(gh issue delete *)`와 옵션을 앞세운 `Bash(gh issue -* delete *)`(`gh issue -R <저장소> delete …`), `gh repo delete·archive`와 옵션을 앞세운 형태(`gh repo -R <저장소> delete|archive`, #178), `gh release delete`, `gh secret·variable set·delete`와 옵션을 앞세운 형태(`gh release -R <저장소> delete`, `gh secret|variable -R <저장소> set|delete`), `gh api`의 DELETE(`-X DELETE`·`-XDELETE`·`-X=DELETE`·`--method DELETE`·`--method=DELETE` 글자 그대로. 소문자·따옴표 변형과 graphql 삭제 mutation은 아래 ask로만 걸림) (코드 레포는 + `.claude/rules·skills·agents` Edit). 패턴 밖은 막히지 않습니다 — 예: Bash로 파일 읽기, upstream이 develop인 상태의 인자 없는 `git push`(ask만 받음). **확인을 묻는 것(ask)**: `git commit`·`push`·`reset --hard`·`clean`·`rebase`·`tag`, `gh pr create`·`merge`·`review`·`comment`, `gh issue create`·`comment`, `gh release create`, 옵션을 서브명령 앞에 둔 형태(`gh pr -R <저장소> merge|review|comment|create|close|reopen|edit|ready`, `gh issue -R <저장소> close|reopen|comment|create|edit|transfer|lock|unlock`, `gh pr -R <저장소> lock|unlock`, `gh release -R <저장소> create|edit`, `gh label -R <저장소> create|edit|delete|clone`, `gh workflow -R <저장소> run|disable|enable`, `gh run -R <저장소> cancel|delete`), 그리고 #145 안 A(#178)에서 더한 `gh repo rename·edit`, `gh release edit`, `gh workflow run·disable·enable`, `gh run cancel·delete`, `gh issue lock·unlock·pin·unpin`, `gh pr lock·unlock`, `git restore`, `git checkout -- <경로>`·`-f`, `git switch -f·-C·--discard-changes`, `git branch -f·-C`, `git reset`(전체), `git update-ref -d`, `git reflog expire`, `git gc --prune`, `git remote remove·rm·set-url`, 앞에 옵션을 붙인 `git -C <경로> push·commit·tag·reset·clean·rebase·branch -…`(`git * <동사> *`), 그리고 #73에서 더한 `git branch -d·-D·--delete·-m·-M·--move`, `git worktree remove·prune`, `git stash drop·clear`, `git fetch`·`git pull`의 prune 옵션(`--prune`·`-p`), `git remote prune`, `gh pr close·reopen·edit·ready`, `gh issue close·reopen·edit·transfer`, `gh label create·edit·delete·clone`, `gh api`의 `-X`·`--method`·`graphql … mutation`. 일반 `git fetch`·`git pull`은 절차(issue-coder·pr-review)가 쓰므로 묻지 않습니다. **deny가 아니라 ask만 받는 것**: `git -C <경로> push origin develop`, `git push -u origin develop`처럼 위 deny 형태 밖의 push(앞 옵션이 붙으면 `git * push *` ask만 받음). **`.env` 이름**: Read deny는 위에 나열한 이름만 막습니다(`.env.example`을 읽어야 해서 `.env.*`로 일반화하지 않음). 새 `.env.*` 파일을 만들면 settings.json deny에 그 이름을 같이 더합니다. **대상 이름이 겹치는 오탐**: `git push *:main*`·`*:develop*`는 `feat:mainline`처럼 main·develop으로 시작하는 브랜치 이름도 막습니다. 반대로 `git push origin --delete main`·`git push -u origin main`·다른 remote로의 push는 deny가 아니라 ask만 받습니다(훅 #177 또는 서버 보호 필요). **알려진 오탐(읽기인데 묻는 것)**: `git -C <경로> branch --show-current`·`-vv`·`-a`(`git * branch -*`), `git stash push`, 단어 `push`·`commit`·`tag`·`reset`·`clean`·`rebase`가 인자로 들어간 `git log --grep …`. **패턴 밖이라 확인 없이 실행될 수 있는 것**(명령 문자열 매칭의 한계, 예시이며 전체 목록이 아님): ① `git config` 쓰기 ② 옵션 순서·묶음 — 위 동사 밖의 `git -C <경로> …`, `git branch -dr`·`-q -D`, `git fetch -P` ③ `-X` 없이 `-f`·`-F`·`--field`·`--raw-field`·`--input`만 준 `gh api`(POST가 됨), `gh api graphql -F query=@파일`(mutation이 파일 안에 있음) ④ 셸 별칭·스크립트 안의 명령, `bash -c`·`env`·절대 경로로 부른 명령 ⑤ PowerShell 도구가 켜진 환경(`Bash(…)` 규칙이 적용되지 않을 수 있음, A-0 확인 전). 이것들은 지시문으로 금지합니다(읽기 전용 스킬·에이전트, ai-rules).
 
 ### 19.2 에이전트별 상세
 
@@ -1197,14 +1211,14 @@ chagok-pr-review로 다른 팀원의 PR #<번호>를 리뷰하고, 내가 직접
 | develop PR의 CodeRabbit 필요 판정 | **확정** (D-66 ④) | 8장 |
 | settings.json ask 보강 | **반영** (#73, L3, 세 레포 같은 패턴) | 패턴 밖 명령(19.1)은 지시문으로 금지 유지 |
 | PR 없는 AI 작업 기록 | **확정** (D-67) | 25장 |
-| 프론트 인증 운영(토큰 저장 위치·401 이동·CORS·배포 출처) | **확정** (D-68) — 코드 반영 대기 | 05 POL-11·126, 09 S-01. 코드는 12 4장 3번(S-01) 이슈에서 |
-| 마일스톤 날짜·담당 | **결정 대기** (D-15, PM) | 임의 일정 없음 |
-| 영역별 개발 담당·코드 레포 CODEOWNERS | **미정** (STARTER 01은 추천안) | Assignee는 확정 후 |
+| 프론트 인증 운영(토큰 저장 위치·401 이동·CORS·배포 출처) | **확정·코드 반영** (D-68, CORS는 D-97로 바뀜: 기본 차단 + 설정값 `chagok.cors.allowed-origins` 허용 목록) | 05 POL-11·126, 08 0.1, 09 S-01. 코드 frontend#43(S-01·401 이동)·#141(가드 테스트)·개발 Vite 프록시, backend `SecurityConfig`(CORS). 배포 같은 출처는 배포 때 확인 |
+| 마일스톤 날짜·담당 | **확정** (PM, chagok-docs#315 issuecomment-7365058224·#328) | M3 12-03 13:00 · M4 12-07 14:00 · M5 12-09 15:00 |
+| 영역별 개발 담당·코드 레포 CODEOWNERS | 영역별 세부 분담은 이슈 착수 때(D-14, STARTER 01은 추천안). 코드 레포 CODEOWNERS는 **`/.github/`만 기입**(backend#216·frontend#207), 나머지는 주석 | 이슈 Assignee로 분담. 영역별 줄은 담당이 정해지면 채움 |
 | 형상관리 대행 범위·독립 검토 | **확정** (D-93, 대행 중) | CONTRIBUTING 11장 |
 | 보조 DB관리 대행 범위 | **정의 없음** (❓) | 24.8 (추천안은 정책 아님) |
 | Claude Code를 쓰는 팀원 명단(동기화·배포 공지 대상) | **미확인** (이전 「팀 회의에서 정할 것」) | 28.3 회신 양식으로 파악 |
 | AI 공동 작성자 표기 금지·AI 사용 기록 방식이 과정의 AI 사용 기준과 맞는지 | **미확인** (이전 「팀 회의에서 정할 것」, 강사 확인) | 현행 규칙(6.3·25장) 유지 |
-| CodeRabbit 실제 동작 | **미검증** | 다음 코드 릴리스 PR에서 확인 |
+| CodeRabbit 실제 동작 | **동작 확인** (backend·frontend 릴리스·`review-me` 7건, `DEV_REVIEW_CodeRabbit.md`) | backend#128 자동 리뷰 SKIPPED는 릴리스 점검 때 확인(8장) |
 | claude.ai `.skill` 최신 배포 | **미확인** | 28장 |
 
 ## 28. 설정 변경 시 동기화·재배포·팀원 확인
@@ -1223,7 +1237,7 @@ chagok-pr-review로 다른 팀원의 PR #<번호>를 리뷰하고, 내가 직접
 
 | 대상 | 상태 | 근거 |
 |---|---|---|
-| Claude Code 공용 원본 | 배포 중 = docs `origin/main` `175144b`(#259 릴리스, 2026-11-30). develop(`aa75345` 기준)은 `ai-rules.md`·`chagok-pr-review`·`chagok-release-check` 스킬 문구가 main과 달라 다음 릴리스 대기 | `git diff origin/main origin/develop -- .claude` |
+| Claude Code 공용 원본 | 배포 중 = docs `origin/main` `e8671ef`(#286 릴리스, 2026-12-01, 코드 레포 사본 `.synced-from`도 같음). develop의 `.claude` 변경은 다음 릴리스 대기 | `git diff origin/main origin/develop -- .claude` |
 | 작성자 PC 복사본 (backend·frontend) | **확인함** — `.synced-from` `a1ef976 (develop)`, `update-workspace.sh --check` 결과 `최신`(새 스크립트, 읽기 전용) | #208 PR B 본문 |
 | 다른 팀원 PC | **미확인** | 릴리스 공지 후 각자 15장 결과 회신 |
 | claude.ai `.skill` | #208은 스킬 본문을 바꾸지 않아 재배포 대상 아님. 이전 재배포(issue-coder·bug-fix)는 **미확인** | 형상관리자 확인 필요 |
@@ -1296,7 +1310,7 @@ L1~L3는 구현 전 계획 승인이 필요합니다. L0만 한 줄 알리고 �
 **Q. 동기화에 실패하면? / 복구는?**
 | 증상 | 해결 |
 |---|---|
-| `건너뜀: … (chagok-backend·chagok-frontend에서만 복사합니다)` | 코드 레포 루트에서 실행했는지, 일괄이면 작업 폴더에서 레포 이름을 정확히 줬는지 |
+| `건너뜀: … (판별: '…' — origin이 chagok-backend·chagok-frontend인 레포 최상위·worktree에서만 복사합니다)` | ① `git -C <폴더> remote get-url origin`으로 origin 레포 이름 확인 — 폴더 이름이 `chagok-*`인데 origin이 다르면(fork·미러) 실패(rc=1)로 세고 안내가 한 줄 더 나옴. 차곡 레포 주소로 바꾸려면 `git -C <폴더> remote set-url origin <주소>` ② 레포 최상위(하위 폴더·`.git` 안이 아님)에서 실행했는지 ③ 판별이 「Git이 읽지 못함」이면 `git config --global --add safe.directory <폴더>`(다른 사용자 소유 폴더) |
 | `중단: chagok-docs에서 '…'를 찾지 못했습니다` | `git -C chagok-docs fetch origin` 뒤 다시 실행. 아무것도 바뀌지 않은 상태 |
 | `중단: … 머지되지 않은 커밋입니다` | `--ref`에 미머지 커밋을 줌. 형상관리자가 공지한 승인 커밋을 씀 |
 | `건너뜀: … 사본을 손으로 고쳤거나 원본과 같은 이름으로 만든 파일이 있습니다` | 고친 내용이 필요하면 `chagok-docs` 원본으로 PR. 버려도 되면 `bash chagok-docs/scripts/update-workspace.sh --force`(작업 폴더 `.claude-sync-backup/`에 백업) |

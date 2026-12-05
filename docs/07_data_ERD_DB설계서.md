@@ -76,6 +76,7 @@ erDiagram
   - `brn` 저장 형식: 입력은 하이픈을 허용하고, 저장은 하이픈을 뺀 숫자 10자리만 한다(chagok-docs#126 PM 채택안 2026-11-29, 2026-11-30 DB 담당자 softy20 결정 chagok-backend#134 댓글, 13 변경 이력). 칼럼·타입·제약은 바뀌지 않는다(`VARCHAR(20)`, UNIQUE 없음). 입력을 숫자로 바꾸는 서버 처리는 정비소 개설 API 32에서 한다(08 8.1 32, chagok-backend#151). V2 이전 정비소의 빈 문자열 `''`은 그대로다.
   - `brn`에는 UNIQUE를 두지 않는다(DB관리 제안 이유: 같은 사업자가 정비소를 여러 곳 낼 수 있음. #129 리뷰에서 확인).
   - P0-나머지에서는 두 칼럼을 읽거나 쓰는 API·화면·Entity 매핑을 만들지 않는다(00 2장). 정비소 개설 API(08 32)와 화면(09 S-10)은 P1에서 만든다.
+- **P2 확장 (V8)에 추가 (P2-E1, 4.6)**: `owner_name`·`owner_phone`·`profile_version`·`hours_version`·`hours_effective_from`·`profile_completed_at` 6칼럼. 사장이 채우는 사업장정보(08 67·68)와 운영시간(69·70)의 상태다. 칼럼 정의는 4.6. `brn` UNIQUE 없음은 그대로다(사업자등록번호 중복 금지는 결정 이슈 chagok-docs#349, 지금은 08 68의 서버 검사만).
 
 ### 3.3 `staff` — 사장·정비사 계정
 
@@ -141,17 +142,17 @@ erDiagram
 |---|---|---|---|
 | id | BIGINT | PK | |
 | shop_id | BIGINT | NOT NULL, FK → shop.id | |
-| code | VARCHAR(30) | NOT NULL | 아래 6개. UNIQUE(shop_id, code) |
+| code | VARCHAR(30) | NOT NULL | 기본 6개(아래 표). P1-보완부터 사장이 08 56으로 더한 항목은 `CUSTOM_n`(그 정비소의 가장 큰 n + 1, D-100 chagok-docs#316). UNIQUE(shop_id, code). 정비소당 12개 상한과 `CUSTOM_n` 번호는 서비스가 그 정비소 항목 행을 잠그고(08 8.8) 지키며 DB 제약은 없다 — UNIQUE는 마지막 보호 |
 | name | VARCHAR(30) | NOT NULL | 화면 표시명 |
 | cycle_months | SMALLINT | NOT NULL, CHECK > 0 | |
 | cycle_km | INT | NOT NULL, CHECK > 0 | |
 | active | BOOLEAN | NOT NULL, 기본 TRUE | 끄기·켜기는 P1(F-ITEM-01) |
-| sort_order | SMALLINT | NOT NULL | 표시 순서, 도면 위치와 연결 |
+| sort_order | SMALLINT | NOT NULL | 표시 순서. S-07 약식 도면 위치는 기본 6개의 `code`에만 있다(더한 항목은 도면에 찍지 않음). 56으로 더한 항목은 그 정비소의 가장 큰 값 + 1(맨 뒤) |
 | created_at | DATETIME | NOT NULL | 1장 원칙 "모든 테이블에 `created_at`" 반영 (M1 설계 확정). 수정(P1 F-ITEM-01) 때의 `updated_at`은 P1 착수 때 더한다 |
 
 - UNIQUE(shop_id, code), UNIQUE(shop_id, id): 뒤의 것은 복합 FK 부모 키 (maintenance_record·reservation_item이 참조)
 
-기본 기준표 (D-01) — 정비소마다 이 6행을 가진다:
+기본 기준표 (D-01) — 정비소마다 이 6행을 가진다(P1-보완부터 사장이 08 56으로 항목을 더할 수 있고, 꺼진 항목을 포함해 정비소당 12행까지. 스키마 변경은 없다, D-100):
 
 | code | name | cycle_months | cycle_km | sort_order |
 |---|---|---|---|---|
@@ -202,9 +203,12 @@ erDiagram
 | version | INT | NOT NULL, 기본 0 | 동시 수정 확인(JPA `@Version`). 바뀔 때마다 1 증가 (D-42). 변경(19)·방문 완료(18)·취소(20)·노쇼(21)·방문 접수(39)·정정(40) 모두 화면이 보낸 `version`을 이 값과 비교하고, 저장 때 `@Version`으로 다시 확인한다(M1 결정 B, 08 6장). 예약 목적 항목(`reservation_item`)만 바뀌어도 1 올린다. 실패한 요청은 이 값을 바꾸지 않는다 |
 | created_at | DATETIME | NOT NULL | |
 | updated_at | DATETIME | NOT NULL | |
+| canceled_at | DATETIME | NULL, CHECK `canceled_at IS NULL OR status = 'CANCELED'`(`ck_reservation_canceled_at_status`) | (P1-보완, V5, chagok-docs#315 ㉑) 취소 처리 시각(서버 Clock, Asia/Seoul). 취소(20)와 정정으로 취소가 될 때(40) 넣고, 취소에서 다른 상태로 정정하면 비운다. V5 전에 취소된 행은 NULL 그대로(「기록 전 취소」, `updated_at`으로 추정해 채우지 않음). 08 58 `cancellations`가 쓴다. 인덱스는 없다(집계는 `(shop_id, reserved_at)`으로 먼저 좁힘) |
+| cancel_reason | VARCHAR(20) | NULL, CHECK `cancel_reason IS NULL OR (status = 'CANCELED' AND cancel_reason IN ('CUSTOMER_SCHEDULE','DONE_ELSEWHERE','NOT_NEEDED','SHOP_SCHEDULE','OTHER'))`(`ck_reservation_cancel_reason`) | (P2-E2 3단계, V8) 취소 사유(08 20 `cancelReason`, 선택): 고객 일정·다른 곳에서 정비함·필요 없어짐·정비소 사정·기타. 고르지 않았거나 기능 전 취소는 NULL(「미입력」, 채우지 않음). 정정(40)으로 취소가 되면 NULL, 취소에서 벗어나면 비운다 |
+| contact_log_id | BIGINT | NULL, FK (shop_id, contact_log_id) → contact_log(shop_id, id)(`fk_reservation_contact_log`), UNIQUE(`uk_reservation_contact_log_id`) | (P2-E2 3단계, V8) 이 예약을 정한 「예약함」 연락 기록(08 16 `contactLogId`). 연락 기록은 바꾸지 않는 이력이라 예약 쪽에 둔다. 연락 하나에 예약 하나(NULL은 여러 개). 정비소 관계라 복합 FK(5.1) — 다른 정비소 연락은 DB도 막는다. 같은 고객·결과 RESERVED는 서버가 확인한다(08 16) |
 
 - UNIQUE(shop_id, id): 복합 FK 부모 키 (reservation_item이 참조, V2부터 reservation_revision도 참조)
-- 인덱스: (shop_id, reserved_at), (shop_id, vehicle_id, status, reserved_at) — 유효 예약 확인이자 vehicle 복합 FK 인덱스 (이전 `(vehicle_id, status, reserved_at)` 앞에 `shop_id`를 붙임), (shop_id, assignee_staff_id, reserved_at) — 담당 중복 확인이자 staff 복합 FK 인덱스
+- 인덱스: (shop_id, reserved_at), (shop_id, vehicle_id, status, reserved_at) — 유효 예약 확인이자 vehicle 복합 FK 인덱스 (이전 `(vehicle_id, status, reserved_at)` 앞에 `shop_id`를 붙임), (shop_id, assignee_staff_id, reserved_at) — 담당 중복 확인이자 staff 복합 FK 인덱스, (V8) (shop_id, contact_log_id) — contact_log 복합 FK 인덱스(`idx_reservation_shop_id_contact_log_id`)
 - "같은 차량 유효 예약 1건"(D-22)은 서버에서 확인한다. **유효 예약** = 상태 `RESERVED` + 예약 **날짜** ≥ 오늘, 또는 `IN_PROGRESS`(V2부터). 날짜 조건이 들어가 DB 유일 제약으로 막지 않는다. 동시 요청은 예약 등록·변경(16·19)에서 차량 행 → 직원 행(담당·요청자, id 오름차순) 잠금으로 막는다(19는 일시를 바꿀 때 차량 행, 재배정일 때 요청자 행, D-88, 11 3.6). 스키마 변경 없음.
 - **담당 중복**(D-51, P0-나머지)은 서버에서 확인한다. 같은 `shop_id`·`assignee_staff_id`·`reserved_at`에 `RESERVED` 또는 `IN_PROGRESS` 예약이 자기 자신을 빼고 있으면 `MECHANIC_SLOT_CONFLICT`. 같은 시각 다른 담당은 허용한다. 상태 조건이 있어 DB 유일 제약은 두지 않는다. 동시 요청은 위와 같은 잠금으로 막는다(D-88).
 - 정비 기록과 잇는 컬럼은 없다(M1 결정 C). 방문 완료 → 정비 기록은 화면 이동이고, 저장 순서·실패 처리는 05 POL-95.
@@ -239,7 +243,9 @@ erDiagram
 | P1 (V4) | `customer.status`·`anonymized_at`, `vehicle.active` | 고객·차량 비활성화·익명화 (D-56). 머지된 버전은 고치지 않으므로 V3에 넣지 않고 V4로 더한다 |
 | P1 (V3) | 연락 기록 표 💡 `contact_log` | 4.3. F-CON-02 착수 때 |
 | P1 (V3) | 약관 동의 기록 표 `terms_agreement` | 4.4. V3에 포함하기로 확정(2026-11-30 DB 담당자 결정, F-AUTH-04, D-61) |
+| P2 확장 (V8) | 재고 표 `part`·`stock_movement`·`maintenance_part_usage` | 4.5. P2-E4 내부 재고관리(D-101 ①, chagok-backend#235·#254). 금액 칼럼 없음(D-98·D-101 ②) |
 | P2 | 방문 테이블 분리, 동의 이력, 노쇼 관리, **정비 기록 무효 처리** 등 | 상세 기획안 13장 |
+| P2 확장 (V8) | `shop` 칼럼 6개, 사업장정보·운영시간 표 `shop_business_hours`·`shop_closure`·`shop_change_log` | 4.6. P2-E1 사업장정보·운영시간·임시 휴무(D-101 ③④⑤, chagok-backend#232·#254). `shop.brn` UNIQUE는 더하지 않음(chagok-docs#349) |
 
 ### 4.1 `maintenance_record_revision` — 정비 기록 수정 이력 (P0-나머지, V2, D-55)
 
@@ -299,8 +305,9 @@ erDiagram
 | created_at | DATETIME | NOT NULL | |
 
 - 인덱스: (shop_id, customer_id, contacted_at) — 복합 FK 인덱스이자 "연락함(날짜)" 꼬리표 조회용, (staff_id).
-- 수정·삭제하지 않는다. `updated_at` 없음. "연락함" 꼬리표는 `contacted_at`이 30일 이내인 가장 최근 기록으로 계산한다(저장하지 않음).
-- 연락 기록이 있는 고객은 이력이 있는 고객이라 삭제(08 45)할 수 없다. FK가 `RESTRICT`라 지우면 500이므로 서버가 먼저 409 `HAS_HISTORY`로 막는다(chagok-docs#282, 1장). 비활성 고객에게도 기록할 수 있고 익명화한 고객에게는 기록하지 않는다(08 8.3). 익명화 때 `memo` 처리는 F-CUS-11(chagok-backend#155)에서 정한다.
+- (V8) UNIQUE(shop_id, id)(`uk_contact_log_shop_id_id`): 예약 → 연락 복합 FK의 부모 키(3.8 `contact_log_id`, 5.1).
+- 수정·삭제하지 않는다. `updated_at` 없음. 단 고객을 익명화할 때(08 49)는 그 고객의 `memo`만 비운다(PM 답, chagok-backend#155). "연락함" 꼬리표는 `contacted_at`이 30일 이내인 가장 최근 기록으로 계산한다(저장하지 않음).
+- 연락 기록이 있는 고객은 이력이 있는 고객이라 삭제(08 45)할 수 없다. FK가 `RESTRICT`라 지우면 500이므로 서버가 먼저 409 `HAS_HISTORY`로 막는다(chagok-docs#282, 1장). 비활성 고객에게도 기록할 수 있고 익명화한 고객에게는 기록하지 않는다(08 8.3). 익명화 때 `memo`는 비우고 나머지 칼럼은 그대로 둔다(PM 답, chagok-backend#155, 2026-12-01). 정비 기록·예약의 메모는 보존한다.
 
 ### 4.4 `terms_agreement` — 서비스 이용약관 동의 기록 (P1, V3, D-61)
 
@@ -329,12 +336,161 @@ erDiagram
 | 4 | 시연 시드에 시연 정비소(A·B)의 동의 행을 넣을지 | **넣지 않는다**(A안). P1 이후 시연 사장 계정은 첫 로그인에서 약관 동의 화면을 한 번 거친다. V3 PR은 시드를 바꾸지 않는다 |
 | 5 | 검증 체크리스트 | V3 PR(chagok-backend#134)에서 6.3 형식으로: 빈 DB 새 설치(V1→V3)·같은 DB 재실행(Flyway validate), UNIQUE·FK·NOT NULL 위반 INSERT 실패 |
 
+### 4.5 재고 — `part`·`stock_movement`·`maintenance_part_usage` (P2-E4, V8, D-101 ①)
+
+P2 확장 E4의 정비소 **내부** 재고관리 표다(PM 승인 chagok-docs#315 issuecomment-7371973194·정정 7372049685, 계약 chagok-docs#335 issuecomment-7396500191·빈칸 확정 issuecomment-7397530498). 마이그레이션은 P2 확장 스키마 한 파일 `V8__p2_expansion_schema.sql`의 1)절(chagok-backend#254, 번호·스키마는 DB 담당 승인)이고, API는 08 8.13(75~82). 1단계 API는 `part`·`stock_movement`만 쓰고 `maintenance_part_usage`는 2단계(정비 사용 차감·보정)가 쓴다 — 표만 V8에 먼저 만든다.
+
+- **금액 칼럼은 없다**(매입 단가·재고 자산금액·금액 회전율, D-98 「부품 원가 Non-goal」·D-101 ② 제외). 외부 공급업체 주문·결제·자동 발주·자동 재고 조정도 없다(00 Non-goal). 수량은 사람이 남긴 입출고와 정비 사용으로만 바뀐다.
+- 수량은 `DECIMAL(10,2)`, 0 ~ 99,999.99. 단위 `EA`(개)는 정수만, `L`(리터)는 소수 둘째 자리까지 — 단위별 검사는 서버가 한다(DB는 범위만). **단위가 다른 부품의 수량은 합산하지 않는다.**
+- 재고 상태(품절 `OUT`·부족 `LOW`·정상 `OK`)는 **저장하지 않고** 조회 때 계산한다(1장, 08 0.4).
+- `created_at`·`updated_at`은 1장 규칙대로 서버가 넣고 DB `DEFAULT`가 없다. `version`만 기본 0.
+
+#### `part` — 부품 마스터·현재고
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| shop_id | BIGINT | NOT NULL, FK → shop.id | (I-1) |
+| part_no | VARCHAR(40) | NOT NULL, UNIQUE(shop_id, part_no) | 품번. 앞뒤 공백을 지워 저장. 정비소 안에서 **대소문자 무시** 중복 금지 — UNIQUE도 utf8mb4 기본 콜레이션으로 비교한다(08 77·78 409 `CONFLICT`) |
+| name | VARCHAR(50) | NOT NULL | 부품 이름 |
+| category | VARCHAR(20) | NOT NULL, CHECK IN ('OIL','FILTER','BRAKE','ELECTRIC','IGNITION','TIRE','CONSUMABLE','ETC') | 분류 코드(정해진 목록, 자유 입력 아님. 08 0.4) |
+| manufacturer | VARCHAR(50) | NULL | 제조사 |
+| spec | VARCHAR(100) | NULL | 규격 |
+| unit | VARCHAR(5) | NOT NULL, CHECK IN ('EA','L') | 단위. 만든 뒤 바꾸지 않는다(08 78) |
+| current_quantity | DECIMAL(10,2) | NOT NULL, CHECK 0 ~ 99999.99 | 현재고. `stock_movement`를 남기는 변경으로만 바뀐다. `≥ 0`은 마지막 방어선이고 서버가 행을 잠근 뒤 먼저 409 `INSUFFICIENT_STOCK`으로 막는다 |
+| safety_quantity | DECIMAL(10,2) | NOT NULL, CHECK 0 ~ 99999.99 | 안전재고. 0이면 「부족」 판정이 없다 |
+| location | VARCHAR(50) | NULL | 보관 위치 |
+| supplier_name | VARCHAR(50) | NULL | 공급업체 이름(글자만. 주문·연동 없음) |
+| last_in_at | DATETIME | NULL | 마지막 입고 시각. 구매 입고·반품 입고 때만 바뀐다. 최초 재고가 0보다 크면 등록 시각, 0이면 NULL. 실사 조정·정비 보정으로 늘어도 바꾸지 않는다 |
+| last_used_at | DATETIME | NULL | 마지막 정비 사용 시각. 2단계(정비 사용)에서 채운다 — 1단계에서는 늘 NULL |
+| active | BOOLEAN | NOT NULL DEFAULT TRUE | 사용 안 함(08 79)·다시 쓰기(80). 삭제는 없다 |
+| version | INT | NOT NULL DEFAULT 0 | `@Version`. **사람이 바꾸는 것(08 78~81)에만 오른다.** 2단계 정비 차감·보정은 올리지 않고 행 잠금으로만 순서를 지킨다(계약 확정값 4) |
+| created_at | DATETIME | NOT NULL | |
+| updated_at | DATETIME | NOT NULL | |
+
+- 제약 이름: `uk_part_shop_id_id`(UNIQUE(shop_id, id) — 복합 FK 부모 키이자 `shop_id` FK 인덱스 겸용), `uk_part_shop_id_part_no`, `ck_part_category`, `ck_part_unit`, `ck_part_current_quantity`, `ck_part_safety_quantity`, `fk_part_shop`.
+- 인덱스: (shop_id, name) `idx_part_shop_id_name` — 08 75 목록(이름순).
+- 동시에 같은 품번이 들어와 `uk_part_shop_id_part_no`에 걸리면 서버가 409 `CONFLICT`로 바꾼다(사용자가 고칠 수 있는 유일 제약, 08 0.3).
+
+#### `stock_movement` — 재고 이동 이력 (추가만)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| shop_id | BIGINT | NOT NULL, FK → shop.id | |
+| part_id | BIGINT | NOT NULL, FK (shop_id, part_id) → part(shop_id, id) | 복합 FK (5.1) |
+| type | VARCHAR(30) | NOT NULL, CHECK IN ('INITIAL','PURCHASE_IN','RETURN_IN','DISPOSE','SUPPLIER_RETURN','STOCKTAKE','MAINTENANCE_OUT','MAINTENANCE_CORRECTION') | 이동 유형(08 0.4). `MAINTENANCE_*`는 2단계 |
+| delta | DECIMAL(10,2) | NOT NULL | 증감 = after − before. 줄면 음수, 현재고와 같은 실사 조정은 0 |
+| before_quantity | DECIMAL(10,2) | NOT NULL, CHECK ≥ 0 | 바뀌기 전 현재고 |
+| after_quantity | DECIMAL(10,2) | NOT NULL, CHECK ≥ 0, CHECK after = before + delta | 바뀐 뒤 현재고 |
+| staff_id | BIGINT | NOT NULL, FK → staff.id | 기록한 계정. 토큰의 계정이라 단일 FK(5.1 원칙, `contact_log.staff_id`와 같음) |
+| vehicle_id | BIGINT | NULL, FK (shop_id, vehicle_id) → vehicle(shop_id, id) | 정비 사용(`MAINTENANCE_*`, 2단계)일 때만 채운다. 조건 CHECK는 없고 서버가 지킨다 |
+| visit_key | CHAR(36) | NULL | 〃 (`maintenance_record.visit_key`와 같은 값, FK 없음) |
+| memo | VARCHAR(200) | NULL | |
+| created_at | DATETIME | NOT NULL | 기록 시각. 08 82 기간(`from`·`to`)의 기준 |
+
+- 제약 이름: `ck_stock_movement_type`, `ck_stock_movement_after`, `ck_stock_movement_quantity`(before·after ≥ 0), `fk_stock_movement_shop`, `fk_stock_movement_part`, `fk_stock_movement_vehicle`, `fk_stock_movement_staff`.
+- 인덱스: (shop_id, part_id, created_at) `idx_stock_movement_shop_id_part_id_created_at` — `part` 복합 FK 인덱스이자 08 82 이력 조회용, (shop_id, vehicle_id) `idx_stock_movement_shop_id_vehicle_id` — `vehicle` 복합 FK 인덱스, (staff_id) `idx_stock_movement_staff_id`.
+- **수정·삭제하지 않는다**(`updated_at` 없음). 모든 현재고 변경은 이 표에 한 줄을 남긴다. 부품 등록(08 77)은 최초 재고가 0이어도 `INITIAL` 한 줄(0 → 최초 재고)을 남긴다(이력의 시작).
+
+#### `maintenance_part_usage` — 방문에 쓴 부품 (2단계가 씀)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| shop_id | BIGINT | NOT NULL, FK → shop.id | |
+| vehicle_id | BIGINT | NOT NULL, FK (shop_id, vehicle_id) → vehicle(shop_id, id) | 방문한 차량. 복합 FK (5.1) |
+| visit_key | CHAR(36) | NOT NULL | 방문(`maintenance_record.visit_key`). FK 없음 |
+| part_id | BIGINT | NOT NULL, FK (shop_id, part_id) → part(shop_id, id) | 복합 FK (5.1) |
+| quantity | DECIMAL(10,2) | NOT NULL, CHECK 0 < quantity ≤ 99999.99 | 쓴 수량 |
+| source | VARCHAR(20) | NOT NULL, CHECK IN ('STOCK','EXTERNAL','CUSTOMER') | 정비소 재고·외부 구매·고객 지참. **`STOCK`만 현재고를 줄인다** |
+| created_at | DATETIME | NOT NULL | |
+| updated_at | DATETIME | NOT NULL | |
+
+- 제약 이름: `uk_maintenance_part_usage_shop_id_visit_key_part_id`(UNIQUE(shop_id, visit_key, part_id) — 같은 방문에 같은 부품은 한 줄, (shop_id, visit_key) 조회 인덱스 겸용), `ck_maintenance_part_usage_source`, `ck_maintenance_part_usage_quantity`, `fk_maintenance_part_usage_shop`, `fk_maintenance_part_usage_part`, `fk_maintenance_part_usage_vehicle`.
+- 인덱스: (shop_id, part_id) `idx_maintenance_part_usage_shop_id_part_id`, (shop_id, vehicle_id) `idx_maintenance_part_usage_shop_id_vehicle_id` — 각 복합 FK 인덱스.
+- 08 75~82는 이 표를 읽거나 쓰지 않는다. 읽기·쓰기 규칙(차감·보정·권한)은 2단계 API 문서에서 정한다.
+
+### 4.6 사업장정보·운영시간 — `shop` 칼럼 6개·`shop_business_hours`·`shop_closure`·`shop_change_log` (P2-E1, V8, D-101 ③④⑤)
+
+P2 확장 E1의 사장이 채우는 사업장정보·운영시간·임시 휴무 표다(PM 승인 chagok-docs#315 정정 issuecomment-7372049685 ③④⑤, 계약 chagok-docs#335 issuecomment-7382745373·제안 기본값 issuecomment-7396755488·❓ 정리 issuecomment-7399583991). 마이그레이션은 P2 확장 스키마 한 파일 `V8__p2_expansion_schema.sql`의 2)절(chagok-backend#254, 번호·스키마는 DB 담당 softy20 승인)이고, API는 08 8.14(67~73)·03 `shopProfileRequired`·0.6 5번·16·19.
+
+- **두 version은 따로 센다**(`profile_version`·`hours_version`). 사업장정보 저장(08 68)과 운영시간 저장(70)이 서로를 409로 막지 않게 한다. 서버는 `shop` 행을 잠근 뒤(`SELECT … FOR UPDATE`) 비교·증가하므로 JPA `@Version`을 쓰지 않는다.
+- **기존 정비소 값을 채우지 않는다.** 새 칼럼은 NULL이고 08 67 `missingFields`에 「누락」으로 보인다(값을 지어내지 않음, 계약 1장). V2 이전 정비소의 `brn`·`shop_address` 빈 문자열 `''`도 누락이다(3.2). 시연 시드의 완료 상태는 `db/seed`에서 DB 담당이 맞춘다.
+- `shop.brn` UNIQUE는 더하지 않는다(D-73 그대로). 사업자등록번호 중복 금지는 결정 이슈 chagok-docs#349에서 정하고, 지금은 08 68의 서버 검사(앱 검사)만이다.
+- `created_at`·`updated_at`은 1장 규칙대로 서버가 넣고 DB `DEFAULT`가 없다. version만 기본 0.
+
+#### `shop` 추가 칼럼 (V8)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| owner_name | VARCHAR(30) | NULL | 대표자 성명(08 68). V8 이전 정비소는 NULL — 누락 |
+| owner_phone | VARCHAR(20) | NULL | 대표자 전화번호(08 68). 08 67에서 사장에게만 준다. 변경 이력에는 값 대신 「변경됨」만 남긴다(아래 `shop_change_log`) |
+| profile_version | INT | NOT NULL DEFAULT 0 | 사업장정보 version. 08 68이 비교하고 저장마다 1 올린다. 관리자 54는 아직 검사·증가하지 않는다(chagok-docs#349 결정 뒤, 08 8.1 54) |
+| hours_version | INT | NOT NULL DEFAULT 0 | 운영시간 version. 08 70이 비교하고 저장마다 1 올린다. 임시 휴무(71·72)는 올리지 않는다 |
+| hours_effective_from | DATE | NULL | 운영시간을 처음 저장한 날(08 70, 서울 날짜). 한 번 채우면 바꾸지 않는다(과거 소급 없음). NULL이면 운영시간 미설정 |
+| profile_completed_at | DATETIME | NULL | 필수정보(68의 6칸 + 7개 요일) 완료 시각. 68·70 저장 때 모두 찼으면 한 번 남기고 지우지 않는다(필수 칸은 비울 수 없다). NULL이면 08 0.6 5번·03 `shopProfileRequired = true`(사장) |
+
+#### `shop_business_hours` — 요일별 운영시간
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| shop_id | BIGINT | NOT NULL, FK → shop.id | (I-1) |
+| weekday | VARCHAR(10) | NOT NULL, CHECK IN ('MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY') | 요일(08 0.4) |
+| closed | BOOLEAN | NOT NULL | 정기 휴무 |
+| open_time, close_time | TIME | NULL | 여는·닫는 시각. 휴무면 둘 다 NULL, 아니면 둘 다 NOT NULL이고 `open_time < close_time`(자정 넘김 없음) |
+| break_start, break_end | TIME | NULL | 휴게. 둘 다 있거나 둘 다 없고, 있으면 `open_time ≤ break_start < break_end ≤ close_time` |
+| created_at | DATETIME | NOT NULL | |
+| updated_at | DATETIME | NOT NULL | |
+
+- 제약 이름: `uk_shop_business_hours_shop_id_weekday`(UNIQUE(shop_id, weekday) — 요일 하나에 한 행, `shop_id` FK 인덱스 겸용), `ck_shop_business_hours_weekday`, `ck_shop_business_hours_times`(위 휴무·시각 순서·휴게 규칙), `ck_shop_business_hours_half_hour`(분 0·30, 초 0), `ck_shop_business_hours_range`(네 시각 모두 00:00~23:30. `TIME`은 24:00:00·음수도 받으므로 하루 안으로 묶는다, softy20 리뷰), `fk_shop_business_hours_shop`.
+- 정비소마다 **0행(운영시간 미설정) 또는 7행**이다. 08 70이 7행을 한 번에 저장하고(있으면 고침) 지우지 않는다. 24:00과 자정 넘김은 없다(마지막 값 23:30, 제안 기본값 1).
+- CHECK는 마지막 방어선이고 서버가 먼저 400으로 막는다(08 70). 위반이 실제로 나면 0.3대로 500이다.
+
+#### `shop_closure` — 임시 휴무일
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| shop_id | BIGINT | NOT NULL, FK → shop.id | (I-1) |
+| closure_date | DATE | NOT NULL, UNIQUE(shop_id, closure_date) | 쉬는 날 |
+| reason | VARCHAR(50) | NULL | 사유(선택). 앞뒤 공백을 지우고, 비면 NULL |
+| created_at | DATETIME | NOT NULL | |
+
+- 제약 이름: `uk_shop_closure_shop_id_closure_date`(`shop_id` FK 인덱스 겸용), `fk_shop_closure_shop`.
+- **고치지 않는다**(`updated_at` 없음). 추가(08 71)와 오늘 이후 날짜의 삭제(72)만 있다. 지난 날짜 행은 지우지 않고 남기며, 69 목록과 16·19·70·71의 판정은 오늘 이후 행만 읽는다.
+- 같은 날짜는 서버가 `shop` 행을 잠근 뒤 먼저 확인해 409 `CONFLICT`로 막는다(08 71). UNIQUE는 마지막 방어선이다.
+
+#### `shop_change_log` — 사업장정보·운영시간 변경 이력 (추가만)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| shop_id | BIGINT | NOT NULL, FK → shop.id | (I-1) |
+| actor_type | VARCHAR(10) | NOT NULL, CHECK IN ('STAFF','ADMIN') | 바꾼 쪽: 직원·서비스 관리자 |
+| actor_id | BIGINT | NOT NULL, **FK 없음** | `actor_type`이 `STAFF`면 `staff.id`, `ADMIN`이면 `platform_admin.id`(토큰의 계정) |
+| field | VARCHAR(30) | NOT NULL | 바뀐 칸 이름(아래) |
+| before_value | VARCHAR(200) | NULL | 바뀌기 전 값 |
+| after_value | VARCHAR(200) | NULL | 바뀐 뒤 값 |
+| created_at | DATETIME | NOT NULL | 바꾼 시각 |
+
+- 제약 이름: `ck_shop_change_log_actor_type`, `fk_shop_change_log_shop`. 인덱스: (shop_id, created_at) `idx_shop_change_log_shop_id_created_at` — `shop_id` FK 인덱스이자 정비소별 시간순.
+- **`actor_id`에 FK를 두지 않는다**: 직원·서비스 관리자 두 표를 가리키는 다형 칼럼이라 FK 하나로 걸 수 없고 `actor_type`으로 구분한다(V8 2)절 규칙, DB 담당 softy20 승인 chagok-backend#254). 값은 토큰의 계정에서만 온다(5.1).
+- **수정·삭제하지 않는다**(`updated_at` 없음). 값이 같은 칸은 남기지 않는다. 저장과 같은 트랜잭션이라 저장이 실패하면 이력도 남지 않는다.
+- 남기는 칸 (chagok-backend#249 구현):
+  - 08 68: `name`·`phone`·`ownerName`·`shopAddress`는 값 그대로. **`ownerPhone`·`brn`은 `before_value` NULL·`after_value` 「변경됨」**(값을 저장하지 않음, 사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857). 사업자등록번호를 바꿨으면 `brnCheck`(before NULL, after `ACTIVE`·`UNCHECKED` — 상태 미확인도 남김, ❓2 결정 issuecomment-7399583991).
+  - 08 70: 바뀐 요일마다 `businessHours.MONDAY` 등. 값은 「휴무」·「09:00-18:00」·「09:00-18:00 휴게 12:00-13:00」(처음 저장이면 before NULL).
+  - 08 71·72: `closure`. 값은 「2026-11-26 사유」(사유가 없으면 날짜만). 추가는 before NULL, 삭제는 after NULL.
+  - 관리자 54(`actor_type = 'ADMIN'`)는 **아직 남기지 않는다**(chagok-docs#349 결정 뒤 54의 version·이력과 함께).
+- **조회 API는 없다**(대표자 연락처가 들어 있어 열람 범위를 정할 때 따로, 계약 4장). 서버 로그에도 값을 남기지 않는다.
+
 ## 5. 격리 규칙 (I-xx)
 
 | ID | 규칙 | 지키는 곳 |
 |---|---|---|
 | I-1 | 정비소 데이터 테이블은 모두 `shop_id NOT NULL` | 이 문서, 마이그레이션 |
-| I-2 | 자식의 `shop_id`는 부모의 `shop_id`와 같다 (차량↔고객, 기록·예약↔차량, 기록·예약 목적↔정비 항목, 예약 목적↔예약, 예약 담당·기록 담당↔정비사, V2부터 이력↔기록·예약) | ① 서버: 저장 전 `getOwned(shopId, id)`로 부모를 먼저 찾아서 그 `shop_id`를 씀 ② DB: 복합 FK (5.1, V1 검증 6.3) |
+| I-2 | 자식의 `shop_id`는 부모의 `shop_id`와 같다 (차량↔고객, 기록·예약↔차량, 기록·예약 목적↔정비 항목, 예약 목적↔예약, 예약 담당·기록 담당↔정비사, V2부터 이력↔기록·예약, V8부터 재고 이동·사용 기록↔부품·차량) | ① 서버: 저장 전 `getOwned(shopId, id)`로 부모를 먼저 찾아서 그 `shop_id`를 씀 ② DB: 복합 FK (5.1, V1 검증 6.3) |
 | I-3 | 정비소 데이터 조회는 모두 토큰의 `shop_id` 조건을 건다. 요청 값의 `shop_id`는 쓰지 않는다 | Repository `…AndShopId`, X7·X8 |
 | I-4 | 없거나 남의 것이면 같은 404 | `getOwned`, X1~X6·X12·X14·X15·X17 |
 | I-5 | `platform_admin`에는 `shop_id`가 없고, 서비스 관리자 토큰으로는 정비소 테이블을 조회할 경로가 없다. 반대로 정비소 토큰은 서비스 관리자 API를 쓸 수 없다 | SecurityConfig, X9·X16·X18 |
@@ -354,18 +510,29 @@ erDiagram
 | reservation → vehicle | 요청 값 (`vehicleId`, API 16) | `getOwned` | **복합 FK** (shop_id, vehicle_id) | 404 (X4) |
 | reservation_item → reservation | 서버 (저장한 예약) | 16·19 안에서 같은 트랜잭션 | **복합 FK** (shop_id, reservation_id) | — |
 | reservation_item → service_item | 요청 값 (`purpose.itemIds`) | 그 정비소의 쓰는 항목인지 | **복합 FK** (shop_id, service_item_id) | 400 `INVALID_INPUT` (X11) |
+| reservation → contact_log (V8, `contact_log_id`) | 요청 값 (`contactLogId`, API 16) | 그 정비소 기록·이 차량 고객·`RESERVED`·아직 연결 안 됨(08 16) | **복합 FK** (shop_id, contact_log_id) | 400 `INVALID_INPUT` `field: contactLogId` (08 16) |
 | reservation → staff (**담당**, `assignee_staff_id`) | P0-핵심: 토큰(서버가 등록자로 채움) / P0-나머지부터 **요청 값** (`assigneeId`, API 16·19) | P0-나머지부터: 그 정비소의 사장·정비사인지(비활성 제외는 `staff.active`가 생기는 P1부터) | **복합 FK** (shop_id, assignee_staff_id) | P0-핵심 구조상 없음 / P0-나머지부터 400 `INVALID_INPUT` (X13) |
 | maintenance_record → staff (**담당**, `staff_id`) | P0-핵심: 토큰(저장한 계정) / P0-나머지부터 **요청 값** (`mechanicId`, API 12·37) | P0-나머지부터: 같음 | **복합 FK** (shop_id, staff_id) | P0-핵심 구조상 없음 / P0-나머지부터 400 `INVALID_INPUT` (X13) |
 | reservation → staff (`created_by_staff_id`) | 토큰 | — | 단일 FK | 구조상 없음 |
 | maintenance_record_revision → maintenance_record (V2) | 서버 (수정한 기록) | 37 안에서 같은 트랜잭션 | **복합 FK** (shop_id, record_id) | — |
 | reservation_revision → reservation (V2) | 서버 | 19·40 안에서 같은 트랜잭션 | **복합 FK** (shop_id, reservation_id) | — |
 | 이력 표의 `changed_by_staff_id` → staff (V2) | 토큰 | — | 단일 FK | 구조상 없음 |
+| part → shop (V8) | 토큰 | — | FK `shop_id`, UNIQUE(shop_id, part_no) | — |
+| stock_movement → part (V8) | 요청 값 (경로 `partId`, API 81. 77은 서버가 저장한 부품) | `getOwned`(81은 같은 조건으로 행을 잠가 읽음) | **복합 FK** (shop_id, part_id) | 404 (X15) |
+| stock_movement → vehicle (V8) | 2단계 정비 사용에서 채움 (1단계는 NULL) | 2단계 API 문서 | **복합 FK** (shop_id, vehicle_id) | 2단계 API 문서 |
+| stock_movement → staff (`staff_id`, V8) | 토큰 | — | 단일 FK | 구조상 없음 |
+| maintenance_part_usage → part·vehicle (V8) | 2단계 API의 요청 값 | 2단계 API 문서 | **복합 FK** (shop_id, part_id)·(shop_id, vehicle_id) | 2단계 API 문서 |
 | shop → platform_admin | P1 서비스 관리자 토큰 | — | FK (NULL 허용) | 정비소 범위 밖 |
+| shop_business_hours·shop_closure·shop_change_log → shop (V8, P2-E1) | 토큰 (08 68~72는 토큰의 `shopId`만, 경로·본문에 정비소 id 없음) | — | FK `shop_id` | 구조상 없음 (X8) |
+| shop_change_log `actor_id` → staff·platform_admin (V8) | 토큰 | — | **FK 없음**(다형, 4.6) | 구조상 없음 |
 
 - 복합 FK는 **V1에서 8개**(위 표의 기존 6개 + 담당 2개: reservation→staff, maintenance_record→staff), **V2 이후 10개**(이력 표 2개 추가)다. `created_by_staff_id`·`changed_by_staff_id`는 값이 토큰에서만 오므로 복합 FK를 더하지 않고 단일 FK로 둔다(불필요한 제약을 늘리지 않음).
 - 복합 FK의 부모 쪽 UNIQUE(shop_id, id)는 **V1에서 customer·vehicle·service_item·reservation·staff 5개** 테이블에 있고, V2에서 maintenance_record가 더해져 6개가 된다. `id`가 PK라 값이 겹칠 일은 없고, FK가 참조할 키를 만드는 용도다.
 - V3(P1)에서 `contact_log`가 복합 FK 1개(customer)를 더해 **11개**가 된다.
+- V8(P2 확장)에서 `reservation → contact_log`(`contact_log_id`)가 복합 FK로 더해지고, 부모 키로 `contact_log`에 UNIQUE(shop_id, id)를 둔다(chagok-backend#254, DB 담당 리뷰). 재고 표의 복합 FK는 아래 재고 줄(4.5)에 있다.
+- V8(P2 확장)의 사업장정보·운영시간 표(4.6)는 복합 FK를 더하지 않는다. 세 표 모두 `shop` 하나만 가리키고 값이 토큰에서만 오기 때문이다. `shop_change_log.actor_id`는 FK가 없다(4.6).
 - 각 테이블의 `shop_id → shop.id` 단일 FK도 그대로 둔다(I-1). 복합 FK 인덱스가 `shop_id`로 시작하므로 인덱스가 늘지 않는다.
+- V8(P2 확장)의 재고 표(4.5)는 복합 FK 4개(`stock_movement → part·vehicle`, `maintenance_part_usage → part·vehicle`)를 더하고, 부모 키로 `part`에 UNIQUE(shop_id, id)를 둔다(`vehicle`은 V1부터 있음). `stock_movement.staff_id`는 토큰의 계정이라 단일 FK다(chagok-backend#254). 그래서 복합 FK는 V3의 11개에 V7 `customer_consent_history → customer` 1개, V8 `reservation → contact_log` 1개와 재고 4개를 더해 **V8 뒤 17개**다(chagok-backend `V1InitMigrationTest`의 기대 목록과 같음).
 - 서버 검증이 먼저다. 복합 FK 위반(MySQL 1452)이 실제로 나면 서버 검증이 빠진 버그이므로 500 `INTERNAL_ERROR`로 처리하고(트랜잭션 롤백), 404·409로 바꿔 숨기지 않는다(08 0.3).
 
 ## 6. 마이그레이션 계획 (Flyway)
@@ -376,6 +543,8 @@ erDiagram
 | `V2__p0_remaining.sql` | P0-나머지 | `inspect_result`(+ CHECK 2개), `reservation.status` CHECK에 `IN_PROGRESS`·`NO_SHOW`(`ck_reservation_status`를 지우고 다시 만듦), `customer.version`·`vehicle.version`(`INT NOT NULL DEFAULT 0`), `maintenance_record.updated_at`·`version`·`UNIQUE(shop_id, id)`, `maintenance_record_revision`, `reservation_revision`, `shop.brn`·`shop.shop_address`(`NOT NULL DEFAULT ''`, D-73, #122). **한 파일로**, DB 담당자가 P0-나머지 착수 때(M2 통합 검증 통과 후) 기능 이슈(12 백로그 19·24)보다 먼저 만든다 |
 | `V3__p1_schema.sql` | P1 | `staff.active`, 연락 기록 `contact_log`(4.3), 약관 동의 기록 `terms_agreement`(4.4). 약관 동의 표를 V3에 넣기로 확정(2026-11-30). V3 이슈는 시연 시드를 바꾸지 않는다 (chagok-backend#134). 연락 기록 시드 행은 7.6(chagok-backend#138) |
 | `V4__p1_d56_schema.sql` | P1 | `customer.status`(+ `ck_customer_status`)·`anonymized_at`(+ `status`와 묶는 `ck_customer_status_anonymized_at`), `vehicle.active`. 기존 행은 기본값(`ACTIVE`·`NULL`·`TRUE`)으로 채운다. 05 POL-46 시연 범위 검토 완료(2026-11-29) 뒤에 연다. V3를 먼저 머지하므로 같은 버전에 넣지 않는다. 인덱스는 더하지 않는다. 시연 시드는 바꾸지 않는다 (chagok-backend#153) |
+| `V5__p1_reservation_canceled_at.sql` | P1-보완 | `reservation.canceled_at`(DATETIME NULL) + `ck_reservation_canceled_at_status`(3.8). 기존 행은 NULL, 기본값·인덱스 없음, 시연 시드 변경 없음(chagok-backend#224, #315 ㉑). V6부터는 P2(번호는 DB 담당 승인 순서) — develop에 이미 있는 `V6__p2_message_template.sql`(chagok-backend#237)은 P2 일괄 문서 PR에서 이 표에 넣는다 |
+| `V8__p2_expansion_schema.sql` (P2 확장 한 파일, chagok-backend#254) | P2 확장 | 사용자 결정(2026-12-04)으로 기능별 버전 대신 한 파일: 재고(part·stock_movement·maintenance_part_usage, #235), 사업장정보·운영시간(shop 칼럼 6개·shop_business_hours·shop_closure·shop_change_log, #232), 취소 사유·연락 연결(`reservation.cancel_reason`·`contact_log_id` + 복합 FK, `contact_log` UNIQUE(shop_id, id), 3.8·4.3·5.1, #233). 운영시간 시각은 00:00~23:30만(`ck_shop_business_hours_range`). DB 선행 PR, 번호·스키마는 DB 담당 승인 — 표 정의는 재고 4.5(chagok-docs#352), 사업장정보·운영시간 4.6(chagok-docs#353) |
 
 D-51·D-57·D-58의 V1 변경은 V1 파일 자체에 반영한 뒤 머지됐다(chagok-backend#4, PR #5, 2026-11-23). V2도 `develop`에 머지됐다(chagok-backend#31, PR #92, 2026-11-26). 이미 머지된 마이그레이션은 고치지 않고, 바꿀 것은 다음 버전 파일로 더한다.
 
@@ -487,20 +656,25 @@ V1-3~V1-10·V1-13은 SQL로 직접 확인하거나 `@Tag("db")` 테스트로 남
 
 | 정비소 | 이름 | 사업자등록번호 💡 | 주소 💡 | 계정 |
 |---|---|---|---|---|
-| A | 차곡카센터 (02-0000-0001) | 0000000001 | 서울특별시 시연구 차곡로 1 (시연용) | 사장 1, 정비사 1 |
+| A | 차곡카센터 (02-0000-0001) | 0000000001 | 서울특별시 시연구 차곡로 1 (시연용) | 사장 1, 활성 정비사 3, 퇴사(비활성) 정비사 1 |
 | B | 바른카센터 (02-0000-0002) | 0000000002 | 서울특별시 시연구 바른로 2 (시연용) | 사장 1 |
 | — | — | — | — | 서비스 관리자 1 (`platform_admin`) |
 
 사업자등록번호·주소(`shop.brn`·`shop.shop_address`, V2)는 **시연용 가짜 값**이다. 실제 번호·주소를 쓰지 않고, 번호는 숫자 10자리, 하이픈 없이 저장한다.
 
+사업장 필수정보(P2-E1, V8)는 두 정비소 모두 **완료 상태**로 넣는다. 대표자(`shop.owner_name`)는 A 박사장·B 최사장(`owner_a`·`owner_b`와 같은 이름), 대표 연락처(`shop.owner_phone`)는 시연용 가짜 값 `010-0000-0001`(A)·`010-0000-0002`(B)이다. `hours_effective_from`은 정비소 개설일, `profile_completed_at`은 정비소 생성 시각이고 `profile_version`·`hours_version`은 0이다. `shop_business_hours`는 정비소마다 월~일 7행이고 모두 휴무 아님, 09:00~19:00, 휴게 없음이다. 시드 예약이 일요일·휴게 시간에 걸려 70의 「걸리는 예약」에 뜨지 않게 7일 모두 연다. 값은 모두 시연용 가짜 값이다.
+
 | 시연 계정 💡 | 이름 💡 | 역할 | 비밀번호 |
 |---|---|---|---|
 | `owner_a` | 박사장 | A 정비소 사장 | `1234` |
 | `mech_a` | 김정비 | A 정비소 정비사 | `1234` |
+| `mech_a2` | 이정비 | A 정비소 정비사 (점검용 추가, 앞으로 예약 담당) | `1234` |
+| `mech_a3` | 정정비 | A 정비소 정비사 (점검용 추가) | `1234` |
+| `mech_old` | 이퇴사 | A 정비소 정비사, **비활성**(`active = false`, 퇴사 처리 후 상태) | `1234` |
 | `owner_b` | 최사장 | B 정비소 사장 | `1234` |
 | `admin` | 운영관리자 | 서비스 관리자 | `1234` |
 
-A 정비소의 담당 정비사 후보는 사장(`owner_a`)과 정비사(`mech_a`) 2명이고, B 정비소는 사장 1명이라 담당이 사장이다(D-51·D-57). 시연 DB에만 있다. 비밀번호는 BCrypt 해시로 넣고, `password_change_required = false`(첫 로그인 변경 강제 안 함). 운영 환경에는 만들지 않는다 (D-44, 05 POL-17). 시연 아이디는 P1 신규 아이디 규칙(D-60)과 관계없이 그대로 쓰고, 비밀번호 `1234`도 그대로 로그인한다(신규 비밀번호 규칙은 새 비밀번호·발급에만). P1 이후 시연 정비소의 약관 동의 기록을 시드에 넣을지는 4.4 검토 항목 4.
+A 정비소의 담당 정비사 후보(활성)는 사장(`owner_a`)과 정비사(`mech_a`·`mech_a2`·`mech_a3`) 4명이고, 퇴사 계정 `mech_old`는 비활성이라 후보에서 빠지며 로그인하면 403 `ACCOUNT_INACTIVE`다. 퇴사 계정은 과거 정비 기록·지난 예약의 담당으로만 남고 유효 예약은 없다(F-STF-01: 유효 예약이 있으면 비활성화할 수 없다). 정비사 계정 삭제는 없다(D-63 C09). B 정비소는 사장 1명이라 담당이 사장이다(D-51·D-57). 시연 DB에만 있다. 비밀번호는 BCrypt 해시로 넣고, `password_change_required = false`(첫 로그인 변경 강제 안 함). 운영 환경에는 만들지 않는다 (D-44, 05 POL-17). 시연 아이디는 P1 신규 아이디 규칙(D-60)과 관계없이 그대로 쓰고, 비밀번호 `1234`도 그대로 로그인한다(신규 비밀번호 규칙은 새 비밀번호·발급에만). P1 이후 시연 정비소의 약관 동의 기록을 시드에 넣을지는 4.4 검토 항목 4.
 
 ### 7.2 A 정비소 고객·차량과 기대 상태
 
@@ -536,6 +710,24 @@ A 정비소의 담당 정비사 후보는 사장(`owner_a`)과 정비사(`mech_a
 | 55차0010 | 쏘나타 | 2018 | 97,000 | 08 예시 |
 | 66카0011 | K3 | **비움** | **비움** | 한 고객 여러 차량 + 연식·주행거리 없음 확인용 |
 
+#### 점검용 추가 데이터 (P1, chagok-backend#191)
+
+위 표(고객 10명·차량 11대)는 **공식 시연 시나리오 A·B의 기준이라 그대로 둔다.** 팀이 화면·API를 직접 눌러 점검할 수 있게 아래를 **뒤에 더한다**(기존 id는 바뀌지 않는다). 이름·전화번호·차량번호는 모두 가짜임이 드러나는 값이고(05 POL-40), 새 고객은 모든 항목이 여유이거나 동의 N이라 **재점검 대상·"오늘 연락할 고객"에 들어가지 않는다**(7.5 기대값 유지). 보관 기간 경계는 5년에서 ±2개월 이상 떨어뜨린다.
+
+| 구분 | 고객 | 차량 | 모양 | 점검에서 보이는 것 |
+|---|---|---|---|---|
+| 일반 | 10 | 12 | 동의 Y 8명(송지훈·문서연·배도윤·신하린·권태오·류가온·홍지안·노은찬)·N 2명(임수아·조현우), 차량번호 `31가1001`~`42타1012`. 등록일은 최근 12일~14개월에 분산(홍지안은 등록만 하고 방문 없음, 신하린은 방문 1회), 나머지는 방문 여러 회. 문서연·권태오는 차량 2대. 동의 Y는 모든 항목이 여유·미확인뿐이다 | 고객 목록·이력·지표(S-05·S-06), 홈 신규·재방문 집계 |
+| 이미 익명화됨 | 2 | 2 | 이름 "(삭제된 고객)", `phone` 빈 문자열, `consent` false, `status` `ANONYMIZED`, `anonymized_at` 값(D-17일·D-12일), 차량번호 `익명-{vehicleId}`, 차종·연식·주행거리·정비 이력(각 4행, 5년 전 방문)·지난 예약(취소 1·노쇼 1)은 보존, 연락 기록 `memo` 없음. 이전 시스템에서 옮겨 온 5년 지난 고객이라는 시연용 설정이라 등록일(D-71·D-69개월)이 정비소 개설일(D-38개월)보다 오래됐다 | 익명화 뒤 모습. 고객 목록·재점검 대상·검색에는 나오지 않는다(F-CUS-10) |
+| 보관 경과 ① 방문 없음 | 1 | 1(기록 없음) | 고예시, 차량 `51거2001`, 등록일 D-63개월(5년 3개월), 동의 N | 48: `lastVisitDate` null, `baseDate` = 등록일. 49 성공 |
+| 보관 경과 ② 마지막 방문 5년 초과 | 1 | 1 | 남예시, 차량 `52너2002`, 마지막 방문 D-62개월(5년 2개월), 정비 기록 5행(방문 2회), 동의 N | 48: `baseDate` = 마지막 방문일. 49 성공 |
+| 보관 경과 ③ 유효 예약 있음 | 1 | 1 | 도예시, 차량 `53더2003`, 마지막 방문 D-64개월(5년 4개월), 오늘 이후 `RESERVED` 예약 1건(D+3일 15:00, `mech_a2`), 동의 N | 48에 나오지만 49는 409 `HAS_ACTIVE_RESERVATION` |
+| 비활성 | 1 | 1 | 구휴면, 차량 `54러2004`, `status` `INACTIVE`, 이력 있음(마지막 방문 9개월 전), 동의 N | 목록 기본 제외(`includeInactive`로 포함). 최근 방문이 있어 **48에는 나오지 않는다**(비활성 고객도 보관 기간이 지나면 48에 나오는 규칙은 04 F-CUS-11 그대로이고, 시드에는 그 경우가 없다) |
+| 5년 직전 | 1 | 1 | 엄직전, 차량 `55머2005`, 마지막 방문 D-58개월(4년 10개월), 동의 N | 48에 나오지 않음, 49는 409 `RETENTION_NOT_REACHED`(경계 확인) |
+
+보관 경과 3명(고예시·남예시·도예시)의 등록일도 정비소 개설일(D-38개월)보다 앞선다. 이미 익명화된 고객 2명과 같이 이전 시스템에서 옮겨 온 5년 지난 고객이라는 시연용 설정이다.
+
+합계: 고객 +17(A 정비소 10 → 27), 차량 +19(11 → 30). 정비 기록은 +100행(A 정비소 16행 → 116행)이고 새 고객의 이력과 퇴사 계정이 처리한 과거 방문(담당 `mech_old`)을 포함한다. 48 목록 순서는 기준일 오름차순이라 도예시 → 고예시 → 남예시다. B 정비소는 바꾸지 않는다.
+
 ### 7.3 A 정비소 예약
 
 | 차량 | 일시 | 상태 | 예약 목적 | 담당 | 확인 |
@@ -545,6 +737,17 @@ A 정비소의 담당 정비사 후보는 사장(`owner_a`)과 정비사(`mech_a
 | 90마0005 | 오늘 09:00 | **진행중** | 엔진오일 | `mech_a` | 오늘 예약 (V2 `IN_PROGRESS`). 기록 없는 차량이라 재점검 대상·"오늘 연락할 고객"에 영향 없음 |
 | 34나0002 | D+2일 10:00 | 예약 | 엔진오일 | `mech_a` | "예약 있음" |
 | 55차0010 | 어제 15:00 | 예약 | 배터리 | `owner_a` | **처리 필요** (D-23), "예약 있음"으로 세지 않음 |
+
+**점검용 추가 예약 (P1, chagok-backend#191)**: 위 5건은 그대로 두고 **오늘이 아닌 날**에 31건(지난 4주 18·앞으로 3주 13)을 더해 캘린더를 채운다(오늘 예약은 3건 그대로라 7.5 "오늘 예약"은 바뀌지 않는다. 당일 예약은 시연·자동화에서 화면으로 직접 만든다).
+
+| 기간 | 상태 | 건수 | 담당 |
+|---|---|---|---|
+| 과거 4주 | `COMPLETED` | 13 | `mech_old` 5·`mech_a3` 3·`mech_a` 2·`mech_a2` 2·`owner_a` 1 (퇴사 계정 `mech_old`는 지난 예약의 담당 이름이 남는 것 확인) |
+| 과거 4주 | `CANCELED` | 3 | `mech_a` 2·`mech_a2` 1 |
+| 과거 4주 | `NO_SHOW` | 2 | `mech_a3` 1·`mech_old` 1(익명화된 고객의 차량) |
+| 앞으로 3주 | `RESERVED` | 13 | `mech_a2` 7·`mech_a3` 4·`mech_a` 1·`owner_a` 1. **`mech_a2`가 앞으로 예약을 가장 많이 담당**해 비활성화(API 50)가 409 `HAS_ACTIVE_RESERVATION`으로 막히는 것을 볼 수 있다. 보관 경과 ③ 고객의 D+3일 예약 1건 포함 |
+
+같은 차량에 유효 예약은 1건뿐이고(POL-91), 같은 담당 + 같은 시작 시각의 유효 예약은 없다(POL-92). 위 5건의 시각(09:00·10:00·14:30·D+2일 10:00)과 겹치지 않게 시각을 고른다. 퇴사 계정에는 유효 예약을 두지 않는다.
 
 `reservation.assignee_staff_id`(NOT NULL)를 위 담당 계정의 id로 채운다. 담당 충돌·정정은 시드에 넣지 않고 테스트(04 R15~R29)로 확인한다. 진행중 예약은 V2 이후 1건 넣었고(위 표 90마0005), 그에 따라 7.5 기대값(홈 "오늘 예약"·캘린더 건수)을 다시 계산했다.
 
@@ -563,13 +766,13 @@ B 정비소에는 **예약을 넣지 않는다**. 08 X3·X12·X14처럼 B 정비
 | 홈 "오늘 예약" | 3건 (진행중 1건 포함, 취소만 뺀다) |
 | 홈 "오늘 연락할 고객" | 5명 (김민수·박철수·한가람·윤하늘·오세훈) |
 | 재점검 대상 목록 | 6대 (위 5명의 차량 + 이영희 34나0002 "예약 있음") |
-| A 정비소 고객 수 | 10명, 차량 11대 |
+| A 정비소 고객 수 | 27명, 차량 30대 (점검용 추가분 포함, 7.2) |
 
-D-51~D-59 반영(담당 열·차종 값)으로 이 기대값은 **바뀌지 않는다**. V2 시드 반영(진행중 예약 1건 추가)으로 "오늘 예약"만 2건에서 3건이 되었고, 나머지 값은 그대로다.
+점검용 추가 데이터(chagok-backend#191)는 고객·차량 수만 바꾸고, 오늘 예약 3건·오늘 연락할 고객 5명·재점검 대상 6대는 **바뀌지 않는다**(새 고객은 여유이거나 동의 N, 오늘 예약은 더하지 않음). D-51~D-59 반영(담당 열·차종 값)으로 이 기대값은 **바뀌지 않는다**. V2 시드 반영(진행중 예약 1건 추가)으로 "오늘 예약"만 2건에서 3건이 되었고, 나머지 값은 그대로다.
 
 ### 7.6 A 정비소 연락 기록 (P1, V3 이후, chagok-docs#263·#282)
 
-`contact_log`(4.3)에 4행을 넣는다. 시드를 실행하는 DB는 V3까지 적용된 시연 DB다. 날짜는 모두 오늘(D) 기준 상대값이고 "연락함" 꼬리표의 30일 경계(D-30)에서 1주 이상 떨어뜨렸다.
+`contact_log`(4.3)에 8행을 넣는다(공식 시나리오용 4행 + 점검용 추가 4행). 시드를 실행하는 DB는 V3까지 적용된 시연 DB다. 날짜는 모두 오늘(D) 기준 상대값이고 "연락함" 꼬리표의 30일 경계(D-30)에서 1주 이상 떨어뜨렸다.
 
 | 고객 | 결과 | 연락일 | 기록 계정 | 메모 | 시연에서 보이는 것 |
 |---|---|---|---|---|---|
@@ -578,7 +781,10 @@ D-51~D-59 반영(담당 열·차종 값)으로 이 기대값은 **바뀌지 않�
 | 한가람 | `REFUSED` (연락 거부) | D-5일 | `owner_a` | 💡 「수신 거부 요청(시연용)」 | 꼬리표만 남는다. 동의는 Y 그대로(자동 해제 아님, 05 POL-112) |
 | 오세훈 | `ALREADY_DONE` (이미 정비함) | D-45일 | `mech_a` | 없음 | 30일이 지나 꼬리표 없음 |
 | 이영희·윤하늘 | 없음 | — | — | — | 시연 중 직접 기록 |
+| 익명화된 고객 2명 | `CONTACTED`(D-66개월)·`ABSENT`(D-65개월) | 익명화 전 5년 넘은 과거 | `owner_a` | **없음(익명화 때 비움)** | 익명화 뒤에도 연락 기록 행이 남고 메모가 비어 있음(F-CUS-11) |
+| 송지훈 | `CONTACTED` (연락함) | D-12일 | `mech_a2` | 없음 | 「연락함(날짜)」 꼬리표(점검용 추가분) |
+| 문서연 | `RESERVED` (예약함) | D-20일 | `mech_a` | 없음 | 꼬리표(점검용 추가분) |
 
-연락 기록은 대상 판정에 쓰지 않으므로 7.5 기대값(오늘 연락할 고객 5명, 재점검 대상 6대)은 **바뀌지 않는다**. `contacted_at`·`created_at`은 시드가 직접 적는다(위 시각 규칙). 연락 기록이 있는 위 4명은 이력이 있는 고객이라 삭제(08 45)할 수 없다.
+연락 기록은 대상 판정에 쓰지 않으므로 7.5 기대값(오늘 연락할 고객 5명, 재점검 대상 6대)은 **바뀌지 않는다**. `contacted_at`·`created_at`은 시드가 직접 적는다(위 시각 규칙). 연락 기록이 있는 위 표의 일반 고객(김민수·박철수·한가람·오세훈·송지훈·문서연)은 이력이 있는 고객이라 삭제(08 45)할 수 없다.
 
 시드는 `chagok-seed-data` 스킬로 만들고(`demo_seed.sql`), 기대값이 바뀌면 이 절과 08 JSON 예시를 같이 고친다.

@@ -56,7 +56,7 @@ GitHub 기본 브랜치는 `main`, 팀원 PR이 모이는 통합 브랜치는 `d
 - 이슈에는 담당자(Assignee)를 지정한다. 진행 상태는 Projects 보드가 자동으로 옮긴다. (PR Assignee는 5장)
 - **단계 순서를 지킨다.** MVP = P0 + P1이다.
   - P1 이슈는 M2 통합 검증 통과 전에 열지 않는다.
-  - P2·Non-goal 이슈는 이번 프로젝트에서 열지 않는다(D-70, M3 MVP 검증 통과 후에도 같다).
+  - Non-goal 이슈는 열지 않는다. P2 이슈는 D-96에 따라 M3 MVP 검증 통과 뒤 PM이 승인한 A·B 항목만 chagok-docs#323 대표 이슈 아래에서 연다(D-70 개정).
   - Non-goal 기능은 이슈를 만들지 않는다.
 - **개발 시작 후 범위 추가는 `결정` 이슈 + 전원 합의가 먼저다.** 합의 전에 브랜치를 열지 않는다. (놀이방: 합의 전 추가 9건이 부실공사의 원인) 추가 의견이 나오면 PM이 `chagok-scope-guard`로 먼저 판정하고, 결정 이슈 초안도 거기서 만든다.
 - 백엔드 기능 이슈는 **도메인 패키지 하나** 단위, 프론트 기능 이슈는 **화면 하나** 단위로 쪼갠다. 이슈 본문에 "건드리는 패키지"를 적는다. 도메인 3개 이상이면 쪼갠다.
@@ -140,6 +140,8 @@ GitHub 기본 브랜치는 `main`, 팀원 PR이 모이는 통합 브랜치는 `d
 | 커밋·PR 본문의 AI 공동 작성자 표기 차단 | 세 레포 | PR 생성·수정 |
 | M4 기능 동결 이후 `feature/` 차단 (`FEATURE_FREEZE`) | 세 레포 | PR 생성·수정 |
 | **비밀값·민감 파일**(`.env`, 키 파일, 토큰 형태, 설정 파일의 평문 비밀번호) | 세 레포 | PR 생성·수정 (❌) |
+| **Actions 최소 권한**(최상단 `permissions:`, 통째 권한 금지, `pull_request_target` + checkout 금지) (D-97 S3) | 세 레포 | PR 생성·수정 (❌) |
+| **운영 의존성 취약점**(`dependency-audit`: backend OSV HIGH·CRITICAL, frontend `npm audit` 운영 high 이상). ❌일 때 대응은 GUIDE 7장 (D-97 S3) | 코드 레포 | 모든 PR, develop·main push (❌) |
 | **DB·Flyway 규칙**: 이미 있는 마이그레이션 수정·삭제, 이름 규칙(`V{번호}__{설명}.sql`), `schema.sql`·`data.sql`, `src/main/resources`의 마이그레이션 밖 SQL, `ddl-auto`가 validate가 아님, `sql.init.mode` always | backend | PR 생성·수정 (❌) |
 | 마이그레이션 변경인데 문서 PR 링크 없음 | backend | PR 생성·수정 (❌) |
 | Controller·DTO·ErrorCode 변경인데 문서 PR 링크 없음, cycle 변경인데 테스트 없음, 도메인 3개 이상 → 경고 | backend | PR 생성·수정 |
@@ -238,10 +240,10 @@ M4 기능 동결 이후에는 `FEATURE_FREEZE=true`로 바꾼다(Organization �
 |---|---|---|
 | 07 ERD | backend `src/main/resources/db/migration/V*.sql`, `db/seed/demo_seed.sql`, Entity | 마이그레이션이 바뀌면 07 문서 PR 링크 필수 (pr-check ❌). 이미 있는 버전 파일은 고치지 않는다 |
 | 08 API | backend Controller·DTO·ErrorCode, frontend `features/*/api.ts`·`types.ts` | 바뀌면 08 문서 PR (pr-check가 경고). **JSON 예시 블록도 같이**. 반대쪽 담당에게 PR 링크 공유 |
-| 04 주기 규칙 | backend `domain/cycle`, 테스트 T1~T21(04) | 규칙을 바꾸면 테스트 기대값부터. 도메인관리 리뷰 필수 |
+| 04 주기 규칙 | backend `domain/cycle`, 테스트 T1~T22(04) | 규칙을 바꾸면 테스트 기대값부터. 도메인관리 리뷰 필수 |
 | 격리·인증 규칙 | backend 모든 정비소 데이터 조회, 인증·권한·계정 상태 | **08 9장의 X 테스트 전체**(현재 X1~X21: 격리 X1~X8·X11~X15·X17, 역할·인증 X9·X10·X16·X18, 계정 상태 X19~X21). 실패하면 머지 금지 |
 | 09 화면 | frontend `src/pages` | 화면 ID와 페이지 1:1 |
-| 00 범위 | 존재하는 기능 전체 | 차례가 오지 않은 단계·P2·Non-goal 기능은 빈 화면·버튼·API·테이블로도 만들지 않음 |
+| 00 범위 | 존재하는 기능 전체 | 차례가 오지 않은 단계·승인되지 않은 P2(D-96, chagok-docs#323)·Non-goal 기능은 빈 화면·버튼·API·테이블로도 만들지 않음 |
 
 **08 API마다 JSON 예시 블록을 둔다.** 08이 API의 유일한 원본이라 예시도 08 안에만 둔다(별도 예시 파일 없음, 코드 레포에도 복사하지 않음).
 
@@ -305,8 +307,8 @@ PR을 올릴 때 **바뀐 것의 종류만** 보고 아래 문서를 확인한�
 | 구현 시작 직후 | 로그인 → 고객 등록 → 정비 기록 → 대상 목록 → 예약이 이어진 뼈대를 두 코드 레포 develop에 |
 | 매일 마감 전 | 두 코드 레포 develop을 받아 함께 띄우고 빈 DB에서 실행 확인 (대상 목록이 시드의 기대 상태표와 같은지) |
 | M2 통합 검증 | 첫 릴리스. 미달이면 P0-핵심 보강 먼저, P0-나머지·P1 이슈 열지 않음 |
-| M3 MVP 검증 | P0·P1 완료 정의 + T·X 테스트 + 시연. 릴리스 `v0.8-m3-mvp`. 통과해도 P2는 착수하지 않음(D-70) |
-| P2 | 이번 프로젝트에서 착수하지 않음(D-70). 이후 별도 프로젝트용 참고 자료 |
+| M3 MVP 검증 | P0·P1 완료 정의 + T·X 테스트 + 시연. 릴리스 `v0.8-m3-mvp`. 통과 뒤 P1-보완과 PM이 승인한 P2 A·B만 진행(D-96, D-70 개정), 그 밖의 P2는 착수하지 않음 |
+| P2 | 기본은 착수하지 않음(D-70). 단 D-96에 따라 M3 뒤 PM이 승인한 A·B 항목만 진행(chagok-docs#323). 나머지는 이후 별도 프로젝트용 참고 자료 |
 | M4 기능 동결 | 기능 동결. `FEATURE_FREEZE=true`. 이후 `fix/`·`docs/`만. 완료 정의를 못 채운 기능은 빼고 시연 |
 | M5 최종 시연 직전 | 기능 추가 금지. 통합 시연·버그 수정만. "시연에서 하지 말 것" 메모 작성 |
 | M5 최종 시연 | 세 레포 `main`(`v1.0-m5-demo`)으로 다른 팀원 PC에서 시연 |
