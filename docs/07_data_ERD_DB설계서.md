@@ -194,7 +194,8 @@ erDiagram
 | id | BIGINT | PK | |
 | shop_id | BIGINT | NOT NULL, FK → shop.id | |
 | vehicle_id | BIGINT | NOT NULL, FK (shop_id, vehicle_id) → vehicle(shop_id, id) | 복합 FK (5.1) |
-| reserved_at | DATETIME | NOT NULL | 30분 단위 (D-21). 서버 검증 + CHECK `MINUTE(reserved_at) IN (0,30) AND SECOND(reserved_at) = 0` (08 16 "분 00·30, 초 00") |
+| reserved_at | DATETIME | NOT NULL | 30분 단위 (D-21). 서버 검증 + CHECK `MINUTE(reserved_at) IN (0,30) AND SECOND(reserved_at) = 0` (08 16 "분 00·30, 초 00"). 예약의 **시작** 시각 |
+| slot_count | TINYINT | NOT NULL, 기본 1, CHECK `slot_count BETWEEN 1 AND 4`(`ck_reservation_slot_count`) | (D-21 개정, V9, PM 승인 chagok-docs#315 issuecomment-7467969729) 예약이 차지하는 30분 칸 수 = 소요 시간(1칸 30분 ~ 4칸 2시간). 끝 시각 = `reserved_at + slot_count × 30분`이고 그날 24:00을 넘지 않는다(서버 검증, 08 16). 기존 행은 기본값 1(채우기 UPDATE 없음). 담당 중복·운영시간 검사가 이 칸 수까지 본다(아래) |
 | status | VARCHAR(20) | NOT NULL, CHECK IN ('RESERVED','COMPLETED','CANCELED') | P0-나머지 V2에 **'IN_PROGRESS'**(진행중, D-52)·'NO_SHOW'(D-27) 추가. CHECK는 V2가 지우고 두 값과 함께 다시 만들 수 있게 이름을 붙인다(6장) |
 | purpose_other | BOOLEAN | NOT NULL, 기본 FALSE | 예약 목적 "기타" (D-38) |
 | purpose_memo | VARCHAR(200) | NULL | 예약 목적 메모 |
@@ -210,7 +211,7 @@ erDiagram
 - UNIQUE(shop_id, id): 복합 FK 부모 키 (reservation_item이 참조, V2부터 reservation_revision도 참조)
 - 인덱스: (shop_id, reserved_at), (shop_id, vehicle_id, status, reserved_at) — 유효 예약 확인이자 vehicle 복합 FK 인덱스 (이전 `(vehicle_id, status, reserved_at)` 앞에 `shop_id`를 붙임), (shop_id, assignee_staff_id, reserved_at) — 담당 중복 확인이자 staff 복합 FK 인덱스, (V8) (shop_id, contact_log_id) — contact_log 복합 FK 인덱스(`idx_reservation_shop_id_contact_log_id`)
 - "같은 차량 유효 예약 1건"(D-22)은 서버에서 확인한다. **유효 예약** = 상태 `RESERVED` + 예약 **날짜** ≥ 오늘, 또는 `IN_PROGRESS`(V2부터). 날짜 조건이 들어가 DB 유일 제약으로 막지 않는다. 동시 요청은 예약 등록·변경(16·19)에서 차량 행 → 직원 행(담당·요청자, id 오름차순) 잠금으로 막는다(19는 일시를 바꿀 때 차량 행, 재배정일 때 요청자 행, D-88, 11 3.6). 스키마 변경 없음.
-- **담당 중복**(D-51, P0-나머지)은 서버에서 확인한다. 같은 `shop_id`·`assignee_staff_id`·`reserved_at`에 `RESERVED` 또는 `IN_PROGRESS` 예약이 자기 자신을 빼고 있으면 `MECHANIC_SLOT_CONFLICT`. 같은 시각 다른 담당은 허용한다. 상태 조건이 있어 DB 유일 제약은 두지 않는다. 동시 요청은 위와 같은 잠금으로 막는다(D-88).
+- **담당 중복**(D-51, P0-나머지)은 서버에서 확인한다. 같은 `shop_id`·`assignee_staff_id`에 `RESERVED` 또는 `IN_PROGRESS` 예약이 자기 자신을 빼고 있고 **시간이 겹치면**(D-21 개정: `[reserved_at, reserved_at + slot_count × 30분)` 구간끼리 겹침, 한쪽 끝 = 다른 쪽 시작은 겹치지 않음) `MECHANIC_SLOT_CONFLICT`. V9 전에는 모든 예약이 1칸이라 「같은 시작 시각」과 같다. 같은 시각 다른 담당은 허용한다. 상태 조건이 있어 DB 유일 제약은 두지 않는다. 조회는 `(shop_id, assignee_staff_id, reserved_at)` 인덱스로 그날 범위(새 예약 시작 − 1시간 30분 ~ 끝)를 좁힌 뒤 겹침을 판정한다. 동시 요청은 위와 같은 잠금으로 막는다(D-88).
 - 정비 기록과 잇는 컬럼은 없다(M1 결정 C). 방문 완료 → 정비 기록은 화면 이동이고, 저장 순서·실패 처리는 05 POL-95.
 
 ### 3.9 `reservation_item` — 예약 목적으로 고른 항목 (D-38)
@@ -545,6 +546,7 @@ P2 확장 E1의 사장이 채우는 사업장정보·운영시간·임시 휴무
 | `V4__p1_d56_schema.sql` | P1 | `customer.status`(+ `ck_customer_status`)·`anonymized_at`(+ `status`와 묶는 `ck_customer_status_anonymized_at`), `vehicle.active`. 기존 행은 기본값(`ACTIVE`·`NULL`·`TRUE`)으로 채운다. 05 POL-46 시연 범위 검토 완료(2026-11-29) 뒤에 연다. V3를 먼저 머지하므로 같은 버전에 넣지 않는다. 인덱스는 더하지 않는다. 시연 시드는 바꾸지 않는다 (chagok-backend#153) |
 | `V5__p1_reservation_canceled_at.sql` | P1-보완 | `reservation.canceled_at`(DATETIME NULL) + `ck_reservation_canceled_at_status`(3.8). 기존 행은 NULL, 기본값·인덱스 없음, 시연 시드 변경 없음(chagok-backend#224, #315 ㉑). V6부터는 P2(번호는 DB 담당 승인 순서) — develop에 이미 있는 `V6__p2_message_template.sql`(chagok-backend#237)은 P2 일괄 문서 PR에서 이 표에 넣는다 |
 | `V8__p2_expansion_schema.sql` (P2 확장 한 파일, chagok-backend#254) | P2 확장 | 사용자 결정(2026-12-04)으로 기능별 버전 대신 한 파일: 재고(part·stock_movement·maintenance_part_usage, #235), 사업장정보·운영시간(shop 칼럼 6개·shop_business_hours·shop_closure·shop_change_log, #232), 취소 사유·연락 연결(`reservation.cancel_reason`·`contact_log_id` + 복합 FK, `contact_log` UNIQUE(shop_id, id), 3.8·4.3·5.1, #233). 운영시간 시각은 00:00~23:30만(`ck_shop_business_hours_range`). DB 선행 PR, 번호·스키마는 DB 담당 승인 — 표 정의는 재고 4.5(chagok-docs#352), 사업장정보·운영시간 4.6(chagok-docs#353) |
+| `V9__reservation_slot_count.sql` 💡 (chagok-backend#259 issuecomment-7467942667 요청, softy20 리뷰) | P2 (D-21 개정) | `reservation.slot_count` TINYINT NOT NULL DEFAULT 1 + `ck_reservation_slot_count`(1~4, 3.8). 기존 행은 기본값 1(채우기 UPDATE 없음), 인덱스 추가 없음. 기존 V1~V8은 고치지 않는다. 시연 시드는 1칸 그대로(값을 넣지 않아도 기본값) |
 
 D-51·D-57·D-58의 V1 변경은 V1 파일 자체에 반영한 뒤 머지됐다(chagok-backend#4, PR #5, 2026-11-23). V2도 `develop`에 머지됐다(chagok-backend#31, PR #92, 2026-11-26). 이미 머지된 마이그레이션은 고치지 않고, 바꿀 것은 다음 버전 파일로 더한다.
 
