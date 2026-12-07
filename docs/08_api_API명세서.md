@@ -115,13 +115,13 @@
 | `NOT_FOUND` | 404 | 없거나 다른 정비소 것 (D-12) | P0-핵심 |
 | `INVALID_INPUT` | 400 | 검증 실패, 잘못된 JSON, 타입 불일치, 30분 단위 아님 | P0-핵심 |
 | `RESERVATION_PAST_DATE` | 400 | 예약 날짜가 어제 이전 (D-23) | P0-핵심 |
-| `OUTSIDE_BUSINESS_HOURS` | 400 | 운영시간을 설정한 정비소에서 예약 일시(16, 19는 `reservedAt`이 바뀔 때)가 영업시간 밖·정기 휴무·휴게·임시 휴무에 걸림. `details`에 `{ "reason": "OUTSIDE_HOURS"·"CLOSED_DAY"·"BREAK"·"CLOSURE" }`(0.4). 메시지 「운영시간이 아닌 일시입니다. 영업시간·휴무일을 확인해 주세요.」. 운영시간 미설정이면 나지 않는다 (8.14) | P2-E1 |
+| `OUTSIDE_BUSINESS_HOURS` | 400 | 운영시간을 설정한 정비소에서 예약이 **차지하는 칸 중 하나라도**(16, 19는 `reservedAt`이나 `slotCount`가 바뀔 때) 영업시간 밖·정기 휴무·휴게·임시 휴무에 걸림. `details`에 `{ "reason": "OUTSIDE_HOURS"·"CLOSED_DAY"·"BREAK"·"CLOSURE" }`(0.4). 메시지 「운영시간이 아닌 일시입니다. 영업시간·휴무일을 확인해 주세요.」. 운영시간 미설정이면 나지 않는다 (8.14) | P2-E1 |
 | `RESERVATION_ACTIVE_EXISTS` | 409 | 같은 차량에 유효 예약(예약 + 예약 날짜 ≥ 오늘, 또는 진행중)이 있음 (D-22, D-52) | P0-핵심 |
 | `INVALID_STATUS_TRANSITION` | 409 | 허용되지 않은 예약·고객·차량·정비사·정비소 상태 변경. P1: 이미 그 상태인데 같은 요청(43~47, 이미 익명화한 고객에 49, 이미 비활성인 정비사에 50, 이미 정지·이용 중인 정비소에 33·34 — chagok-docs#216), 익명화 고객에 43·44·45·29와 고객 정보 수정(22)·차량 정보 수정(23)·차량 추가(08)·그 고객 차량의 정비 기록 수정(37)·지난 예약 정정(40)(K22, chagok-docs#305), 비활성 고객 차량의 비활성화·활성화(46·47), 비활성 고객·차량에 새 예약·예약 변경·방문 접수·정비 기록·차량 추가(16·19·39·12·08) (D-56, chagok-docs#282). P2-E4: 이미 그 상태인 부품의 79·80, 사용 안 함 부품의 구매 입고·반품 입고(81) (8.13) | P0-핵심 |
 | `CONFLICT` | 409 | 유일 제약 위반 (P1 계정 발급 26·32의 아이디 중복 등, P2-E4 77·78 품번 중복(대소문자 무시)) | P0-핵심 |
 | `CONCURRENT_MODIFICATION` | 409 | 읽은 뒤 다른 직원이 먼저 바꿈 (`version` 불일치, D-42) | P0-핵심 |
 | `INTERNAL_ERROR` | 500 | 그 밖 | P0-핵심 |
-| `MECHANIC_SLOT_CONFLICT` | 409 | 같은 담당 + 같은 시작 시각에 유효 예약이 있음 (D-51). `details`에 `{ "reservationId": n }` | P0-나머지 |
+| `MECHANIC_SLOT_CONFLICT` | 409 | 같은 담당에 **시간이 겹치는** 유효 예약이 있음 (D-51, D-21 개정, PM 승인 chagok-docs#315 issuecomment-7467969729: 시작~끝 구간이 겹침, 끝 = 다음 시작은 겹치지 않음. 모두 1칸이면 「같은 시작 시각」과 같다). `details`에 `{ "reservationId": n }` — 여럿이면 시작이 가장 이른 것 | P0-나머지 |
 | `ASSIGNEE_CHANGE_CLOSED` | 409 | 담당 재배정 마감(예약 날짜 전날까지)이 지났거나 지난 날짜 예약 (D-53). 진행중 예약은 `INVALID_STATUS_TRANSITION` | P0-나머지 |
 | `EDIT_PERIOD_EXPIRED` | 403 | 정비사의 수정·정정 기간(3일) 초과 (D-53·D-55) | P0-나머지 |
 | `SHOP_SUSPENDED` | 403 | 정지된 정비소 계정 로그인, 그리고 이미 받은 토큰의 정비소 API 요청(0.6 1b, D-97 S6) | P1 (기존 토큰은 P2-B4) |
@@ -155,7 +155,7 @@ P2-E1(8.14)이 기존 코드를 쓰는 곳: `CONFLICT` — 68의 다른 정비�
 | 연락 결과 `result` (P1, `contact_log`, 29) | `RESERVED` 예약함 · `ABSENT` 부재 · `ALREADY_DONE` 이미 정비함 · `CONTACTED` 연락함 · `WRONG_NUMBER` 번호 오류 · `REFUSED` 연락 거부 (04 F-CON-02, D-59, 07 4.3 CHECK와 같음) |
 | 항목 `code` | 기본 6개 `ENGINE_OIL` · `AIR_CLEANER` · `AC_FILTER` · `BRAKE_PAD` · `TIRE` · `BATTERY`(정비소마다 있음). P1-보완부터 사장이 56으로 더한 항목은 `CUSTOM_n`(n은 그 정비소의 가장 큰 n + 1, D-100 chagok-docs#316, 07 3.6). S-07 약식 도면 위치는 기본 6개에만 있다(새 항목은 도면에 찍지 않음) |
 | 요일 `weekday` (P2-E1, 69·70, 07 4.6 `ck_shop_business_hours_weekday`와 같음) | `MONDAY` · `TUESDAY` · `WEDNESDAY` · `THURSDAY` · `FRIDAY` · `SATURDAY` · `SUNDAY`. 70 요청은 이 순서 그대로 7개 |
-| 운영시간 충돌 이유 `reason` (P2-E1, 16·19 `details.reason`, 70·71 `conflicts[].reason`) | `CLOSURE` 임시 휴무 · `CLOSED_DAY` 정기 휴무 · `OUTSIDE_HOURS` 영업시간 밖(시작 시각 < 여는 시각 또는 ≥ 닫는 시각) · `BREAK` 휴게(휴게 시작 ≤ 시작 시각 < 휴게 종료). 한 일시가 여럿에 걸리면 이 순서로 앞의 하나만 |
+| 운영시간 충돌 이유 `reason` (P2-E1, 16·19 `details.reason`, 70·71 `conflicts[].reason`) | `CLOSURE` 임시 휴무 · `CLOSED_DAY` 정기 휴무 · `OUTSIDE_HOURS` 영업시간 밖(시작 시각 < 여는 시각 또는 ≥ 닫는 시각) · `BREAK` 휴게(휴게 시작 ≤ 시작 시각 < 휴게 종료). 한 일시가 여럿에 걸리면 이 순서로 앞의 하나만. (D-21 개정, PM 승인 chagok-docs#315 issuecomment-7467969729) 여러 칸 예약은 차지하는 칸의 시작 시각(`reservedAt`, +30분, …)마다 이 판정을 하고 **가장 이른 걸린 칸**의 이유 하나를 준다 — 그래서 끝 시각이 닫는 시각과 같으면 통과다(예: 닫는 시각 18:00이면 17:00 2칸 통과, 3칸 `OUTSIDE_HOURS`) |
 | 오늘 휴무 종류 `closedType` (P2-E1, 67 `today`) | `REGULAR` 정기 휴무 · `CLOSURE` 임시 휴무 · `null`(영업일). 같은 날이면 임시 휴무가 먼저(사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857) |
 | 사업자 확인 `brnCheck.status` (P2-E1, 68) | `ACTIVE` 계속사업자로 확인(60의 `ACTIVE`·`DEMO_EXCEPTION`) · `UNCHECKED` 조회 실패·키 없음으로 확인하지 못했지만 저장함(❓2 결정 issuecomment-7399583991) |
 | 정비소 상태 `status` (P1, 31·33·34) | `ACTIVE` 이용 중 · `SUSPENDED` 정지 (07 3.2 CHECK와 같음) |
@@ -1029,6 +1029,7 @@ P2 확장 E5(D-101, PM 승인 chagok-docs#315 issuecomment-7371973194, 번호 ch
 | 응답 items[] | 설명 |
 |---|---|
 | reservationId, reservedAt, status | `status`는 P0-나머지부터 `IN_PROGRESS` 가능 |
+| slotCount | (D-21 개정, PM 승인 chagok-docs#315 issuecomment-7467969729) 차지하는 30분 칸 수 1~4(서버 필수, V9 전 행은 1). 끝 시각 = `reservedAt` + `slotCount` × 30분. 화면은 「10:00~11:30」처럼 범위로 보이고 주 보기에서 칸 수만큼 잇는다 |
 | needsAction | `status = RESERVED`이고 `reservedAt`이 현재 시각보다 이전 → "처리 필요" (D-23). 오늘 시각이 지난 예약은 "처리 필요"이면서 유효 예약(14·16 기준)이기도 하다. `IN_PROGRESS`는 "처리 필요"가 아니다 |
 | version | 동시 수정 확인용 번호. 변경(19)·방문 완료(18)·취소(20)·노쇼(21)·방문 접수(39)·정정(40) 요청에 그대로 보낸다 (D-42, M1 결정 B) |
 | vehicleId, plateNumber, customerId, customerName, phone | phone은 P0-나머지부터 마스킹 |
@@ -1045,6 +1046,7 @@ P2 확장 E5(D-101, PM 승인 chagok-docs#315 issuecomment-7371973194, 번호 ch
       {
         "reservationId": 4,
         "reservedAt": "2026-11-23T15:00:00",
+        "slotCount": 1,
         "status": "RESERVED",
         "needsAction": true,
         "version": 0,
@@ -1067,7 +1069,8 @@ P0-나머지부터는 `items[]`의 각 항목에 `assignee`가 더해진다(위 
 | 요청 | 타입 | 필수 | 검증 |
 |---|---|---|---|
 | vehicleId | number | ○ | 그 정비소 차량 |
-| reservedAt | datetime | ○ | 분이 00·30, 초 00 (R1). 날짜 ≥ 오늘 (R2). (P2-E1) 운영시간을 설정한 정비소면 영업시간 안·휴무일 아님·휴게 아님 (8.14) |
+| reservedAt | datetime | ○ | 시작 시각. 분이 00·30, 초 00 (R1). 날짜 ≥ 오늘 (R2). (P2-E1) 운영시간을 설정한 정비소면 차지하는 칸마다 영업시간 안·휴무일 아님·휴게 아님 (8.14, 0.4) |
+| slotCount | number | | (D-21 개정, PM 승인 chagok-docs#315 issuecomment-7467969729) 소요 시간 = 30분 칸 수. 빼거나 null이면 1. 1~4 밖의 정수(0·5 등)면 400 `INVALID_INPUT` field `slotCount` 「소요 칸은 1~4칸으로 입력해 주세요.」, 소수(1.5)나 숫자로 읽을 수 없는 값이면 0.2(본문을 읽을 수 없음)대로 400 `INVALID_INPUT` + `fieldErrors` 빈 배열(0.1 주행거리와 같음), 끝 시각(`reservedAt` + `slotCount` × 30분)이 그날 24:00을 넘으면 같은 field 「예약은 그날 24:00까지 끝나야 합니다.」 (R33) |
 | purpose.itemIds | number[] | | 그 정비소의 쓰는 항목, 중복 없음 |
 | purpose.other | boolean | | 기본 false |
 | purpose.memo | string | | ~200자 |
@@ -1087,10 +1090,12 @@ P0-핵심 요청 예시:
 ```json
 {
   "success": true,
-  "data": { "reservationId": 5, "status": "RESERVED", "reservedAt": "2026-11-27T11:30:00", "vehicleId": 1, "version": 0 },
+  "data": { "reservationId": 5, "status": "RESERVED", "reservedAt": "2026-11-27T11:30:00", "slotCount": 1, "vehicleId": 1, "version": 0 },
   "error": null
 }
 ```
+
+응답 `slotCount`는 저장된 칸 수(서버 필수, 요청에서 뺐으면 1, D-21 개정). 2칸 이상 요청은 `"slotCount": 3`을 더하고(예: 10:00~11:30) 응답도 3이다.
 
 P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 
@@ -1107,16 +1112,16 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 {
   "success": true,
   "data": {
-    "reservationId": 5, "status": "RESERVED", "reservedAt": "2026-11-27T11:30:00", "vehicleId": 1, "version": 0,
+    "reservationId": 5, "status": "RESERVED", "reservedAt": "2026-11-27T11:30:00", "slotCount": 1, "vehicleId": 1, "version": 0,
     "assignee": { "staffId": 2, "name": "김정비", "colorIndex": 1 }
   },
   "error": null
 }
 ```
 
-서버가 확인하는 순서: 형식(필수 누락·타입·길이, 400, 18~23·37·39·40과 같은 공통 순서. `purpose.memo` 200자 초과도 여기서 400) → 차량 소유(`getOwned`, 아니면 404) → (P2-E2 3단계, `contactLogId`가 있을 때) 연락 연결 확인(400 field `contactLogId` — 그 정비소 기록 → 이 차량 고객 → 결과 `RESERVED` → 아직 연결 안 됨 순, 같은 연락의 동시 연결은 고객 행 잠금으로 줄을 서 뒤 요청이 「이미 연결됨」 400) → 입력 검증(30분 단위·항목, P0-나머지부터 `assigneeId` 포함, 400) → 날짜 ≥ 오늘(400) → **(P2-E1) 운영시간(400 `OUTSIDE_BUSINESS_HOURS` + `details.reason`, 운영시간을 설정한 정비소만)** → 같은 차량 유효 예약 1건(`RESERVED` + 날짜 ≥ 오늘, 또는 `IN_PROGRESS`, 409) → (P0-나머지) 담당 중복(같은 담당 + 같은 시작 시각의 유효 예약, 409). 운영시간 검사는 형식·날짜 400 뒤, 409 검사 전이다. 이때 서버는 `shop` 행을 공유 잠금(`FOR SHARE`)한 뒤 판정해 운영시간 저장(70)·임시 휴무 추가(71)와 겹치지 않게 한다 — 잠금 순서는 차량(소유 확인의 행 잠금) → 정비소(공유) → 담당·등록자 직원(chagok-backend#252). 운영시간을 설정하지 않은 정비소는 지금처럼 시각 제한이 없다. 소요 시간이 없어 10:00 예약은 10:30 예약을 막지 않는다(시작 시각만 비교). 같은 시각 다른 담당은 허용한다. 예약 행과 예약 목적 행은 한 트랜잭션으로 저장하고 `version`은 0에서 시작한다.
+서버가 확인하는 순서: 형식(필수 누락·타입·길이, 400, 18~23·37·39·40과 같은 공통 순서. `purpose.memo` 200자 초과도 여기서 400) → 차량 소유(`getOwned`, 아니면 404) → (P2-E2 3단계, `contactLogId`가 있을 때) 연락 연결 확인(400 field `contactLogId` — 그 정비소 기록 → 이 차량 고객 → 결과 `RESERVED` → 아직 연결 안 됨 순, 같은 연락의 동시 연결은 고객 행 잠금으로 줄을 서 뒤 요청이 「이미 연결됨」 400) → 입력 검증(30분 단위 → `slotCount`(범위·24:00, D-21 개정) → 항목, P0-나머지부터 `assigneeId` 포함, 400) → 날짜 ≥ 오늘(400) → **(P2-E1) 운영시간(400 `OUTSIDE_BUSINESS_HOURS` + `details.reason`, 운영시간을 설정한 정비소만, 차지하는 칸마다)** → 같은 차량 유효 예약 1건(`RESERVED` + 날짜 ≥ 오늘, 또는 `IN_PROGRESS`, 409) → (P0-나머지) 담당 중복(같은 담당 + 시간이 겹치는 유효 예약, 409). 운영시간 검사는 형식·날짜 400 뒤, 409 검사 전이다. 이때 서버는 `shop` 행을 공유 잠금(`FOR SHARE`)한 뒤 판정해 운영시간 저장(70)·임시 휴무 추가(71)와 겹치지 않게 한다 — 잠금 순서는 차량(소유 확인의 행 잠금) → 정비소(공유) → 담당·등록자 직원(chagok-backend#252). 운영시간을 설정하지 않은 정비소는 지금처럼 시각 제한이 없다(24:00 규칙은 그대로). **담당 중복은 시간 겹침으로 본다**(D-21 개정, PM 승인 chagok-docs#315 issuecomment-7467969729): 구간 `[reservedAt, reservedAt + slotCount × 30분)`끼리 겹치면 409 — 10:00 3칸(~11:30)은 같은 담당의 11:00 예약을 막고(R34) 11:30 예약은 막지 않는다(끝 = 시작, R35). 모두 1칸이면 예전 「같은 시작 시각」과 같다. 같은 시각 다른 담당은 허용한다. 예약 행과 예약 목적 행은 한 트랜잭션으로 저장하고 `version`은 0에서 시작한다.
 
-에러: `NOT_FOUND` (X4), `INVALID_INPUT` (R1, 항목 X11, P0-나머지부터 `assigneeId` 누락·없음·남의 것·비활성 X13, P2-E2 3단계부터 `contactLogId` 없음·남의 것·다른 고객·`RESERVED` 아님·이미 연결됨), `INVALID_STATUS_TRANSITION` (P1 비활성 고객·차량, F-CUS-10), `RESERVATION_PAST_DATE` (R2), `RESERVATION_ACTIVE_EXISTS` (R3), `MECHANIC_SLOT_CONFLICT` (P0-나머지, R15), (P2-E1) `OUTSIDE_BUSINESS_HOURS`
+에러: `NOT_FOUND` (X4), `INVALID_INPUT` (R1, `slotCount` 범위·24:00 R33, 항목 X11, P0-나머지부터 `assigneeId` 누락·없음·남의 것·비활성 X13, P2-E2 3단계부터 `contactLogId` 없음·남의 것·다른 고객·`RESERVED` 아님·이미 연결됨), `INVALID_STATUS_TRANSITION` (P1 비활성 고객·차량, F-CUS-10), `RESERVATION_PAST_DATE` (R2), `RESERVATION_ACTIVE_EXISTS` (R3), `MECHANIC_SLOT_CONFLICT` (P0-나머지, R15), (P2-E1) `OUTSIDE_BUSINESS_HOURS`
 
 (P2-E1) 운영시간에 걸린 일시 — 예: 2026-11-26을 임시 휴무로 정한 정비소에 `"reservedAt": "2026-11-26T10:00:00"`:
 
@@ -1148,7 +1153,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 }
 ```
 
-`MECHANIC_SLOT_CONFLICT`(P0-나머지)도 겹친 예약 번호를 준다. 화면은 겹친 예약을 열 수 있게 하고 다른 시각·다른 담당을 고르게 한다(09 M-02). 예: 담당 김정비(`assigneeId` 2)로 2026-11-24T10:00에 등록하면 시드 예약 1과 겹친다:
+`MECHANIC_SLOT_CONFLICT`(P0-나머지)도 겹친 예약 번호를 준다(여럿이면 시작이 가장 이른 것). 화면은 겹친 예약을 열 수 있게 하고 다른 시각·다른 담당을 고르게 한다(09 M-02). 예: 담당 김정비(`assigneeId` 2)로 2026-11-24T10:00에 등록하면 시드 예약 1과 겹친다:
 
 ```json
 {
@@ -1167,7 +1172,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 
 | 응답 data | 설명 |
 |---|---|
-| reservation | `{ reservationId, reservedAt, status, needsAction, version, purpose: { items: [{ itemId, name }], other, memo }, assignee }` — `version`은 18~21·39·40 요청에 보낸다. `assignee`는 P0-나머지부터 `{ staffId, name, colorIndex }`. `status`는 P0-나머지부터 `IN_PROGRESS` 가능 |
+| reservation | `{ reservationId, reservedAt, slotCount, status, needsAction, version, purpose: { items: [{ itemId, name }], other, memo }, assignee }` — `slotCount`는 15와 같음(D-21 개정, 화면은 「12월 8일 (화) 10:00~11:30 (1시간 30분)」). `version`은 18~21·39·40 요청에 보낸다. `assignee`는 P0-나머지부터 `{ staffId, name, colorIndex }`. `status`는 P0-나머지부터 `IN_PROGRESS` 가능 |
 | customer | `{ customerId, name, phone, consent }` (phone 전체, D-40. P1 익명화 고객은 빈 값) |
 | vehicle | `{ vehicleId, plateNumber, model, modelYear, latestMileage }` |
 | recentVisits | 최근 방문 **최대 2회** (11의 항목 모양, D-54가 D-26의 3회를 대체) |
@@ -1181,6 +1186,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
     "reservation": {
       "reservationId": 4,
       "reservedAt": "2026-11-23T15:00:00",
+      "slotCount": 1,
       "status": "RESERVED",
       "needsAction": true,
       "version": 0,
@@ -1272,19 +1278,20 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 |---|---|---|---|
 | version | number | ○ | 화면이 읽은 예약의 `version` (04·15·16·17 응답). 누락이거나 숫자가 아니면 400 `INVALID_INPUT`. 숫자이면(음수 포함) 서버 값과 다를 때 409 `CONCURRENT_MODIFICATION` |
 | reservedAt | datetime | | 16과 같음: 30분 단위, 날짜 ≥ 오늘. (P2-E1) 운영시간은 지금 값과 **다른 일시로 바꿀 때만** 본다(아래) |
+| slotCount | number | | (D-21 개정, PM 승인 chagok-docs#315 issuecomment-7467969729) 소요 칸 수. 빼거나 null이면 그대로. 검증·문구는 16과 같음(끝 시각은 바꾼 뒤의 `reservedAt` 기준). 지금 값과 같으면 바꾸는 것이 아니다(R14) — 같은 칸 수 밖에 바뀌는 것이 없으면 400 `INVALID_INPUT` field `slotCount` 「바뀐 항목이 없습니다. 지금 소요 시간과 같습니다.」(담당이 같을 때의 `assigneeId`와 같은 방식, 같은 담당도 함께 보냈으면 `assigneeId`) |
 | purpose.itemIds | number[] | | 보내면 예약 목적 항목 전체를 이 목록으로 바꾼다. 빈 목록 `[]`이면 항목을 모두 지운다. 목록 안에 null이 있으면 400 `INVALID_INPUT`(`purpose.itemIds`) |
 | purpose.other | boolean | | |
 | purpose.memo | string | | ~200자. 보내지 않거나 null이면 그대로, 빈 문자열 `""`이면 비운다 |
 | assigneeId | number | | P0-나머지. 담당 재배정. 그 정비소의 활성 사장·정비사 (X13). 재배정 규칙은 아래 |
 | reassignReason | string | 당일 사장 재배정이면 ○ | P0-나머지. 재배정 사유, ~200자 💡. 없으면 400 `INVALID_INPUT` |
 
-`version` 밖에 바꿀 필드(`reservedAt`, `purpose.itemIds`·`other`·`memo`, P0-나머지부터 `assigneeId`)가 하나도 없으면 400 `INVALID_INPUT`(`fieldErrors`는 `reservedAt`)이고, 예약과 `version`을 바꾸지 않는다(R14, M1 설계 확정). 이 검사는 요청 형식 검증이라 소유 확인보다 먼저 한다.
+`version` 밖에 바꿀 필드(`reservedAt`, `slotCount`(D-21 개정), `purpose.itemIds`·`other`·`memo`, P0-나머지부터 `assigneeId`)가 하나도 없으면 400 `INVALID_INPUT`(`fieldErrors`는 `reservedAt`)이고, 예약과 `version`을 바꾸지 않는다(R14, M1 설계 확정). 이 검사는 요청 형식 검증이라 소유 확인보다 먼저 한다.
 
-서버가 확인하는 것: 정비소 소유(`getOwned`, 아니면 404) → 상태가 `RESERVED`인지 → `version` 일치 → 입력 검증(30분 단위 → 항목, 16과 같은 순서) → 날짜 규칙 → **(P2-E1) 운영시간(400 `OUTSIDE_BUSINESS_HOURS`, `reservedAt`이 바뀔 때만)** → (P0-나머지) 담당 재배정 마감·당일 재배정 사유 → 같은 차량 유효 예약 1건(자기 자신 제외, **`reservedAt`을 보낼 때만**) → (P0-나머지) 담당 중복(같은 담당 + 같은 시작 시각의 다른 유효 예약, 자기 자신 제외). 하나라도 어긋나면 아무것도 바꾸지 않는다.
+서버가 확인하는 것: 정비소 소유(`getOwned`, 아니면 404) → 상태가 `RESERVED`인지 → `version` 일치 → 입력 검증(30분 단위 → `slotCount` → 항목, 16과 같은 순서) → 날짜 규칙 → **(P2-E1) 운영시간(400 `OUTSIDE_BUSINESS_HOURS`, `reservedAt`이나 `slotCount`가 바뀔 때만, 차지하는 칸마다)** → (P0-나머지) 담당 재배정 마감·당일 재배정 사유 → 같은 차량 유효 예약 1건(자기 자신 제외, **`reservedAt`을 보낼 때만**) → (P0-나머지) 담당 중복(같은 담당 + 시간이 겹치는 다른 유효 예약, 자기 자신 제외 — 바꾸지 않은 쪽은 지금 값으로 본다). 하나라도 어긋나면 아무것도 바꾸지 않는다.
 
-날짜 규칙(`RESERVATION_PAST_DATE`)과 같은 차량 유효 예약 확인은 일시를 바꿀 때(`reservedAt`을 보낼 때)만 적용한다. 유효 예약이 둘이 되는 길은 일시를 바꿔 지난 예약을 오늘 이후로 옮기는 것뿐이기 때문이다. 그래서 날짜가 어제 이전인 `RESERVED` 예약("처리 필요")도 일시를 바꾸지 않는 변경(예약 목적·메모)은 할 수 있고, 같은 차량에 다른 유효 예약이 있어도 막히지 않는다. 끝난 예약(완료·취소·노쇼)의 정정은 P0-나머지에서 별도(40번)이고, `RESERVED`는 날짜가 지났어도 40의 대상이 아니다.
+날짜 규칙(`RESERVATION_PAST_DATE`)과 같은 차량 유효 예약 확인은 일시를 바꿀 때(`reservedAt`을 보낼 때)만 적용한다. 칸 수(`slotCount`)만 바꾸는 변경은 두 검사를 하지 않는다(D-21 개정). 유효 예약이 둘이 되는 길은 일시를 바꿔 지난 예약을 오늘 이후로 옮기는 것뿐이기 때문이다. 그래서 날짜가 어제 이전인 `RESERVED` 예약("처리 필요")도 일시를 바꾸지 않는 변경(예약 목적·메모)은 할 수 있고, 같은 차량에 다른 유효 예약이 있어도 막히지 않는다. 끝난 예약(완료·취소·노쇼)의 정정은 P0-나머지에서 별도(40번)이고, `RESERVED`는 날짜가 지났어도 40의 대상이 아니다.
 
-**운영시간 (P2-E1, chagok-backend#252)**: 운영시간을 설정한 정비소에서 `reservedAt`을 **지금 값과 다른 일시로** 보낼 때만 16과 같은 판정(400 `OUTSIDE_BUSINESS_HOURS` + `details.reason`)을 한다. 담당·예약 목적·메모만 바꾸거나 지금과 같은 `reservedAt`을 보내는 변경은 막지 않는다 — 운영시간을 바꿔도 걸린 예약은 자동 취소·변경하지 않으므로(70·71) 사람이 손댈 수 있어야 한다(제안 기본값 2, chagok-docs#335 issuecomment-7396755488 — 리뷰 채택으로 확정 chagok-docs#335 issuecomment-7403963857 5). 순서는 날짜 400 → 운영시간 400 → 담당 재배정 마감·사유이고, 차량 행을 잠근 뒤 `shop` 행을 공유 잠금(`FOR SHARE`)하고 한 번 더 본다(16과 같은 차량 → 정비소 → 직원 순서, 그 사이에 70·71이 커밋했을 때만 결과가 다르다).
+**운영시간 (P2-E1, chagok-backend#252)**: 운영시간을 설정한 정비소에서 `reservedAt`을 **지금 값과 다른 일시로** 보내거나 `slotCount`를 **지금과 다른 칸 수로** 보낼 때만(D-21 개정 — 끝 시각이 바뀌므로) 16과 같은 판정(400 `OUTSIDE_BUSINESS_HOURS` + `details.reason`)을 한다. 담당·예약 목적·메모만 바꾸거나 지금과 같은 `reservedAt`을 보내는 변경은 막지 않는다 — 운영시간을 바꿔도 걸린 예약은 자동 취소·변경하지 않으므로(70·71) 사람이 손댈 수 있어야 한다(제안 기본값 2, chagok-docs#335 issuecomment-7396755488 — 리뷰 채택으로 확정 chagok-docs#335 issuecomment-7403963857 5). 순서는 날짜 400 → 운영시간 400 → 담당 재배정 마감·사유이고, 차량 행을 잠근 뒤 `shop` 행을 공유 잠금(`FOR SHARE`)하고 한 번 더 본다(16과 같은 차량 → 정비소 → 직원 순서, 그 사이에 70·71이 커밋했을 때만 결과가 다르다).
 
 **담당 재배정 규칙 (P0-나머지, D-53)**: 마감 기준 날짜는 **변경 전 예약 날짜**다(일시와 담당을 한 요청에 같이 보내도 변경 전 날짜로 판정).
 - 사장·정비사 모두: 오늘 < 예약 날짜(= 예약 날짜 전날까지)일 때만. 아니면 409 `ASSIGNEE_CHANGE_CLOSED`.
@@ -1292,7 +1299,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 - 재배정은 `reservation_revision`(`kind = ASSIGNEE`)에 새 담당·이전 담당·사유·수정자·시각을 남긴다(조회는 41).
 - **지금 담당과 같은 `assigneeId`는 재배정이 아니다.** 마감 판정도 이력도 없이 넘긴다. 일시·예약 목적 변경을 함께 보냈으면 그 변경만 적용하고, 바뀌는 것이 하나도 없으면 R14처럼 400 `INVALID_INPUT`(`fieldErrors`는 `assigneeId`)이다.
 - `reassignReason`은 당일 사장 재배정에서만 필수다. 그 밖의 재배정에서 보내면 이력의 사유로 남기고, 공백뿐인 값은 사유 없음으로 본다.
-- 입력 검증 안의 순서는 16과 같다: 30분 단위 → 항목 → `assigneeId`(X13) → 날짜. 담당 중복(R18)은 재배정이면 **새 담당**과 새 시각(안 바꾼 쪽은 지금 값)으로 본다.
+- 입력 검증 안의 순서는 16과 같다: 30분 단위 → `slotCount`(D-21 개정) → 항목 → `assigneeId`(X13) → 날짜. 담당 중복(R18)은 재배정이면 **새 담당**과 새 시각·새 칸 수(안 바꾼 쪽은 지금 값)로 본다.
 
 - `version` 일치는 요청의 `version`과 DB에서 읽은 값을 서버가 직접 비교한다(JPA `@Version`은 읽은 뒤 저장 사이의 충돌만 잡으므로 둘 다 필요). 상태 확인이 먼저라, 다른 직원이 이미 끝낸 예약에 낡은 `version`으로 보내면 `INVALID_STATUS_TRANSITION`이 난다.
 - 성공하면 바꾼 필드와 상관없이 `version`을 1 올린다. **예약 목적 항목(`purpose.itemIds`)만 바뀌어 `reservation` 행의 칼럼이 그대로여도 올린다**(`OPTIMISTIC_FORCE_INCREMENT` 또는 `updated_at` 갱신). 그렇지 않으면 목적만 바꾼 두 요청이 서로를 덮어쓴다.
@@ -1305,7 +1312,7 @@ P0-핵심 요청·응답 예시:
 ```
 
 ```json
-{ "success": true, "data": { "reservationId": 3, "status": "RESERVED", "reservedAt": "2026-11-28T09:00:00", "vehicleId": 2, "version": 1 }, "error": null }
+{ "success": true, "data": { "reservationId": 3, "status": "RESERVED", "reservedAt": "2026-11-28T09:00:00", "slotCount": 1, "vehicleId": 2, "version": 1 }, "error": null }
 ```
 
 P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박사장으로, 오늘 11-24 < 예약 날짜 11-26이라 전날까지 규칙 통과):
@@ -1318,14 +1325,14 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 {
   "success": true,
   "data": {
-    "reservationId": 3, "status": "RESERVED", "reservedAt": "2026-11-26T10:00:00", "vehicleId": 2, "version": 1,
+    "reservationId": 3, "status": "RESERVED", "reservedAt": "2026-11-26T10:00:00", "slotCount": 1, "vehicleId": 2, "version": 1,
     "assignee": { "staffId": 1, "name": "박사장", "colorIndex": 0 }
   },
   "error": null
 }
 ```
 
-에러: `NOT_FOUND`, `INVALID_INPUT` (`version` 누락, 바꿀 필드 없음 R14, 30분 단위 아님, P0-나머지부터 `assigneeId`가 없음·남의 것·비활성 X13, 당일 사장 재배정에 `reassignReason` 없음), `RESERVATION_PAST_DATE` (R7), `RESERVATION_ACTIVE_EXISTS`, `MECHANIC_SLOT_CONFLICT` (P0-나머지, R18), `ASSIGNEE_CHANGE_CLOSED` (P0-나머지, R24), `INVALID_STATUS_TRANSITION` (R9, 진행중 R21, P1 비활성 고객·차량), `CONCURRENT_MODIFICATION` (R8·R11), (P2-E1) `OUTSIDE_BUSINESS_HOURS`(`reservedAt`이 바뀔 때, 16 예시와 같은 모양). 화면은 409 `CONCURRENT_MODIFICATION`이면 최신 예약을 다시 불러와 보여 주고 다시 수정하게 한다(09 M-02).
+에러: `NOT_FOUND`, `INVALID_INPUT` (`version` 누락, 바꿀 필드 없음 R14, 30분 단위 아님, `slotCount` 범위·24:00 R33, P0-나머지부터 `assigneeId`가 없음·남의 것·비활성 X13, 당일 사장 재배정에 `reassignReason` 없음), `RESERVATION_PAST_DATE` (R7), `RESERVATION_ACTIVE_EXISTS`, `MECHANIC_SLOT_CONFLICT` (P0-나머지, R18, 칸 수를 늘려 겹침 R36), `ASSIGNEE_CHANGE_CLOSED` (P0-나머지, R24), `INVALID_STATUS_TRANSITION` (R9, 진행중 R21, P1 비활성 고객·차량), `CONCURRENT_MODIFICATION` (R8·R11), (P2-E1) `OUTSIDE_BUSINESS_HOURS`(`reservedAt`이나 `slotCount`가 바뀔 때, 16 예시와 같은 모양). 화면은 409 `CONCURRENT_MODIFICATION`이면 최신 예약을 다시 불러와 보여 주고 다시 수정하게 한다(09 M-02).
 
 ### 20 POST `/api/reservations/{reservationId}/cancel` — 취소 (P0-나머지)
 
@@ -2365,7 +2372,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 ### 8.10 58 GET `/api/insights/report?from=&to=` — 운영 분석 (P1-보완 + P2-E2·E3, F-STAT-01, 사장)
 
-기간의 운영 숫자를 한 번에 준다(S-12, 계약 chagok-docs#317 issuecomment-7344348004·7363226664·7363924743·7369477665·7371208653, PM 결정 chagok-docs#315 issuecomment-7368697732 ①~④). **산식은 서버 한 곳**이고 화면은 받은 값을 글자·그래프로만 보인다. 전환율(`conversionRate`)과 판단 규칙 R4·R5는 두지 않는다(PM 결정 안 B).
+기간의 운영 숫자를 한 번에 준다(S-12, 계약 chagok-docs#317 issuecomment-7344348004·7363226664·7363924743·7369477665·7371208653, PM 결정 chagok-docs#315 issuecomment-7368697732 ①~④). **산식은 서버 한 곳**이고 화면은 받은 값을 글자·그래프로만 보인다. 전환율(`conversionRate`)과 판단 규칙 R4·R5는 두지 않는다(PM 결정 안 B). (D-21 개정, chagok-docs#315 issuecomment-7467969729) 예약 건수·시간대 집계(`byHour`·`byWeekdayHour`·`reservationsBySlot`·`assigneeLoads` 등)는 여러 칸 예약도 **1건으로 시작 시각에** 센다 — 계약 변경 없음(57 `slots.days`·42 건수도 같다).
 
 아래 표·JSON은 **P1-보완 계약**이다. P2-E2·E3(chagok-docs#335)는 기존 필드를 그대로 두고 **필드를 더하기만** 하며, 최대 기간을 366일로 늘린다 — 더하는 것은 이 절 끝 「P2-E2·E3 확장」에 단계별로 적는다.
 
@@ -2466,7 +2473,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | `byWeekdayHourOutcome[]` `{weekday, hour, total, canceled, noShow}` | 요일×시 칸별 예약(취소 포함)·취소·노쇼, 0인 칸 없음(#335 issuecomment-7373056467) |
 | `noShows` `{count, firstVisitPlanned, repeatVehicles, contactedWithin7Days, rebookedWithin14Days, visitedWithin30Days, slotReused, notRecovered{count, items[≤20]}}` | 취소와 따로. `count` = `byStatus.NO_SHOW`. `firstVisitPlanned` = 예약 날짜 전 그 차량 방문이 없던 노쇼. `repeatVehicles` = 반복 노쇼 차량 수(공통 규칙, 정비소 전체 — R7의 「반복 노쇼 차량」도 같음). 회복 3개(Recovery) = 7일 안 그 고객 연락 / 14일 안 같은 차량에 **노쇼 뒤 등록된** 취소·노쇼 아닌 예약 / 30일 안 방문. `slotReused` = 같은 시각·담당의 다른 방문 완료가 있던 노쇼(손실 시간·금액은 계산하지 않음). **`notRecovered`** = 기간 안 노쇼를 차량마다 가장 최근 1건으로 고른 뒤, 노쇼 날짜 + 14일이 지났고 그 노쇼 시각 뒤 지금까지 재예약(등록)·방문·연락이 하나도 없는 **활성 고객의 활성 차량**. 최근 12개월 안 마지막 연락 결과가 연락 거부·번호 오류인 고객 제외(정정 ①). 최근 노쇼 순 |
 | `maintenance` `{byType, previousByType, repeatReplacements{count, vehicles, items[≤20]}, declineFollowUp}` | 구분별 기록 수 이번·직전. 반복 교체 = 기간 안 교체 중 같은 차량·항목의 바로 앞 교체가 1~180일 앞. `declineFollowUp`(Recovery) = 기간 안 거절 중 90일 안 같은 차량·항목 교체. 재점검 예정·경과는 계산하지 않는다(cycle, 14) |
-| `assigneeLoads[]` `{staffId, name, reserved, inProgress, completed, noShow, peakDate, peakCount, byWeekday}` | 담당별 예약(취소 제외) 상태·가장 많은 날·요일별 — 평가·순위 아님, 소요 시간이 없어 일정 겹침은 판단하지 않음 |
+| `assigneeLoads[]` `{staffId, name, reserved, inProgress, completed, noShow, peakDate, peakCount, byWeekday}` | 담당별 예약(취소 제외) 상태·가장 많은 날·요일별 — 평가·순위 아님, 일정 겹침은 판단하지 않음(겹침은 16·19가 막는다, D-21 개정) |
 | `vehicles` `{byModel[≤10], otherVisits, yearBands, hiddenYearBands, unknownYear, mileageBands, hiddenMileageBands, unknownMileage, top[≤10], makerFuel}` | 차종 = 입력한 모델명 그대로(앞뒤 공백만 지움, `null` = 미입력), 방문 많은 순 10개, `otherVisits` = 나머지 차종 방문 합. 구간 = 기간 안 교체를 연식 5년(5의 배수 연도부터, 예 2015~2019)·기록 당시 주행거리 5만 km(0부터, 예 0~49,999) 구간으로(양 끝 포함, `unknown…` = 연식·주행거리 미기록 교체 수), **교체 5건 미만 구간은 싣지 않고 `hidden…`에 센다**. `top` = 전체 기간 누적 방문 많은 활성 차량. `makerFuel`은 항상 `"NOT_AVAILABLE"`(차량 기록에 제조사·연료 없음). 공식 교체 주기·고장률이 아니다 |
 | `comparison[]` `{key, unit, current, previous, currentBase, previousBase, change, comparable, direction}` | 직전 기간 비교 7개(RESERVATIONS·CANCEL_RATE·NO_SHOW_RATE·VISITS·RETURNING_RATE·CONTACTS·RESERVED_RESULT_RATE). RATE는 두 분모 모두 5 이상일 때만 `comparable`, `direction`은 RATE \|change\| ≥ 0.05 · COUNT \|change\| ≥ 2일 때 UP·DOWN, 아니면 SAME, 비교 불가면 null. 노쇼율 분모는 두 기간 모두 지금 기준 지난 예약 |
 | `summaries[]` `{chart, sentences[1~2], suggestionIds}` | 차트별 서버 요약 문장(규칙·문장 틀, 같은 응답이면 같은 문장). 데이터 0건이면 그 차트의 「…없습니다」 한 문장 |
@@ -2948,7 +2955,7 @@ P2 확장 E1(D-101 ③④⑤, PM 승인 chagok-docs#315 정정 issuecomment-7372
 | assigneeName | string/null | 담당 이름 |
 | reason | string | 0.4 운영시간 충돌 이유(`OUTSIDE_HOURS`·`CLOSED_DAY`·`BREAK`·`CLOSURE`) |
 
-- 대상은 **상태 `RESERVED`** 인 예약 중 걸리는 것. 범위는 70이 **지금 시각부터** 끝까지, 71이 그날 하루(오늘이면 지금 시각부터)다 — 오늘 이미 지난 시각의 예약은 손댈 수 없어 안내하지 않는다(사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857). 판정은 16·19와 같은 한 곳이다.
+- 대상은 **상태 `RESERVED`** 인 예약 중 걸리는 것. 범위는 70이 **지금 시각부터** 끝까지, 71이 그날 하루(오늘이면 지금 시각부터)다 — 오늘 이미 지난 시각의 예약은 손댈 수 없어 안내하지 않는다(사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857). 판정은 16·19와 같은 한 곳이다(여러 칸 예약은 차지하는 칸마다, 0.4 — D-21 개정). 「지금 시각부터」는 **예약 시작 시각(`reservedAt`) 기준**이다 — 이미 시작한 여러 칸 예약(예: 10:00 3칸, 지금 10:40)은 남은 칸이 걸려도 안내하지 않는다(위 사용자 결정과 같은 이유, D-21 개정).
 - 정렬은 `reservedAt` → `reservationId` 오름차순, **앞 50건**만 싣고 `conflictCount`가 전체 수다(제안 기본값 3). 운영시간 미설정이면 `[]`·0.
 
 #### 67 GET `/api/shop/profile` — 사업장정보 (사장·정비사)
