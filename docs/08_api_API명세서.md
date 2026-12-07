@@ -71,7 +71,24 @@
 }
 ```
 
-`fieldErrors`는 `INVALID_INPUT`일 때만 채우고, 그 밖에는 빈 배열. 요청 본문을 읽을 수 없을 때(JSON 형식이 깨졌거나 값의 타입이 맞지 않음. 예: `reservedAt` 형식 오류, `version`이 숫자가 아님)는 400 `INVALID_INPUT`이고 어느 필드인지 알려 주지 않으므로 `fieldErrors`도 빈 배열이다. `details`는 화면이 다음 행동을 안내하는 데 필요한 값만 담는다(`RESERVATION_ACTIVE_EXISTS`·`MECHANIC_SLOT_CONFLICT`, P1 50의 `HAS_ACTIVE_RESERVATION`의 `{ "reservationId": 3 }`, (P2-E4) `INSUFFICIENT_STOCK`의 `{ "partId": 5, "available": 2 }`). 그 밖에는 `null`(43·46·49의 `HAS_ACTIVE_RESERVATION`도 `null`).
+`fieldErrors`는 `INVALID_INPUT`일 때만 채우고(예외: 사업자등록번호 중복 409 `CONFLICT`, 아래 D-104), 그 밖에는 빈 배열. 요청 본문을 읽을 수 없을 때(JSON 형식이 깨졌거나 값의 타입이 맞지 않음. 예: `reservedAt` 형식 오류, `version`이 숫자가 아님)는 400 `INVALID_INPUT`이고 어느 필드인지 알려 주지 않으므로 `fieldErrors`도 빈 배열이다. `details`는 화면이 다음 행동을 안내하는 데 필요한 값만 담는다(`RESERVATION_ACTIVE_EXISTS`·`MECHANIC_SLOT_CONFLICT`, P1 50의 `HAS_ACTIVE_RESERVATION`의 `{ "reservationId": 3 }`, (P2-E4) `INSUFFICIENT_STOCK`의 `{ "partId": 5, "available": 2 }`). 그 밖에는 `null`(43·46·49의 `HAS_ACTIVE_RESERVATION`도 `null`).
+
+(D-104, P2-E1) **사업자등록번호 중복의 409 `CONFLICT`만 예외로 `fieldErrors`를 채운다** — 32·54·68에서 다른 정비소에 등록된 번호면 `fieldErrors: [{ "field": "brn", "reason": "다른 정비소에 등록된 사업자등록번호입니다." }]`. 응답에 그 번호를 가진 정비소의 id·이름은 싣지 않는다. 화면은 이 칸 오류로 사업자등록번호 칸에 문구를 붙인다(32의 사장 아이디 중복 `CONFLICT`는 지금처럼 `fieldErrors` 빈 배열이라 둘을 구분한다).
+
+```json
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "CONFLICT",
+    "message": "이미 사용 중인 값입니다.",
+    "fieldErrors": [
+      { "field": "brn", "reason": "다른 정비소에 등록된 사업자등록번호입니다." }
+    ],
+    "details": null
+  }
+}
+```
 
 (P2-E1) `OUTSIDE_BUSINESS_HOURS`(16·19)의 `details`는 `{ "reason": "CLOSURE" }`처럼 걸린 이유 하나다(0.4 운영시간 충돌 이유). `fieldErrors`는 빈 배열이다.
 
@@ -122,7 +139,7 @@
 | `OUTSIDE_BUSINESS_HOURS` | 400 | 운영시간을 설정한 정비소에서 예약이 **차지하는 칸 중 하나라도**(16, 19는 `reservedAt`이나 `slotCount`가 바뀔 때) 영업시간 밖·정기 휴무·휴게·임시 휴무에 걸림. `details`에 `{ "reason": "OUTSIDE_HOURS"·"CLOSED_DAY"·"BREAK"·"CLOSURE" }`(0.4). 메시지 「운영시간이 아닌 일시입니다. 영업시간·휴무일을 확인해 주세요.」. 운영시간 미설정이면 나지 않는다 (8.14) | P2-E1 |
 | `RESERVATION_ACTIVE_EXISTS` | 409 | 같은 차량에 유효 예약(예약 + 예약 날짜 ≥ 오늘, 또는 진행중)이 있음 (D-22, D-52) | P0-핵심 |
 | `INVALID_STATUS_TRANSITION` | 409 | 허용되지 않은 예약·고객·차량·정비사·정비소 상태 변경. P1: 이미 그 상태인데 같은 요청(43~47, 이미 익명화한 고객에 49, 이미 비활성인 정비사에 50, 이미 정지·이용 중인 정비소에 33·34 — chagok-docs#216), 익명화 고객에 43·44·45·29와 고객 정보 수정(22)·차량 정보 수정(23)·차량 추가(08)·그 고객 차량의 정비 기록 수정(37)·지난 예약 정정(40)(K22, chagok-docs#305), 비활성 고객 차량의 비활성화·활성화(46·47), 비활성 고객·차량에 새 예약·예약 변경·방문 접수·정비 기록·차량 추가(16·19·39·12·08) (D-56, chagok-docs#282). P2-E4: 이미 그 상태인 부품의 79·80, 사용 안 함 부품의 구매 입고·반품 입고(81) (8.13) | P0-핵심 |
-| `CONFLICT` | 409 | 유일 제약 위반 (P1 계정 발급 26·32의 아이디 중복 등, P2-E4 77·78 품번 중복(대소문자 무시)) | P0-핵심 |
+| `CONFLICT` | 409 | 유일 제약 위반 (P1 계정 발급 26·32의 아이디 중복 등, P2-E4 77·78 품번 중복(대소문자 무시), D-104 32·54·68 사업자등록번호 중복(`fieldErrors` `brn`, 0.2)) | P0-핵심 |
 | `CONCURRENT_MODIFICATION` | 409 | 읽은 뒤 다른 직원이 먼저 바꿈 (`version` 불일치, D-42) | P0-핵심 |
 | `INTERNAL_ERROR` | 500 | 그 밖 | P0-핵심 |
 | `MECHANIC_SLOT_CONFLICT` | 409 | 같은 담당에 **시간이 겹치는** 유효 예약이 있음 (D-51, D-21 개정, PM 승인 chagok-docs#315 issuecomment-7467969729: 시작~끝 구간이 겹침, 끝 = 다음 시작은 겹치지 않음. 모두 1칸이면 「같은 시작 시각」과 같다). `details`에 `{ "reservationId": n }` — 여럿이면 시작이 가장 이른 것 | P0-나머지 |
@@ -142,7 +159,7 @@
 
 DB 제약 위반의 처리 (M1 결정 A): `CONFLICT`는 사용자가 고칠 수 있는 유일 제약 위반(P1 아이디 중복 등)에만 쓴다. 복합 FK·CHECK 위반은 서버 검증이 먼저 막아야 하는 것이므로, 실제로 나면 서버 버그로 보고 500 `INTERNAL_ERROR`(트랜잭션 롤백, 내부 정보 미노출)로 응답한다. `DataIntegrityViolationException`을 모두 `CONFLICT`로 바꾸지 않는다. JPA `@Version` 충돌(`OptimisticLockException`)은 `CONCURRENT_MODIFICATION`이다.
 
-P2-E1(8.14)이 기존 코드를 쓰는 곳: `CONFLICT` — 68의 다른 정비소와 같은 사업자등록번호(서버 검사만, DB UNIQUE 없음, chagok-docs#349)와 71의 같은 날짜 임시 휴무. `CONCURRENT_MODIFICATION` — 68·70의 `version`이 다름(서버가 `shop` 행을 잠근 뒤 직접 비교, JPA `@Version` 아님), 68에서 상태조회와 잠금 사이에 사업자등록번호가 바뀜. 둘 다 메시지는 위 코드의 기본 문구 그대로다. 71의 `INVALID_INPUT` 칸 문구 「오늘 이후 날짜를 골라 주세요.」는 새 코드가 아니라 `fieldErrors`의 `reason`이다.
+P2-E1(8.14)이 기존 코드를 쓰는 곳: `CONFLICT` — 32·54·68의 다른 정비소와 같은 사업자등록번호(D-104, 서버 검사만, DB UNIQUE 없음, `fieldErrors` `brn`)와 71의 같은 날짜 임시 휴무. `CONCURRENT_MODIFICATION` — 68·70·54(D-104)의 `version`이 다름(서버가 `shop` 행을 잠근 뒤 직접 비교, JPA `@Version` 아님), 68에서 상태조회와 잠금 사이에 사업자등록번호가 바뀜. 둘 다 메시지는 위 코드의 기본 문구 그대로다. 71의 `INVALID_INPUT` 칸 문구 「오늘 이후 날짜를 골라 주세요.」는 새 코드가 아니라 `fieldErrors`의 `reason`이다.
 
 ### 0.4 값 목록 (enum)
 
@@ -1730,7 +1747,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 29 | `{ customerId, result, memo? }` | `{ contactId }` | `result`는 6개 값: 예약함 `RESERVED`·부재 `ABSENT`·이미 정비함 `ALREADY_DONE`·연락함 `CONTACTED`·번호 오류 `WRONG_NUMBER`·연락 거부 `REFUSED` (04 F-CON-02). "연락 거부"는 화면이 동의 해제 확인 대화상자를 띄우고 자동 해제하지 않는다. 상세 8.3 |
 | 30 | `?from=&to=` | `{ newCustomers, returningCustomers }` | 재방문 정의는 04 F-STAT-01 한 곳(그 기간에 방문 기록이 있고 그 이전에도 방문 기록이 있는 고객). 화면은 홈(S-02) "고객 집계" 카드. 표·JSON은 8.2 |
 | 31 | — | `[{ shopId, name, status, createdAt }]` | 정비소 안의 숫자는 주지 않음. 사업자등록번호·정비소 주소(`brn`·`shopAddress`)도 주지 않음(8.1 32). 정지 정비소 포함, `shopId` 오름차순. 상세 8.1 |
-| 32 | `{ name, phone, brn, shopAddress, owner: { loginId, name, temporaryPassword } }` | `{ shopId, ownerStaffId }` | 기본 기준표 6행을 함께 생성. 사장 아이디·임시 비밀번호는 26과 같은 규칙, 아이디 중복이면 409 `CONFLICT`이고 정비소도 만들지 않음(한 트랜잭션). `brn`(사업자등록번호)·`shopAddress`(정비소 주소)는 필수(D-73). 상세 8.1 |
+| 32 | `{ name, phone, brn, shopAddress, owner: { loginId, name, temporaryPassword } }` | `{ shopId, ownerStaffId }` | 기본 기준표 6행을 함께 생성. 사장 아이디·임시 비밀번호는 26과 같은 규칙, 아이디 중복이면 409 `CONFLICT`이고 정비소도 만들지 않음(한 트랜잭션). `brn`(사업자등록번호)·`shopAddress`(정비소 주소)는 필수(D-73), 다른 정비소에 등록된 사업자등록번호면 409 `CONFLICT`(`fieldErrors` `brn`, D-104). 상세 8.1 |
 | 33·34 | — (본문 없음) | `{ shopId, status }` | 정지(33)·재개(34). 정지는 로그인과 기존 토큰 요청을 모두 막는다(D-97 S6, 08 0.6 1b). 이미 그 상태면 409 `INVALID_STATUS_TRANSITION`, 없는 정비소 404. 상세 8.1 |
 | 35 | `{ temporaryPassword }` | 없음 | 사장 계정 `password_change_required = true`. 임시 비밀번호는 비밀번호 규칙(8.1) |
 | 43·44 | — (본문 없음) | `{ customerId, status }` | 고객 비활성화(43)·활성화(44) (F-CUS-10, 사장). 상세 8.5 |
@@ -1742,13 +1759,13 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 51 | `{ temporaryPassword }` | 없음 | 정비사 임시 비밀번호 재발급 (F-STF-01, 사장, D-60 A09). 비활성 정비사·사장 계정이 대상이면 400 `INVALID_INPUT`. 상세 8.1 |
 | 52 | `{ termsVersion }` | `{ shopId, termsVersion, acceptedAt }` | 서비스 이용약관 동의 (F-AUTH-04, 사장, D-61). 상세 8.1 |
 | 53 | — | `{ shopId, name, phone, brn, shopAddress }` | 정비소 정보 조회 (F-ADM-01, 서비스 관리자). 상세 8.1 |
-| 54 | `{ name, phone, brn, shopAddress }` | 53과 같은 모양 | 정비소 정보 수정 (F-ADM-01, 서비스 관리자, D-70 예외 chagok-docs#296). (P2-E1 뒤) 사장의 68과 같은 `shop` 행을 고치지만 `version`·이력·사업자등록번호 중복 검사는 아직 없음(chagok-docs#349 뒤). 상세 8.1 |
+| 54 | `{ name, phone, brn, shopAddress, version }` | 53과 같은 모양 | 정비소 정보 수정 (F-ADM-01, 서비스 관리자, D-70 예외 chagok-docs#296). 사장의 68과 같은 `shop` 행·같은 사업장정보 `version`을 쓴다 — `version`이 다르면 409 `CONCURRENT_MODIFICATION`, 다른 정비소 사업자등록번호면 409 `CONFLICT`, 바뀐 칸은 변경 이력(D-104). 상세 8.1 |
 | 55 | — | 11 `items[]` 한 건 | 방문 한 건 (F-CUS-05, P1-보완, D-99). 사장·정비사. 확인 순서: 형식 400 → 차량 404 → 방문 404. 상세 8.7 |
 | 56 | `{ name, cycleMonths, cycleKm }` | 13의 항목 하나 | 새 항목 추가 (F-ITEM-01, P1-보완, D-100). 사장. `code`는 서버가 `CUSTOM_n`으로 정함, 정비소당 12개(꺼진 항목 포함)까지, 같은 이름은 409 `CONFLICT`. 상세 8.8 |
 | 57 | — | `{ date, tasks, distinctCustomerCount, slots }` | 운영 브리핑 (F-STAT-01, P1-보완, S-13). 사장. 상세 8.9 |
 | 58 | `?from=&to=` | 기간 운영 분석(예약·방문·연락·취소·담당·항목·제안) | 운영 분석 (F-STAT-01, P1-보완 + P2-E2·E3, S-12). 사장. 최대 366일(P2-E2 1단계부터, P1-보완 구현은 92일), 비율은 0~1이고 분모 0이면 `null`. P2-E2·E3: 직전 기간 비교·차트별 요약·노쇼·회복·정비·담당·차량 지표·제안 R6~R13. 상세 8.10 |
 | 59 | `?keyword=&page=` | `{ status, items, page, size, totalElements, totalPages }` | 정비소 주소 검색 (F-ADM-01, P1-보완, 공공데이터). 서비스 관리자. 외부 실패는 200 `UNAVAILABLE`. 상세 8.11 |
-| 60 | `{ brn }` | `{ brn, status, closedDate, checkedAt }` | 사업자 상태조회 (F-ADM-01, P1-보완, 공공데이터). 서비스 관리자. 참고 표시만(32·54 저장을 막지 않음). 상세 8.11 |
+| 60 | `{ brn }` | `{ brn, status, closedDate, checkedAt }` | 사업자 상태조회 (F-ADM-01, P1-보완, 공공데이터). 서비스 관리자. 참고 표시만(상태 결과로 32·54 저장을 막지 않음. 중복 번호는 32·54가 따로 409, D-104). 상세 8.11 |
 | 61 | — | `{ items, totalModels }` | 우리 정비소 등록 차종 (F-CUS-02·03·06 차종 칸 추천, P1-보완). 사장·정비사. 상세 8.12 |
 | 67 | — | `ShopProfile` | 사업장정보 + 오늘 운영시간 `today` (P2-E1). 사장·정비사(정비사는 대표자·사업자 칸이 `null`). 상세 8.14 |
 | 68 | `{ name, phone, ownerName, ownerPhone, brn, shopAddress, version }` | `ShopProfile` + `brnCheck` | 사업장정보 저장 (P2-E1). 사장. 사업자등록번호를 바꿀 때만 60과 같은 상태조회. 상세 8.14 |
@@ -1856,7 +1873,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 { "success": true, "data": { "shopId": 3, "ownerStaffId": 5 }, "error": null }
 ```
 
-정비소·사장 계정(`password_change_required = true`)·기본 기준표 6행을 한 트랜잭션으로 만든다. 에러: `INVALID_INPUT`, `CONFLICT`(사장 아이디 중복 — 정비소도 만들지 않음), `FORBIDDEN`(사장·정비사 토큰, X18)
+정비소·사장 계정(`password_change_required = true`)·기본 기준표 6행을 한 트랜잭션으로 만든다. 에러: `INVALID_INPUT`, `CONFLICT`(사업자등록번호 중복 `fieldErrors` `brn` 또는 사장 아이디 중복 `fieldErrors` 빈 배열 — 둘 다 정비소·계정을 만들지 않음), `FORBIDDEN`(사장·정비사 토큰, X18)
 
 - **정비소 이름·연락처, 사장 이름** (chagok-docs#216): 정비소 `name`과 `owner.name`은 앞뒤 공백을 뺀 1~50자(07 3.2·3.3 `VARCHAR(50)`, 26 `name`과 같음), 정비소 `phone`은 숫자·하이픈만 9~20자(06 고객 연락처와 같은 형식, 07 3.2 `VARCHAR(20)`). 어긋나면 400 `INVALID_INPUT` + 그 칸 `fieldErrors`.
 - **`owner` 안의 칸 오류**: `fieldErrors[].field`는 점 경로로 쓴다 — `owner.loginId`·`owner.name`·`owner.temporaryPassword`(0.1 `purpose.itemIds`·`records`와 같은 방식). 화면(09 S-10)은 이 이름으로 그 칸에 오류를 보인다.
@@ -1865,7 +1882,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 | 요청 | 타입 | 필수 | 검증 | 저장 |
 |---|---|---|---|---|
-| brn | string | ○ | 앞뒤 공백을 뺀 뒤 숫자와 하이픈만 받는다. 하이픈을 뺀 뒤 **숫자 10자리**. 검증번호(체크섬) 계산은 하지 않는다 | 하이픈을 뺀 숫자 10자리(예시는 `1234567890`). UNIQUE 없음(07 3.2) |
+| brn | string | ○ | 앞뒤 공백을 뺀 뒤 숫자와 하이픈만 받는다. 하이픈을 뺀 뒤 **숫자 10자리**. 검증번호(체크섬) 계산은 하지 않는다 | 하이픈을 뺀 숫자 10자리(예시는 `1234567890`). DB UNIQUE 없음, 다른 정비소와 같은 번호는 서버가 409(아래, D-104) |
 | shopAddress | string | ○ | 앞뒤 공백을 뺀 뒤 1~200자. 주소 검색·외부 API 없음 | 앞뒤 공백을 뺀 값 |
 
 - 어긋나면 400 `INVALID_INPUT`. 다른 칸 오류와 함께 `fieldErrors`에 모은다(0.2). 문구는 화면 blur 검사(09 S-10)와 같다.
@@ -1895,6 +1912,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
   }
   ```
 
+- **사업자등록번호 중복 금지 (D-104, chagok-docs#349)**: 다른 정비소에 같은 번호(숫자로 비교 — 하이픈·공백 무시)가 있으면 409 `CONFLICT` + `fieldErrors: [{ "field": "brn", "reason": "다른 정비소에 등록된 사업자등록번호입니다." }]`(0.2). 빈 문자열 `''`(V2 이전 정비소)은 비교하지 않는다. 종사업장·사업자단위과세 예외는 없다. **서버가 확인하는 순서**: 본문 형식 400 → 사업자등록번호 중복 409 → 사장 아이디 중복 409 → 저장(한 트랜잭션). 54·68과 같은 서버 검사 한 곳을 쓴다. 앱 검사라 두 요청이 같은 번호를 동시에 저장하면 둘 다 통과할 수 있다(알려진 한계, 07 3.2)
 - 두 값은 정비소 목록(31)에 넣지 않는다(개인사업자의 사업자등록번호는 개인정보일 수 있어 노출을 늘리지 않음). 이 필수·검증 규칙은 32로 만드는 새 정비소부터이고, V2 이전에 있던 행(빈 문자열 `''`)은 그대로 둔다. 시연 시드 정비소 A·B는 이 저장 형식과 같은 숫자 10자리 가짜 값이고, 정비소 C만 담당자가 정한 실제 기관 값(저장 형식은 같음)이다(07 3.2·7.1).
 
 #### 33·34 POST `/api/admin/shops/{shopId}/suspend`·`/resume` — 정비소 이용 정지·재개 (서비스 관리자, F-ADM-02)
@@ -1941,34 +1959,35 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 
 **53 GET** — 수정 화면이 최신 값을 채울 때 쓴다.
 
-- 응답 data: `{ shopId, name, phone, brn, shopAddress }`. `brn`은 저장 형식 그대로 숫자 10자리. V2 이전 정비소는 `brn`·`shopAddress`가 빈 문자열 `""`(07 3.2)
+- 응답 data: `{ shopId, name, phone, brn, shopAddress, version }`. `brn`은 저장 형식 그대로 숫자 10자리. V2 이전 정비소는 `brn`·`shopAddress`가 빈 문자열 `""`(07 3.2). `version`(number, D-104)은 사업장정보 version(07 4.6 `profile_version`, 67·68과 같은 값) — 54가 그대로 돌려보낸다
 - 상태·생성일·사장 계정 정보·정비소 안의 숫자는 주지 않는다. **31 목록은 그대로**(`brn`·`shopAddress`·연락처를 목록에 더하지 않음, 32)
 
 ```json
-{ "success": true, "data": { "shopId": 3, "name": "새길카센터", "phone": "02-0000-0003", "brn": "1234567890", "shopAddress": "서울시 새길구 새길로 1" }, "error": null }
+{ "success": true, "data": { "shopId": 3, "name": "새길카센터", "phone": "02-0000-0003", "brn": "1234567890", "shopAddress": "서울시 새길구 새길로 1", "version": 0 }, "error": null }
 ```
 
 **54 PATCH** — 정비소 정보 수정.
 
 ```json
-{ "name": "새길카센터", "phone": "02-0000-0033", "brn": "123-45-67890", "shopAddress": "서울시 새길구 새길로 2" }
+{ "name": "새길카센터", "phone": "02-0000-0033", "brn": "123-45-67890", "shopAddress": "서울시 새길구 새길로 2", "version": 0 }
 ```
 
 ```json
-{ "success": true, "data": { "shopId": 3, "name": "새길카센터", "phone": "02-0000-0033", "brn": "1234567890", "shopAddress": "서울시 새길구 새길로 2" }, "error": null }
+{ "success": true, "data": { "shopId": 3, "name": "새길카센터", "phone": "02-0000-0033", "brn": "1234567890", "shopAddress": "서울시 새길구 새길로 2", "version": 1 }, "error": null }
 ```
 
-- 요청 `{ name, phone, brn, shopAddress }` **네 칸 모두 필수**. 검증·앞뒤 공백 제거·오류 문구는 **32와 같다**(이름 1~50자, 연락처 숫자·하이픈 9~20자, 사업자등록번호는 하이픈을 뺀 숫자 10자리·체크섬 없음·하이픈 제거 저장·UNIQUE 없음, 주소 1~200자). 한 칸에 문구 하나
+- 요청 `{ name, phone, brn, shopAddress, version }` **다섯 칸 모두 필수**. 네 칸의 검증·앞뒤 공백 제거·오류 문구는 **32와 같다**(이름 1~50자, 연락처 숫자·하이픈 9~20자, 사업자등록번호는 하이픈을 뺀 숫자 10자리·체크섬 없음·하이픈 제거 저장, 주소 1~200자). `version`(D-104)은 53이 준 값 — 빠지면 「필수 입력입니다.」, 숫자가 아니면 본문을 읽을 수 없는 400(`fieldErrors` 빈 배열, 0.2, 68과 같음). 한 칸에 문구 하나
 - 응답 data: 53과 같은 모양(바뀐 뒤 값)
 - 네 칸 밖의 필드(`shopId`·`status`·`createdAt`·`owner` 등)는 무시한다(X8과 같은 방식). 정비소 id·상태·생성일·`created_by_admin_id`·사장·정비사 계정과 정비소 안의 데이터는 바뀌지 않는다
-- 보낸 값이 지금 값과 모두 같으면 200으로 지금 값을 돌려주고 아무것도 바꾸지 않는다(22와 같음)
+- 보낸 값이 지금 값과 모두 같으면 200으로 지금 값을 돌려주고 아무것도 바꾸지 않는다(22와 같음, `version`도 그대로). 한 칸이라도 바뀌면 `version` 1 증가
 - **정지(`SUSPENDED`) 정비소도 수정할 수 있다**(35 「정비소 상태와 관계없이」와 같음). 수정은 로그인·상태에 영향이 없다
-- **동시 수정은 마지막 저장이 이긴다**(409 없음, 07 3.2). 「마지막 저장 우선」은 네 칸끼리다 — 서버는 바뀐 칼럼만 저장해 54와 33·34가 겹쳐도 54가 상태(정지)를 되돌리지 않고 33·34도 이름·연락처를 되돌리지 않는다
-- **서버가 확인하는 순서**: 경로 `shopId`·본문 형식(400 `INVALID_INPUT`) → 정비소 없음(404 `NOT_FOUND`) → 저장(한 트랜잭션). 사장·정비사 토큰(403 `FORBIDDEN`, X18)은 그보다 앞의 경로 규칙에서 막는다. 정비소 소유 확인(`getOwned`)은 없다(서비스 관리자는 정비소에 속하지 않음)
+- **동시 수정은 `version`으로 막는다**(D-104 — 이전의 「마지막 저장이 이긴다」를 바꿈). 53으로 읽은 뒤 다른 관리자의 54나 사장의 68이 먼저 저장했으면 409 `CONCURRENT_MODIFICATION`이고 아무것도 바꾸지 않는다. 화면은 53을 다시 읽어 최신 값을 보이고 다시 고치게 한다(0.2). 서버는 바뀐 칼럼만 저장해 54와 33·34가 겹쳐도 54가 상태(정지)를 되돌리지 않고 33·34도 이름·연락처를 되돌리지 않는다(33·34는 `version`을 바꾸지 않음)
+- **서버가 확인하는 순서**: 경로 `shopId`·본문 형식(400 `INVALID_INPUT`) → 정비소 없음(404 `NOT_FOUND`) → `shop` 행 잠금 → `version` 다름(409 `CONCURRENT_MODIFICATION`) → 다른 정비소에 같은 사업자등록번호(409 `CONFLICT` + `fieldErrors` `brn`, 32·68과 같은 검사 한 곳, 자기 정비소의 지금 번호를 그대로 두는 저장은 허용) → 저장·`version` 증가·변경 이력(한 트랜잭션). 사장·정비사 토큰(403 `FORBIDDEN`, X18)은 그보다 앞의 경로 규칙에서 막는다. 정비소 소유 확인(`getOwned`)은 없다(서비스 관리자는 정비소에 속하지 않음)
 - 바뀐 이름·연락처는 다음 문자 초안(28)부터 쓰인다
-- 에러: `INVALID_INPUT`, `NOT_FOUND`, `FORBIDDEN`, (공통) `AUTH_REQUIRED`. 새 에러 코드 없음
+- 에러: `INVALID_INPUT`, `NOT_FOUND`, `CONCURRENT_MODIFICATION`, `CONFLICT`, `FORBIDDEN`, (공통) `AUTH_REQUIRED`. 새 에러 코드 없음(D-104로 기존 코드 두 개를 더 씀)
+- **변경 이력 (D-104)**: 바뀐 칸마다 `shop_change_log` 한 행(`actor_type = 'ADMIN'`, 07 4.6) — `name`·`phone`·`shopAddress`는 값 그대로, `brn`은 68과 같이 값 대신 「변경됨」. 54는 상태조회(60)를 하지 않으므로 `brnCheck`는 없다
 - 사업자등록번호·주소·연락처는 로그·오류 메시지에 남기지 않는다
-- **(P2-E1 뒤 한계) 54는 이번에 바뀌지 않는다.** V8이 `shop.profile_version`(07 4.6)을 더했지만 **54는 `version`을 검사·증가하지 않고**, 변경 이력(`shop_change_log`, `actor_type = 'ADMIN'`)도 남기지 않으며, 행 잠금도 없다. 사업자등록번호 중복 409는 사장의 68에서만이다(서버 검사, DB UNIQUE 없음). 32·54의 중복 금지·version·이력은 결정 이슈 chagok-docs#349 결정 뒤 함께 바꾼다. 그 사이 54가 68과 겹치면: 54는 68의 저장을 409로 막지 않고, 68은 상태조회 뒤 잠근 행의 사업자등록번호가 바뀌었으면 409 `CONCURRENT_MODIFICATION`으로 다시 불러오게 한다(8.14 68). 54가 바꾼 값은 사장 쪽 67·68에 그대로 보인다(같은 `shop` 행)
+- **(P2-E1·D-104) 사장의 68과 겹칠 때**: 54와 68은 같은 `shop` 행·같은 `version`을 쓴다. 54가 먼저 저장하면 사장의 68은 409 `CONCURRENT_MODIFICATION`(67을 다시 읽음), 68이 먼저면 54가 409. 54가 바꾼 값은 사장 쪽 67·68에 그대로 보인다
 
 #### 50 POST `/api/staff/{staffId}/deactivate` — 정비사 비활성화 (사장, F-STF-01, D-57·D-62)
 
@@ -2605,7 +2624,7 @@ S-10 정비소 개설(32)·정비소 정보 수정(54) 화면의 입력 도우�
 | `DEMO_EXCEPTION` | `demo` 프로필 화이트리스트의 시연용 가짜 번호(외부 호출 안 함). 기본·`prod` 프로필에서는 동작하지 않고, `prod`에 화이트리스트가 있으면 기동 실패 |
 
 - `brn`은 정규화한 숫자 10자리, `checkedAt`은 서버가 확인한 서울 시각(0.1 일시 형식). 과세유형·대표자 등 다른 값은 싣지 않는다
-- **참고 표시만**: 결과와 관계없이 32·54 저장을 막지 않는다(판단은 서비스 관리자). 결과를 저장하지 않는다
+- **참고 표시만**: 상태 결과(휴업·폐업 등)와 관계없이 32·54 저장을 막지 않는다(판단은 서비스 관리자). 결과를 저장하지 않는다. 다른 정비소와 같은 번호인지는 이 조회가 아니라 32·54 저장 때 서버가 409로 막는다(D-104)
 - (P2-E1) 사장의 68은 사업자등록번호를 바꿀 때 같은 서비스로 조회하고, 휴업·폐업·미등록이면 저장을 막는다(8.14 68). 59도 사장 경로 73으로 같은 서비스를 쓴다
 
 ### 8.12 61 GET `/api/vehicle-models` — 우리 정비소 등록 차종 (P1-보완 02-2 A, F-CUS-02·03·06, 사장·정비사)
@@ -3004,14 +3023,14 @@ V8 이전에 만든 정비소의 사장이 처음 부를 때(대표자 칸·운�
 | version | number | ○ | 67이 준 `version`. 빠지면 「필수 입력입니다.」, 숫자가 아니면 본문을 읽을 수 없는 400(`fieldErrors` 빈 배열, 0.2) |
 
 - 빈 칸·공백만은 「필수 입력입니다.」. 한 칸에 문구 하나, 칸 오류는 모아서 400 `INVALID_INPUT` + `fieldErrors`. 위 일곱 칸 밖의 필드(`shopId`·`status` 등)는 무시한다(X8).
-- **확인 순서**: 형식 400 → 409 `CONCURRENT_MODIFICATION`(`version` 다름) → 409 `CONFLICT`(다른 정비소에 같은 사업자등록번호 — 숫자로 비교, 자기 정비소의 지금 번호를 그대로 두는 저장은 허용, chagok-docs#349 사용자 결정) → **사업자등록번호를 바꿀 때만** 60과 같은 상태조회 → `shop` 행 잠금 뒤 `version`·중복 다시 확인(같은 409) → 상태조회와 잠금 사이에 다른 곳(관리자 54)이 사업자등록번호를 바꿨으면 409 `CONCURRENT_MODIFICATION` → 저장·이력.
+- **확인 순서**: 형식 400 → 409 `CONCURRENT_MODIFICATION`(`version` 다름) → 409 `CONFLICT`(다른 정비소에 같은 사업자등록번호 — `fieldErrors` `brn`, 숫자로 비교, 빈 값 `''`은 비교 안 함, 자기 정비소의 지금 번호를 그대로 두는 저장은 허용, 32·54와 같은 검사 한 곳, D-104) → **사업자등록번호를 바꿀 때만** 60과 같은 상태조회 → `shop` 행 잠금 뒤 `version`·중복 다시 확인(같은 409) → 상태조회와 잠금 사이에 다른 곳(관리자 54)이 사업자등록번호를 바꿨으면 409 `CONCURRENT_MODIFICATION`(D-104로 54도 `version`을 올리므로 보통은 앞의 `version` 재확인에서 걸린다) → 저장·이력.
 - **상태조회** (8.11 60과 같은 서비스, 키·시간 제한·로그 규칙 그대로):
   - `SUSPENDED`·`CLOSED`·`NOT_REGISTERED` → 400 `INVALID_INPUT` field `brn` 「휴업·폐업했거나 등록되지 않은 사업자입니다.」, 저장하지 않는다.
   - `ACTIVE`·`DEMO_EXCEPTION` → 저장, 응답 `brnCheck = { "status": "ACTIVE", "checkedAt": 확인 시각 }`.
   - `UNAVAILABLE`(조회 실패·키 없음) → **저장하고** `brnCheck = { "status": "UNCHECKED", "checkedAt": null }`, 이력에 `brnCheck` `UNCHECKED`를 남긴다(❓2 결정 (가), issuecomment-7399583991). 화면은 확인하지 못했다고 안내한다(#277 「확인하지 못한 것을 성공으로 보이지 않음」).
   - 사업자등록번호를 바꾸지 않았으면 조회하지 않고 `brnCheck`는 `null`(제안 기본값 4).
 - 외부 조회는 행을 잠그기 **전**에 해서 느려도 다른 저장을 붙잡지 않는다. 다만 한 트랜잭션이라 조회 동안 DB 커넥션은 잡는다(8.11 연결 2초·응답 3초 제한). 트랜잭션은 READ COMMITTED라 잠근 뒤의 완료 판정·`today`·중복 재확인이 그 사이에 커밋된 70 등을 본다.
-- 사업자등록번호 중복은 **서버 검사(앱 검사)** 다. DB UNIQUE가 없고 다른 정비소 행을 잠그지 않아, 두 정비소가 같은 번호를 동시에 저장하면 둘 다 통과할 수 있다(DB 보장은 chagok-docs#349, DB 담당). 관리자 32·54의 중복 검사는 아직 없다(8.1 54).
+- 사업자등록번호 중복은 **서버 검사(앱 검사)** 다. DB UNIQUE가 없고 다른 정비소 행을 잠그지 않아, 두 정비소가 같은 번호를 동시에 저장하면 둘 다 통과할 수 있다(알려진 한계 — DB UNIQUE는 M4 동결 전 DB 변경에 넣지 않음, DB 보장은 chagok-docs#349 DB 담당 인계, 07 3.2). 관리자 32·54도 같은 검사다(D-104). 종사업장·사업자단위과세 예외는 없고, 화면은 서비스 관리자에게 문의하라고 안내한다(09).
 - 성공하면 `version` 1 증가(보낸 값이 모두 같아도 오르고, 이력은 남지 않는다). 22·54의 「바뀐 칸이 없으면 변경 없음」과 다른 것은 의도다: 68·70은 화면이 칸 전체를 보내는 PUT 저장이고, 저장할 때마다 완료 판정·`today`를 다시 계산해 돌려주므로 같은 값인지 비교하지 않는다. 필수 6칸과 운영시간이 모두 차면 완료 시각을 남겨 0.6 5번이 풀린다.
 - 응답: `ShopProfile` + `brnCheck`(`{ status, checkedAt }` 또는 `null`).
 
