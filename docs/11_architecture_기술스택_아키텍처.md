@@ -18,8 +18,12 @@
 | 인증 | JWT | 결정 3, D-68 | 서비스 관리자 토큰에는 `shop_id`가 없음. 라이브러리는 B-1(chagok-backend#11)에서 Spring Security OAuth2 Resource Server + Nimbus JOSE로 정했다(Jackson 3와 충돌 없음). 프론트 토큰은 `localStorage`, 배포는 같은 출처 기본·CORS 허용 목록 없음(개발은 Vite 프록시) |
 | 예약 캘린더 | 라이브러리 없이 직접 구현 (월·주) | 결정 16 | P0-나머지 |
 | 사장 알림 (P1) | 브라우저 Notification API, 프론트에서만 | 기획안 | 탭이 열려 있을 때만. 웹 푸시는 P2 |
-| 구조 검사 | ArchUnit(백엔드), ESLint 경계 규칙(프론트) | CONVENTIONS 8장 | 빌드에서 자동 |
-| CI | GitHub Actions: `pr-check`, `backend-ci`(MySQL 8 + Flyway), `frontend-ci` | CONTRIBUTING 5장 | 모든 PR |
+| 프론트 서버 상태 캐시 (시범) | TanStack Query(`@tanstack/react-query`), 설정은 `shared/api/queryClient.ts` 한 곳 | D-105, chagok-docs#364 | 고객 검색 훅(`useCustomerSearch`, API 05)만 — S-05 목록과 차량 고르기(S-02 예약 등록·S-08). 30초 안 다시 열면 캐시, 쓰기 성공 때 무효화, 로그인·로그아웃·계정 전환 때 비움, 자동 재시도 없음(05 POL-125). 나머지 조회 훅은 D-91 |
+| 글꼴 | Pretendard 가변 글꼴, npm 패키지(`pretendard`)로 함께 빌드 | D-105 | 외부 CDN 없음 — 정적 CSP가 같은 출처만 허용 |
+| 프론트 관측 | `shared/lib/errorReporter`(화면 오류·web-vitals 지표), `web-vitals` | D-105 | 외부 서비스 없음. `VITE_REPORT_URL`이 없으면 브라우저 콘솔에만(받는 API는 08에 없음). 보내는 내용은 오류면 이름·메시지 앞 200자, 지표면 이름·값·등급, 그리고 경로(쿼리 제외)·시각뿐이고 개인정보·토큰·응답 본문·입력값은 넣지 않는다 |
+| 프론트 시험 | Vitest(단위·화면), Playwright + axe(`@playwright/test`·`@axe-core/playwright`, E2E 7개, Mock 개발 서버), size-limit·`@size-limit/file`(번들 예산) | D-105 | `npm test`, `npm run e2e`, `npm run size`. E2E는 실서버·DB를 보지 않음(백엔드 dbTest가 맡음) |
+| 구조 검사 | ArchUnit(백엔드), ESLint 경계 규칙(프론트) | CONVENTIONS 8장 | 빌드에서 자동. 프론트 ESLint는 `dangerouslySetInnerHTML`·`innerHTML`·`eval`도 막는다(D-105) |
+| CI | GitHub Actions: `pr-check`, `backend-ci`(MySQL 8 + Flyway), `frontend-ci`(lint·test·build·번들 예산 + `e2e` 작업 + `dependency-audit`) | CONTRIBUTING 5장, D-97 S3, D-105 | 모든 PR |
 | 리뷰 보조 | CodeRabbit (`review-me`·`release` 라벨 PR만) | CONTRIBUTING 6장 | 코드 레포만 |
 | 개발 환경 | JDK 21, Node 22 LTS, MySQL 8 | GUIDE | 시간대 Asia/Seoul 💡. DB 접속 정보는 환경변수(`DB_URL`·`DB_USERNAME`·`DB_PASSWORD`) |
 | 외부 공공데이터 (P1-보완 02-2 D·E) | 도로명주소 검색(행정안전부)·사업자 상태조회(국세청, 공공데이터포털) — **백엔드만 호출**(브라우저는 08 59·60만) | chagok-docs#317, #315 P1-보완 ② 승인(PM 2026-12-02 issuecomment-7339996019) | 키는 환경변수 `CHAGOK_JUSO_API_KEY`·`CHAGOK_NTS_SERVICE_KEY`(기본 빈 값 — 없어도 기동, 그때는 `UNAVAILABLE`). 커밋·번들·응답·로그에 넣지 않는다. 새 의존성 없이 Spring 기본 HTTP 클라이언트, 3xx 따라가지 않음·응답 1MB 상한. 시연용 예외 번호는 `demo` 프로필(`application-demo.yaml`)에만, `prod`에 있으면 기동 실패. 차종 추천(02-2 A)은 프론트 정적 자료라 키 없음 |
@@ -136,6 +140,7 @@ flowchart LR
 | 로그인 시도 제한은 서버 메모리, 계정·접속 IP 기준 (D-97, D-83 변경) | 서버를 여러 대 두거나 재시작해도 기록이 남아야 함 / 리버스 프록시 뒤에 배포해 모든 요청이 같은 IP로 보임 / 프록시에서 TLS를 끝내 HSTS가 나가지 않음(`isSecure()`) / IPv6 주소를 돌려 써 표가 가득 차고 새 키마다 전체를 훑음 | 공유 저장소 검토 / 신뢰할 프록시 목록을 정해 실제 IP를 읽기 (`결정` 이슈, 05 POL-10) |
 | 요청 ID는 서버 로그 전용 (D-85) | M3 검증 등에서 화면 오류와 서버 로그를 잇기 어려움 | 응답 헤더로만 내보내기(D-85 선택지 2) |
 | 캘린더 직접 구현 | 드래그 이동·반복 예약이 필요 | 라이브러리 도입 재검토 (P2) |
+| 서버 상태 캐시는 고객 검색 훅(S-05 목록·차량 고르기)만, 30초 (D-105 시범) | 다른 직원이 바꾼 값이 늦게 보여 업무에 문제가 생김 / 다른 화면에도 「이전 값 먼저 보이기」가 필요 | chagok-docs#364에서 범위·시간을 정하고 CONVENTIONS 7장 D-91 ⑤를 고친다(넓히기 또는 `queryClient.ts`·`useCustomerSearch.ts` 되돌리기) |
 | 브라우저 알림 (P1) | 탭을 닫아도 알림이 필요 | 서비스 워커·푸시 구독·서버 스케줄러 (P2) |
 | 토큰 `localStorage`·같은 출처 배포 (D-68) | 한 PC를 여러 사람이 공유하는 정비소가 확인됨 / 프론트·백엔드를 다른 도메인에 배포 | `sessionStorage`·메모리 저장 재검토(D-97 S5 조건부) / CORS 허용 목록은 설정값으로 준비됨(D-97, 08 0.1) — 허용할 출처 값만 정함(L3) |
 
