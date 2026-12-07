@@ -179,7 +179,7 @@ Entity 연관: 같은 도메인 안(customer–vehicle)만 `@ManyToOne(fetch = L
 - 모든 요청 DTO에 `@Valid` + 범위(길이·최솟값). 주행거리 범위(0~2,000,000, 08 0.1)의 숫자·판정은 `global/web/MileageRange` 한 곳에서 가져오고 오류 문구는 API마다 그대로 둔다. 화면 검사는 편의일 뿐이다.
 - 목록은 쪽 크기 상한을 `global/web/PageLimit` 한 곳에서 자른다.
 - `spring.jpa.open-in-view: false`. 화면에 필요한 값은 service가 DTO로 다 만들어 넘긴다.
-- 요청 ID 필터: 모든 로그 줄에 요청 ID·URL·상태·처리 시간. 요청 ID는 응답에 넣지 않는다(서버 로그 전용, D-85).
+- 요청 ID 필터: 모든 로그 줄에 요청 ID·URL·상태·처리 시간. 요청 ID는 응답에 넣지 않는다(서버 로그 전용, D-85). 요청 끝 줄에는 그 요청의 SQL 문장 수 `sql=N`(Hibernate가 보낸 문장만, 내용은 남기지 않음)을 붙이고, 기준(`chagok.observability.slow-request-ms` 1000·`slow-sql-count` 50)을 넘으면 같은 줄을 WARN·`SLOW`로 남긴다(D-106). `sql=N`이 크면 N+1을 먼저 의심한다.
 - DB 접속 기본값은 로컬 개발용에만. 배포 프로필은 기본값 없이 환경변수(없으면 기동 실패).
 - 세션 만료·미로그인은 401, 권한 없음은 403, 남의 데이터·없는 데이터는 404.
 
@@ -298,6 +298,7 @@ ESLint로 고정 (`eslint.config.js`에 추가, `@/` = `src/` 별칭 전제):
 | `도메인_의존_방향` (도메인별) | 3장 표에 없는 도메인 간 의존 금지 (`reservation → account.api`, `maintenance → account.api`, (P2) `reservation → contact.api` 허용 포함) |
 | `도메인_사이_순환_없음` | 도메인 사이 순환 금지 |
 | `cycle은_순수_계산이다` | cycle → 다른 도메인·Spring·JPA 금지 |
+| `api는_Entity와_Repository를_쓰지_않는다` | 도메인 `api` 패키지 → Entity·Repository 의존 금지. api는 다른 도메인에 값(record·enum·인터페이스)만 준다 (규칙 1, D-106) |
 | `Controller는_Repository를_직접_쓰지_않는다` | |
 | `Entity에는_public_setter가_없다` | |
 

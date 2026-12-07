@@ -337,7 +337,7 @@ PR을 열면 형식·비밀값·DB 규칙·빌드를 GitHub Actions가 자동으
 | Controller · DTO · ErrorCode 변경인데 문서 PR 링크 없음 / cycle 변경인데 테스트 변경 없음 / 도메인 3개 이상 | backend | 경고 |
 | `features/*/api · types` 변경인데 문서 PR 링크 없음, 새 페이지, feature 3개 이상 | frontend | 경고 |
 | 기준 문서(00 · 04 · 07 · 08) 변경인데 13 changelog 없음, 공용 AI 설정·공통 규칙 변경 | docs | 경고 (공용 AI 설정은 `main` 릴리스 뒤 팀 공지 안내, 28.1) |
-| Wrapper 검증 → `./gradlew build`(DB 없는 테스트, ArchitectureTest) → DB 테스트(빈 MySQL, Flyway, 앱 기동). 통과·실패·**건너뜀(검증 안 됨)** 요약 | backend `backend-ci` | 모든 PR, develop·main push. ❌ |
+| Wrapper 검증 → `./gradlew build`(DB 없는 테스트, ArchitectureTest) → DB 테스트(빈 MySQL, Flyway, 앱 기동). 통과·실패·**건너뜀(검증 안 됨)** 요약, 커버리지(JaCoCo) 요약 표(차단 아님) | backend `backend-ci` | 모든 PR, develop·main push. ❌. 같은 PR에 새 커밋이 오면 앞 실행을 취소, push는 커밋마다 따로 (D-106). 로컬 커버리지: `./gradlew test dbTest tzTest coverageReport` |
 | `npm ci` → `npm run lint` → `npm test` → `npm run build` → 번들 예산 `npx size-limit`(첫 화면 JS 130 kB·CSS 25 kB gzip, `.size-limit.json`) (D-105) | frontend `frontend-ci` `build` | 모든 PR, develop·main push. ❌. `frontend-ci` 전체(build·e2e·dependency-audit): 같은 PR에 새 커밋이 오면 앞 실행을 취소, push는 커밋마다 따로 (D-105) |
 | 브라우저 E2E: `npm run e2e`(Playwright Chromium, Mock 개발 서버, 7개 — 예약 등록·고객 검색 뒤로 유지·정비사 권한·화면 오류 격리·axe 접근성 위반 0). 실패하면 `playwright-report` 산출물(7일)을 본다. 실서버·DB는 보지 않는다 (D-105) | frontend `frontend-ci` `e2e` | 모든 PR, develop·main push. ❌ |
 | 운영 의존성(직접·전이) 취약점: `dependency-audit` — backend는 runtimeClasspath를 OSV에 조회(HIGH·CRITICAL ❌, 그 밖 경고, 조회 실패도 ❌. 심각도 UNKNOWN은 차단하지 않고 경고로 통과), frontend는 `npm audit --omit=dev --audit-level=high`(개발 도구는 요약에만) (D-97 S3) | backend `backend-ci` · frontend `frontend-ci` | 모든 PR, develop·main push. ❌ |
