@@ -419,7 +419,7 @@ P1부터(D-60·D-61) 01 응답의 `staff`와 이 응답에 계정 상태 필드�
 | date | date | 오늘 |
 | todayReservationCount | number | 오늘 예약 중 취소 제외 |
 | todayContactCount | number | 오늘 연락할 고객 수 (04 F-HOME-01) |
-| todayReservations | array | 15의 항목과 같은 모양(P0-나머지부터 `assignee { staffId, name, colorIndex }` 포함, 상태에 `IN_PROGRESS` 가능), 시각 순, **취소 포함**(상태 라벨로 구분. `todayReservationCount`는 취소 제외 그대로, D-63 B05). P0-핵심은 이 오늘 목록이 홈의 예약 목록이고, P0-나머지부터 홈 캘린더가 15·42로 날짜별 예약을 불러온다 |
+| todayReservations | array | 15의 항목과 같은 모양(P0-나머지부터 `assignee { staffId, name, colorIndex }` 포함, (D-21 개정) 소요 칸 `slotCount` 포함, 상태에 `IN_PROGRESS` 가능), 시각 순, **취소 포함**(상태 라벨로 구분. `todayReservationCount`는 취소 제외 그대로, D-63 B05). P0-핵심은 이 오늘 목록이 홈의 예약 목록이고, P0-나머지부터 홈 캘린더가 15·42로 날짜별 예약을 불러온다 |
 
 ```json
 {
@@ -432,6 +432,7 @@ P1부터(D-60·D-61) 01 응답의 `staff`와 이 응답에 계정 상태 필드�
       {
         "reservationId": 5,
         "reservedAt": "2026-11-24T09:00:00",
+        "slotCount": 1,
         "status": "IN_PROGRESS",
         "needsAction": false,
         "version": 0,
@@ -446,6 +447,7 @@ P1부터(D-60·D-61) 01 응답의 `staff`와 이 응답에 계정 상태 필드�
       {
         "reservationId": 1,
         "reservedAt": "2026-11-24T10:00:00",
+        "slotCount": 1,
         "status": "RESERVED",
         "needsAction": false,
         "version": 0,
@@ -460,6 +462,7 @@ P1부터(D-60·D-61) 01 응답의 `staff`와 이 응답에 계정 상태 필드�
       {
         "reservationId": 2,
         "reservedAt": "2026-11-24T14:30:00",
+        "slotCount": 1,
         "status": "RESERVED",
         "needsAction": false,
         "version": 0,
