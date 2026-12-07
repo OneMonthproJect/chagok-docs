@@ -447,7 +447,7 @@ P1부터(D-60·D-61) 01 응답의 `staff`와 이 응답에 계정 상태 필드�
       {
         "reservationId": 1,
         "reservedAt": "2026-11-24T10:00:00",
-        "slotCount": 2,
+        "slotCount": 1,
         "status": "RESERVED",
         "needsAction": false,
         "version": 0,
