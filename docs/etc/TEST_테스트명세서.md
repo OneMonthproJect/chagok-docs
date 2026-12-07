@@ -23,7 +23,9 @@
 |---|---|---|---|
 | DB 없는 테스트 (아키텍처·단위: T, R의 Entity 규칙) | `./gradlew build` | JDK 21 | `backend-ci` build |
 | DB 테스트 (`@Tag("db")`: 앱 기동·Flyway·통합·X) | `./gradlew dbTest` | MySQL + `DB_*` 환경변수 | `backend-ci` db-test |
-| 프론트 | `npm run lint && npm test && npm run build` | Node 22 | `frontend-ci` |
+| 프론트 (린트·단위·화면 Vitest·타입·빌드) | `npm run lint && npm test && npm run build` | Node 22 | `frontend-ci` build |
+| 프론트 번들 예산 (첫 화면 JS 130 kB·CSS 25 kB gzip, D-105) | build 뒤 `npm run size` | Node 22 | `frontend-ci` build 마지막 단계 |
+| 프론트 브라우저 E2E (Playwright 7개 + axe, Mock 개발 서버 — 실서버·DB는 보지 않음, D-105) | `npm run e2e` | Node 22 + Chromium(`npx playwright install chromium`) 또는 설치된 Chrome(`PW_CHANNEL=chrome`) | `frontend-ci` e2e (실패 시 `playwright-report` 7일) |
 
 CI는 작업 요약에 통과·실패·건너뜀 수를 남기고 리포트를 보관한다.
 
