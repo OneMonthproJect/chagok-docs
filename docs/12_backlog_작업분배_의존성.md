@@ -127,7 +127,7 @@ P1-보완은 eunjung01230 단독, 레포별 대표 이슈 chagok-backend#198·ch
 | 03 | F-CUS-05 | BE·FE | 정비 이력 필터(API 11 `itemId`·`from`·`to`)·`visitCount`·`recordCount`, 목록 10개 + 쪽 번호, 공통 「정비 이력」 대화상자 | #317 03-2·⑳, 화면 정책 #317 issuecomment-7343369962 |
 | 03-3 | F-CUS-05 | BE·FE | 방문 상세 S-11 + API 55, X2·X14 확장 | D-99 chagok-docs#314 |
 | 03-4 | F-ITEM-01 | BE·FE | 항목 기준표 새 항목 추가 API 56 (`CUSTOM_n`, 12개, 이름 중복 409). 04 K 번호는 부여하지 않고 완료 기준은 지금 04 문구로 갈음(PM 답 chagok-docs#315 issuecomment-7396719929 A2) | D-100 chagok-docs#316 |
-| 04 | F-STAT-01 | BE·FE | 오늘 운영 브리핑 S-13 + API 57, 운영 분석 S-12 + API 58, S-02 「신규 등록 고객」·집계 기준 | 계약 #317 issuecomment-7344348004 외, PM 결정 #315 issuecomment-7368697732 |
+| 04 | F-STAT-01 | BE·FE | 운영 브리핑 S-13 + API 57, 운영 분석 S-12 + API 58, S-02 「신규 등록 고객」·집계 기준 | 계약 #317 issuecomment-7344348004 외, PM 결정 #315 issuecomment-7368697732 |
 | ㉑ | F-STAT-01 | DB·BE | 예약 취소 시각 `reservation.canceled_at`(V5) — 20·40 기록, 58 `cancellations` | chagok-backend#224, #315 ㉑ |
 
 - **D-56 착수 조건**: 34-1·34-2·34-5(그리고 D-56 칼럼 `customer.status`·`anonymized_at`·`vehicle.active`를 더하는 마이그레이션 이슈 — V4, chagok-backend#153. V3와 같은 버전에 넣지 않는다)의 구현 이슈는 05 POL-46 시연 범위 검토 완료(2026-11-29, 05 4.1)로 열 수 있다. 운영 전 남는 것(05 4.1)은 실제 고객정보 취급 전.
