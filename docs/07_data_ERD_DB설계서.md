@@ -74,9 +74,9 @@ erDiagram
 - **P0-나머지에 추가 (D-73, #122)**: `brn VARCHAR(20) NOT NULL DEFAULT ''`(사업자등록번호), `shop_address VARCHAR(200) NOT NULL DEFAULT ''`(정비소 주소). 서비스 관리자 화면(S-10)에서 정비소를 만들 때 입력받는다. V1에는 만들지 않고 `V2`로 더한다(6장). 두 값을 쓰는 화면·API(S-10, API 32, F-ADM-01)는 P1이지만 칼럼만 V2에 먼저 만든다(D-73, 00 2장 예외). 칼럼 이름·타입·기본값·UNIQUE 없음은 DB관리 제안(#122)이었고, DB관리 softy20이 chagok-docs#129 리뷰(Approve, 2026-11-26)에서 V2(chagok-backend#31 ⓐ 구역 4) 구현과 같음을 확인했으며, PM paaaraaaeaaa가 #128 댓글(2026-11-26)에서 같은 값에 동의했다. godgeul-glitch의 추가 확인은 #128에서 받는다(이 표기 정리 시점에는 없음). V2는 develop에 머지됐으므로(chagok-backend PR #92) 칼럼을 바꾸려면 V3이 필요하다.
   - V2 이전에 있던 정비소는 두 칼럼이 빈 문자열 `''`이고, 시드 정비소는 7.1의 시연용 가짜 값(`brn`은 숫자 10자리)이다. DB는 NULL만 막는다. 새 정비소(API 32)부터는 서버가 두 값을 필수로 받는다(08 8.1 32, chagok-docs#126). 기존 행은 그대로 두고, 칼럼·제약은 바꾸지 않는다.
   - `brn` 저장 형식: 입력은 하이픈을 허용하고, 저장은 하이픈을 뺀 숫자 10자리만 한다(chagok-docs#126 PM 채택안 2026-11-29, 2026-11-30 DB 담당자 softy20 결정 chagok-backend#134 댓글, 13 변경 이력). 칼럼·타입·제약은 바뀌지 않는다(`VARCHAR(20)`, UNIQUE 없음). 입력을 숫자로 바꾸는 서버 처리는 정비소 개설 API 32에서 한다(08 8.1 32, chagok-backend#151). V2 이전 정비소의 빈 문자열 `''`은 그대로다.
-  - `brn`에는 UNIQUE를 두지 않는다(DB관리 제안 이유: 같은 사업자가 정비소를 여러 곳 낼 수 있음. #129 리뷰에서 확인).
+  - `brn`에는 DB UNIQUE를 두지 않는다(DB관리 제안 이유: 같은 사업자가 정비소를 여러 곳 낼 수 있음. #129 리뷰에서 확인). **(D-104, 2026-12-07 D-73 변경) 다른 정비소와 같은 번호는 서버가 막는다** — 관리자 32·54와 사장 68이 한 곳의 검사로 409 `CONFLICT`(08 0.3). 숫자로 비교하고, 빈 문자열 `''`(V2 이전 정비소)은 중복으로 보지 않으며, 자기 정비소의 지금 번호를 그대로 두는 저장은 허용한다. 종사업장·사업자단위과세 예외는 없다(서비스 관리자에게 문의). **알려진 한계**: 앱 검사이고 다른 정비소 행을 잠그지 않아, 두 요청이 같은 번호를 동시에 저장하면 둘 다 통과할 수 있다. DB 보장(생성 칼럼 `brn_key = NULLIF(brn, '')` + UNIQUE)은 M4 동결 전 DB 변경 범위에 넣지 않았고 DB 담당 인계로 남긴다(chagok-docs#349).
   - P0-나머지에서는 두 칼럼을 읽거나 쓰는 API·화면·Entity 매핑을 만들지 않는다(00 2장). 정비소 개설 API(08 32)와 화면(09 S-10)은 P1에서 만든다.
-- **P2 확장 (V8)에 추가 (P2-E1, 4.6)**: `owner_name`·`owner_phone`·`profile_version`·`hours_version`·`hours_effective_from`·`profile_completed_at` 6칼럼. 사장이 채우는 사업장정보(08 67·68)와 운영시간(69·70)의 상태다. 칼럼 정의는 4.6. `brn` UNIQUE 없음은 그대로다(사업자등록번호 중복 금지는 결정 이슈 chagok-docs#349, 지금은 08 68의 서버 검사만).
+- **P2 확장 (V8)에 추가 (P2-E1, 4.6)**: `owner_name`·`owner_phone`·`profile_version`·`hours_version`·`hours_effective_from`·`profile_completed_at` 6칼럼. 사장이 채우는 사업장정보(08 67·68)와 운영시간(69·70)의 상태다. 칼럼 정의는 4.6. `brn` DB UNIQUE 없음은 그대로다(사업자등록번호 중복 금지는 D-104 서버 검사 — 32·54·68, 위 3.2).
 
 ### 3.3 `staff` — 사장·정비사 계정
 
@@ -246,7 +246,7 @@ erDiagram
 | P1 (V3) | 약관 동의 기록 표 `terms_agreement` | 4.4. V3에 포함하기로 확정(2026-11-30 DB 담당자 결정, F-AUTH-04, D-61) |
 | P2 확장 (V8) | 재고 표 `part`·`stock_movement`·`maintenance_part_usage` | 4.5. P2-E4 내부 재고관리(D-101 ①, chagok-backend#235·#254). 금액 칼럼 없음(D-98·D-101 ②) |
 | P2 | 방문 테이블 분리, 동의 이력, 노쇼 관리, **정비 기록 무효 처리** 등 | 상세 기획안 13장 |
-| P2 확장 (V8) | `shop` 칼럼 6개, 사업장정보·운영시간 표 `shop_business_hours`·`shop_closure`·`shop_change_log` | 4.6. P2-E1 사업장정보·운영시간·임시 휴무(D-101 ③④⑤, chagok-backend#232·#254). `shop.brn` UNIQUE는 더하지 않음(chagok-docs#349) |
+| P2 확장 (V8) | `shop` 칼럼 6개, 사업장정보·운영시간 표 `shop_business_hours`·`shop_closure`·`shop_change_log` | 4.6. P2-E1 사업장정보·운영시간·임시 휴무(D-101 ③④⑤, chagok-backend#232·#254). `shop.brn` UNIQUE는 더하지 않음(중복 금지는 서버 검사, D-104·chagok-docs#349) |
 
 ### 4.1 `maintenance_record_revision` — 정비 기록 수정 이력 (P0-나머지, V2, D-55)
 
@@ -418,7 +418,7 @@ P2 확장 E1의 사장이 채우는 사업장정보·운영시간·임시 휴무
 
 - **두 version은 따로 센다**(`profile_version`·`hours_version`). 사업장정보 저장(08 68)과 운영시간 저장(70)이 서로를 409로 막지 않게 한다. 서버는 `shop` 행을 잠근 뒤(`SELECT … FOR UPDATE`) 비교·증가하므로 JPA `@Version`을 쓰지 않는다.
 - **기존 정비소 값을 채우지 않는다.** 새 칼럼은 NULL이고 08 67 `missingFields`에 「누락」으로 보인다(값을 지어내지 않음, 계약 1장). V2 이전 정비소의 `brn`·`shop_address` 빈 문자열 `''`도 누락이다(3.2). 시연 시드의 완료 상태는 `db/seed`에서 DB 담당이 맞춘다.
-- `shop.brn` UNIQUE는 더하지 않는다(D-73 그대로). 사업자등록번호 중복 금지는 결정 이슈 chagok-docs#349에서 정하고, 지금은 08 68의 서버 검사(앱 검사)만이다.
+- `shop.brn` UNIQUE는 더하지 않는다. 사업자등록번호 중복 금지는 D-104(chagok-docs#349)의 서버 검사(앱 검사)로 32·54·68이 같다(3.2, 동시 요청 한계 포함).
 - `created_at`·`updated_at`은 1장 규칙대로 서버가 넣고 DB `DEFAULT`가 없다. version만 기본 0.
 
 #### `shop` 추가 칼럼 (V8)
@@ -427,7 +427,7 @@ P2 확장 E1의 사장이 채우는 사업장정보·운영시간·임시 휴무
 |---|---|---|---|
 | owner_name | VARCHAR(30) | NULL | 대표자 성명(08 68). V8 이전 정비소는 NULL — 누락 |
 | owner_phone | VARCHAR(20) | NULL | 대표자 전화번호(08 68). 08 67에서 사장에게만 준다. 변경 이력에는 값 대신 「변경됨」만 남긴다(아래 `shop_change_log`) |
-| profile_version | INT | NOT NULL DEFAULT 0 | 사업장정보 version. 08 68이 비교하고 저장마다 1 올린다. 관리자 54는 아직 검사·증가하지 않는다(chagok-docs#349 결정 뒤, 08 8.1 54) |
+| profile_version | INT | NOT NULL DEFAULT 0 | 사업장정보 version. 08 68과 관리자 54(D-104, 53이 주는 값)가 비교하고 저장마다 1 올린다. 두 API가 같은 값을 쓴다 |
 | hours_version | INT | NOT NULL DEFAULT 0 | 운영시간 version. 08 70이 비교하고 저장마다 1 올린다. 임시 휴무(71·72)는 올리지 않는다 |
 | hours_effective_from | DATE | NULL | 운영시간을 처음 저장한 날(08 70, 서울 날짜). 한 번 채우면 바꾸지 않는다(과거 소급 없음). NULL이면 운영시간 미설정 |
 | profile_completed_at | DATETIME | NULL | 필수정보(68의 6칸 + 7개 요일) 완료 시각. 68·70 저장 때 모두 찼으면 한 번 남기고 지우지 않는다(필수 칸은 비울 수 없다). NULL이면 08 0.6 5번·03 `shopProfileRequired = true`(사장) |
@@ -483,7 +483,7 @@ P2 확장 E1의 사장이 채우는 사업장정보·운영시간·임시 휴무
   - 08 68: `name`·`phone`·`ownerName`·`shopAddress`는 값 그대로. **`ownerPhone`·`brn`은 `before_value` NULL·`after_value` 「변경됨」**(값을 저장하지 않음, 사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857). 사업자등록번호를 바꿨으면 `brnCheck`(before NULL, after `ACTIVE`·`UNCHECKED` — 상태 미확인도 남김, ❓2 결정 issuecomment-7399583991).
   - 08 70: 바뀐 요일마다 `businessHours.MONDAY` 등. 값은 「휴무」·「09:00-18:00」·「09:00-18:00 휴게 12:00-13:00」(처음 저장이면 before NULL). **08 58 `businessHours`가 이 값으로 지난 날짜의 그날 운영시간을 되살린다** — 형식을 바꾸면 58도 함께 고친다(읽지 못한 값은 「모름」, chagok-backend#233).
   - 08 71·72: `closure`. 값은 「2026-11-26 사유」(사유가 없으면 날짜만). 추가는 before NULL, 삭제는 after NULL.
-  - 관리자 54(`actor_type = 'ADMIN'`)는 **아직 남기지 않는다**(chagok-docs#349 결정 뒤 54의 version·이력과 함께).
+  - 관리자 54(`actor_type = 'ADMIN'`, `actor_id` = 토큰의 `platform_admin.id`, D-104): 바뀐 칸마다 `name`·`phone`·`shopAddress`는 값 그대로, `brn`은 68과 같이 before NULL·after 「변경됨」. 54는 상태조회를 하지 않으므로 `brnCheck`는 남기지 않는다.
 - **조회 API는 없다**(대표자 연락처가 들어 있어 열람 범위를 정할 때 따로, 계약 4장). 서버 로그에도 값을 남기지 않는다.
 
 ## 5. 격리 규칙 (I-xx)
