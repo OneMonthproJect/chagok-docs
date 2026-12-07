@@ -338,7 +338,8 @@ PR을 열면 형식·비밀값·DB 규칙·빌드를 GitHub Actions가 자동으
 | `features/*/api · types` 변경인데 문서 PR 링크 없음, 새 페이지, feature 3개 이상 | frontend | 경고 |
 | 기준 문서(00 · 04 · 07 · 08) 변경인데 13 changelog 없음, 공용 AI 설정·공통 규칙 변경 | docs | 경고 (공용 AI 설정은 `main` 릴리스 뒤 팀 공지 안내, 28.1) |
 | Wrapper 검증 → `./gradlew build`(DB 없는 테스트, ArchitectureTest) → DB 테스트(빈 MySQL, Flyway, 앱 기동). 통과·실패·**건너뜀(검증 안 됨)** 요약 | backend `backend-ci` | 모든 PR, develop·main push. ❌ |
-| `npm ci` → `npm run lint` → `npm test` → `npm run build` | frontend `frontend-ci` | 모든 PR, develop·main push. ❌ |
+| `npm ci` → `npm run lint` → `npm test` → `npm run build` → 번들 예산 `npx size-limit`(첫 화면 JS 130 kB·CSS 25 kB gzip, `.size-limit.json`) (D-105) | frontend `frontend-ci` `build` | 모든 PR, develop·main push. ❌ |
+| 브라우저 E2E: `npm run e2e`(Playwright Chromium, Mock 개발 서버, 7개 — 예약 등록·고객 검색 뒤로 유지·정비사 권한·화면 오류 격리·axe 접근성 위반 0). 실패하면 `playwright-report` 산출물(7일)을 본다. 실서버·DB는 보지 않는다 (D-105) | frontend `frontend-ci` `e2e` | 모든 PR, develop·main push. ❌. 같은 PR에 새 커밋이 오면 앞 실행은 취소(push는 커밋마다 따로) |
 | 운영 의존성(직접·전이) 취약점: `dependency-audit` — backend는 runtimeClasspath를 OSV에 조회(HIGH·CRITICAL ❌, 그 밖 경고, 조회 실패도 ❌. 심각도 UNKNOWN은 차단하지 않고 경고로 통과), frontend는 `npm audit --omit=dev --audit-level=high`(개발 도구는 요약에만) (D-97 S3) | backend `backend-ci` · frontend `frontend-ci` | 모든 PR, develop·main push. ❌ |
 | Actions 최소 권한: 최상단 `permissions:` 없음 · `write-all`/`read-all` · `pull_request_target` + checkout (`workflow-permissions.sh`, 세 레포 같은 파일) (D-97 S3) | 세 레포 `pr-check` | ❌ (GITHUB_TOKEN 밖 secrets는 경고) |
 | 릴리스 PR 제목·본문의 닫는 키워드, 포함 커밋이 열린 이슈를 닫는 키워드 | 세 레포 | ❌ (D-49) |
@@ -872,11 +873,11 @@ chagok-seed-builder 에이전트로 07 시드표에 맞는 시연 시드를 점�
 | 필수 에이전트 | 없음 | 없음 | `pr-reviewer` **필수**, API·`types.ts`·`mocks/`면 `contract-checker` | L2와 같음 |
 | 선택 에이전트 | 없음 | `pr-reviewer` | — | — |
 | AI가 직접 돌리는 검증 | 바뀐 종류만(코드 주석이면 컴파일, 문서는 없음) | 바뀐 레포만: BE `./gradlew build`, FE `npm run lint && npm test && npm run build` (dbTest는 CI) | `build` + `dbTest`(DB 테스트에 닿으면) + 관련 T·R·X | L2 + 변경 대상의 고위험 검증(아래) |
-| CI | 모든 PR에서 pr-check, backend-ci(build + dbTest), frontend-ci(lint·test·build) — 등급과 무관 | 같음 | 같음 | 같음 |
+| CI | 모든 PR에서 pr-check, backend-ci(build + dbTest), frontend-ci(lint·test·build·번들 예산 + e2e) — 등급과 무관 | 같음 | 같음 | 같음 |
 | 담당 리뷰 | — | CODEOWNERS 자동 요청 | 남의 패키지 `api`·공용 파일이면 주인 리뷰 | + 마이그레이션·시드는 DB관리, settings.json·CI는 형상관리 |
 | 결과 보고 | 한두 줄 | 변경 파일·검증 결과·남은 일 | 6단계 전부(변경·기능·테스트 결과·영향·남은 위험·문서 변경 필요·후속) | L2 + 위험·되돌리기 |
 
-프론트 CI는 `npm test`도 돌립니다. 로컬에서 CI와 같은 순서로 보려면 `npm run lint && npm test && npm run build`.
+프론트 CI는 `npm test`도 돌립니다. 로컬에서 CI와 같은 순서로 보려면 `npm run lint && npm test && npm run build`. 번들 예산은 build 뒤 `npm run size`, 브라우저 E2E는 `npm run e2e`(Playwright 브라우저가 없으면 `npx playwright install chromium`, 또는 설치된 Chrome으로 `PW_CHANNEL=chrome npm run e2e`)로 따로 봅니다(D-105).
 
 **L3 고위험 검증** (대상에 맞는 것만 고름)
 
