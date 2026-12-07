@@ -558,7 +558,7 @@ P0에서 정비사 계정 추가·기준표 설정·정비소 개설은 화면 �
 | R30 | P0-나머지 (D-88) | 같은 차량에 유효 예약이 없는 상태에서 같은 `vehicleId`로 16 두 건을 동시에 | 하나만 200, 다른 하나 409 `RESERVATION_ACTIVE_EXISTS`, 유효 예약 1건 |
 | R31 | P0-나머지 (D-88) | 같은 `assigneeId`·`reservedAt`의 16 두 건을 동시에 | 하나만 200, 다른 하나 409 `MECHANIC_SLOT_CONFLICT` |
 | R32 | P0-나머지 (D-88) | 19 일시 변경이 같은 차량의 16 등록과 경합 | 둘 중 하나만 성공, 유효 예약 1건 |
-| R33 | P2 (D-21 개정) | 16·19 `slotCount`가 0·5·정수 아님 / 23:30 2칸(24:00 넘김) / 22:00 4칸(24:00 정각에 끝남) | 400 `INVALID_INPUT` field `slotCount` / 같음 / 성공 |
+| R33 | P2 (D-21 개정) | 16·19 `slotCount`가 0·5 / 1.5(소수) / 23:30 2칸(24:00 넘김) / 22:00 4칸(24:00 정각에 끝남) | 400 `INVALID_INPUT` field `slotCount` / 400 `INVALID_INPUT` `fieldErrors` 빈 배열(08 0.2 본문을 읽을 수 없음) / field `slotCount` / 성공 |
 | R34 | P2 (D-21 개정) | 같은 담당 10:00 3칸이 있는데 11:00 1칸 등록 | 409 `MECHANIC_SLOT_CONFLICT` + 10:00 예약 번호 |
 | R35 | P2 (D-21 개정) | 같은 담당 10:00 3칸 뒤 11:30 등록(끝 = 시작) / 다른 담당 10:30 / 다른 정비소 같은 시각 | 모두 성공 |
 | R36 | P2 (D-21 개정) | 19로 칸 수만 늘려 같은 담당 다음 예약과 겹침 / 운영시간(18:00 닫음)에 17:00 3칸 | 409 `MECHANIC_SLOT_CONFLICT`, 예약·`version` 그대로 / 400 `OUTSIDE_BUSINESS_HOURS` `OUTSIDE_HOURS`(2칸은 성공) |

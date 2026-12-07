@@ -1069,7 +1069,7 @@ P0-나머지부터는 `items[]`의 각 항목에 `assignee`가 더해진다(위 
 |---|---|---|---|
 | vehicleId | number | ○ | 그 정비소 차량 |
 | reservedAt | datetime | ○ | 시작 시각. 분이 00·30, 초 00 (R1). 날짜 ≥ 오늘 (R2). (P2-E1) 운영시간을 설정한 정비소면 차지하는 칸마다 영업시간 안·휴무일 아님·휴게 아님 (8.14, 0.4) |
-| slotCount | number | | (D-21 개정, PM 승인 chagok-docs#315 issuecomment-7467969729) 소요 시간 = 30분 칸 수. 빼거나 null이면 1. 정수 1~4가 아니면 400 `INVALID_INPUT` field `slotCount` 「소요 칸은 1~4칸으로 입력해 주세요.」, 끝 시각(`reservedAt` + `slotCount` × 30분)이 그날 24:00을 넘으면 같은 field 「예약은 그날 24:00까지 끝나야 합니다.」 (R33) |
+| slotCount | number | | (D-21 개정, PM 승인 chagok-docs#315 issuecomment-7467969729) 소요 시간 = 30분 칸 수. 빼거나 null이면 1. 1~4 밖의 정수(0·5 등)면 400 `INVALID_INPUT` field `slotCount` 「소요 칸은 1~4칸으로 입력해 주세요.」, 소수(1.5)나 숫자로 읽을 수 없는 값이면 0.2(본문을 읽을 수 없음)대로 400 `INVALID_INPUT` + `fieldErrors` 빈 배열(0.1 주행거리와 같음), 끝 시각(`reservedAt` + `slotCount` × 30분)이 그날 24:00을 넘으면 같은 field 「예약은 그날 24:00까지 끝나야 합니다.」 (R33) |
 | purpose.itemIds | number[] | | 그 정비소의 쓰는 항목, 중복 없음 |
 | purpose.other | boolean | | 기본 false |
 | purpose.memo | string | | ~200자 |
@@ -1277,7 +1277,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 |---|---|---|---|
 | version | number | ○ | 화면이 읽은 예약의 `version` (04·15·16·17 응답). 누락이거나 숫자가 아니면 400 `INVALID_INPUT`. 숫자이면(음수 포함) 서버 값과 다를 때 409 `CONCURRENT_MODIFICATION` |
 | reservedAt | datetime | | 16과 같음: 30분 단위, 날짜 ≥ 오늘. (P2-E1) 운영시간은 지금 값과 **다른 일시로 바꿀 때만** 본다(아래) |
-| slotCount | number | | (D-21 개정, PM 승인 chagok-docs#315 issuecomment-7467969729) 소요 칸 수. 빼거나 null이면 그대로. 검증·문구는 16과 같음(끝 시각은 바꾼 뒤의 `reservedAt` 기준). 지금 값과 같으면 바꾸는 것이 아니다(R14) |
+| slotCount | number | | (D-21 개정, PM 승인 chagok-docs#315 issuecomment-7467969729) 소요 칸 수. 빼거나 null이면 그대로. 검증·문구는 16과 같음(끝 시각은 바꾼 뒤의 `reservedAt` 기준). 지금 값과 같으면 바꾸는 것이 아니다(R14) — 같은 칸 수 밖에 바뀌는 것이 없으면 400 `INVALID_INPUT` field `slotCount` 「바뀐 항목이 없습니다. 지금 소요 시간과 같습니다.」(담당이 같을 때의 `assigneeId`와 같은 방식, 같은 담당도 함께 보냈으면 `assigneeId`) |
 | purpose.itemIds | number[] | | 보내면 예약 목적 항목 전체를 이 목록으로 바꾼다. 빈 목록 `[]`이면 항목을 모두 지운다. 목록 안에 null이 있으면 400 `INVALID_INPUT`(`purpose.itemIds`) |
 | purpose.other | boolean | | |
 | purpose.memo | string | | ~200자. 보내지 않거나 null이면 그대로, 빈 문자열 `""`이면 비운다 |
@@ -1298,7 +1298,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 - 재배정은 `reservation_revision`(`kind = ASSIGNEE`)에 새 담당·이전 담당·사유·수정자·시각을 남긴다(조회는 41).
 - **지금 담당과 같은 `assigneeId`는 재배정이 아니다.** 마감 판정도 이력도 없이 넘긴다. 일시·예약 목적 변경을 함께 보냈으면 그 변경만 적용하고, 바뀌는 것이 하나도 없으면 R14처럼 400 `INVALID_INPUT`(`fieldErrors`는 `assigneeId`)이다.
 - `reassignReason`은 당일 사장 재배정에서만 필수다. 그 밖의 재배정에서 보내면 이력의 사유로 남기고, 공백뿐인 값은 사유 없음으로 본다.
-- 입력 검증 안의 순서는 16과 같다: 30분 단위 → 항목 → `assigneeId`(X13) → 날짜. 담당 중복(R18)은 재배정이면 **새 담당**과 새 시각·새 칸 수(안 바꾼 쪽은 지금 값)로 본다.
+- 입력 검증 안의 순서는 16과 같다: 30분 단위 → `slotCount`(D-21 개정) → 항목 → `assigneeId`(X13) → 날짜. 담당 중복(R18)은 재배정이면 **새 담당**과 새 시각·새 칸 수(안 바꾼 쪽은 지금 값)로 본다.
 
 - `version` 일치는 요청의 `version`과 DB에서 읽은 값을 서버가 직접 비교한다(JPA `@Version`은 읽은 뒤 저장 사이의 충돌만 잡으므로 둘 다 필요). 상태 확인이 먼저라, 다른 직원이 이미 끝낸 예약에 낡은 `version`으로 보내면 `INVALID_STATUS_TRANSITION`이 난다.
 - 성공하면 바꾼 필드와 상관없이 `version`을 1 올린다. **예약 목적 항목(`purpose.itemIds`)만 바뀌어 `reservation` 행의 칼럼이 그대로여도 올린다**(`OPTIMISTIC_FORCE_INCREMENT` 또는 `updated_at` 갱신). 그렇지 않으면 목적만 바꾼 두 요청이 서로를 덮어쓴다.
@@ -1331,7 +1331,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 }
 ```
 
-에러: `NOT_FOUND`, `INVALID_INPUT` (`version` 누락, 바꿀 필드 없음 R14, 30분 단위 아님, `slotCount` 범위·24:00 R33, P0-나머지부터 `assigneeId`가 없음·남의 것·비활성 X13, 당일 사장 재배정에 `reassignReason` 없음), `RESERVATION_PAST_DATE` (R7), `RESERVATION_ACTIVE_EXISTS`, `MECHANIC_SLOT_CONFLICT` (P0-나머지, R18, 칸 수를 늘려 겹침 R36), `ASSIGNEE_CHANGE_CLOSED` (P0-나머지, R24), `INVALID_STATUS_TRANSITION` (R9, 진행중 R21, P1 비활성 고객·차량), `CONCURRENT_MODIFICATION` (R8·R11), (P2-E1) `OUTSIDE_BUSINESS_HOURS`(`reservedAt`이 바뀔 때, 16 예시와 같은 모양). 화면은 409 `CONCURRENT_MODIFICATION`이면 최신 예약을 다시 불러와 보여 주고 다시 수정하게 한다(09 M-02).
+에러: `NOT_FOUND`, `INVALID_INPUT` (`version` 누락, 바꿀 필드 없음 R14, 30분 단위 아님, `slotCount` 범위·24:00 R33, P0-나머지부터 `assigneeId`가 없음·남의 것·비활성 X13, 당일 사장 재배정에 `reassignReason` 없음), `RESERVATION_PAST_DATE` (R7), `RESERVATION_ACTIVE_EXISTS`, `MECHANIC_SLOT_CONFLICT` (P0-나머지, R18, 칸 수를 늘려 겹침 R36), `ASSIGNEE_CHANGE_CLOSED` (P0-나머지, R24), `INVALID_STATUS_TRANSITION` (R9, 진행중 R21, P1 비활성 고객·차량), `CONCURRENT_MODIFICATION` (R8·R11), (P2-E1) `OUTSIDE_BUSINESS_HOURS`(`reservedAt`이나 `slotCount`가 바뀔 때, 16 예시와 같은 모양). 화면은 409 `CONCURRENT_MODIFICATION`이면 최신 예약을 다시 불러와 보여 주고 다시 수정하게 한다(09 M-02).
 
 ### 20 POST `/api/reservations/{reservationId}/cancel` — 취소 (P0-나머지)
 
@@ -2954,7 +2954,7 @@ P2 확장 E1(D-101 ③④⑤, PM 승인 chagok-docs#315 정정 issuecomment-7372
 | assigneeName | string/null | 담당 이름 |
 | reason | string | 0.4 운영시간 충돌 이유(`OUTSIDE_HOURS`·`CLOSED_DAY`·`BREAK`·`CLOSURE`) |
 
-- 대상은 **상태 `RESERVED`** 인 예약 중 걸리는 것. 범위는 70이 **지금 시각부터** 끝까지, 71이 그날 하루(오늘이면 지금 시각부터)다 — 오늘 이미 지난 시각의 예약은 손댈 수 없어 안내하지 않는다(사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857). 판정은 16·19와 같은 한 곳이다(여러 칸 예약은 차지하는 칸마다, 0.4 — D-21 개정).
+- 대상은 **상태 `RESERVED`** 인 예약 중 걸리는 것. 범위는 70이 **지금 시각부터** 끝까지, 71이 그날 하루(오늘이면 지금 시각부터)다 — 오늘 이미 지난 시각의 예약은 손댈 수 없어 안내하지 않는다(사용자 결정 2026-12-04, chagok-docs#335 issuecomment-7403963857). 판정은 16·19와 같은 한 곳이다(여러 칸 예약은 차지하는 칸마다, 0.4 — D-21 개정). 「지금 시각부터」는 **예약 시작 시각(`reservedAt`) 기준**이다 — 이미 시작한 여러 칸 예약(예: 10:00 3칸, 지금 10:40)은 남은 칸이 걸려도 안내하지 않는다(위 사용자 결정과 같은 이유, D-21 개정).
 - 정렬은 `reservedAt` → `reservationId` 오름차순, **앞 50건**만 싣고 `conflictCount`가 전체 수다(제안 기본값 3). 운영시간 미설정이면 `[]`·0.
 
 #### 67 GET `/api/shop/profile` — 사업장정보 (사장·정비사)
