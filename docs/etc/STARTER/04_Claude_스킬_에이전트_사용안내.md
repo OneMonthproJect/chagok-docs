@@ -146,7 +146,7 @@ chagok-spec-sync 모드 C로 API 05·06의 08 명세, 백엔드 DTO, 프론트 t
 | L3 | `db/migration`·`db/seed`, 인증(`global/auth`·`SecurityConfig`·토큰), 권한(403), 개인정보(마스킹·로그), 정비소 격리(`getOwned`·`shopId`), CI·`scripts`·`.github/`, `settings.json` | L2 + 위험·되돌리기 → **승인** | L2와 같음 + 담당 리뷰(DB는 DB관리, CI·settings는 형상관리) | L2 + 대상별 고위험 검증(GUIDE 20.2) |
 
 - ❓ **ErrorCode**: ai-rules는 L2, backend `CLAUDE.md`는 L3로 적었다(원본끼리 다름, 후속 정리 후보). 프론트 `client.ts`의 인증·오류 처리와 로그인 가드는 L3(frontend `CLAUDE.md`).
-- CI(pr-check, backend-ci build+dbTest, frontend-ci lint·test·build)는 등급과 무관하게 모든 PR에서 돈다.
+- CI(pr-check, backend-ci build+dbTest, frontend-ci lint·test·build·번들 예산 + e2e — D-105)는 등급과 무관하게 모든 PR에서 돈다.
 - 커밋·push·PR·머지·이슈 생성은 등급과 관계없이 사람이 확인한다.
 - P0-핵심 기능 이슈는 대부분 L2이고, 12 4장 2번(account, `SecurityConfig` 공개 경로)과 격리 조건이 있는 BE 이슈는 L3다(대상 기준 판정 예시).
 
