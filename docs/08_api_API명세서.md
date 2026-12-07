@@ -1774,11 +1774,16 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 54 | `{ name, phone, brn, shopAddress, version }` | 53과 같은 모양 | 정비소 정보 수정 (F-ADM-01, 서비스 관리자, D-70 예외 chagok-docs#296). 사장의 68과 같은 `shop` 행·같은 사업장정보 `version`을 쓴다 — `version`이 다르면 409 `CONCURRENT_MODIFICATION`, 다른 정비소 사업자등록번호면 409 `CONFLICT`, 바뀐 칸은 변경 이력(D-104). 상세 8.1 |
 | 55 | — | 11 `items[]` 한 건 | 방문 한 건 (F-CUS-05, P1-보완, D-99). 사장·정비사. 확인 순서: 형식 400 → 차량 404 → 방문 404. 상세 8.7 |
 | 56 | `{ name, cycleMonths, cycleKm }` | 13의 항목 하나 | 새 항목 추가 (F-ITEM-01, P1-보완, D-100). 사장. `code`는 서버가 `CUSTOM_n`으로 정함, 정비소당 12개(꺼진 항목 포함)까지, 같은 이름은 409 `CONFLICT`. 상세 8.8 |
-| 57 | — | `{ date, tasks, distinctCustomerCount, slots }` | 운영 브리핑 (F-STAT-01, P1-보완, S-13). 사장. 상세 8.9 |
+| 57 | — | `{ date, today, tasks, topTask, distinctCustomerCount, inventory, slots }` | 운영 브리핑 (F-STAT-01, P1-보완, S-13. `today`·`topTask`·`inventory`·`slots.days[].closed`·업무 `NO_SHOW_NOT_FOLLOWED`는 P2-E2 확장). 사장. 상세 8.9 |
 | 58 | `?from=&to=` | 기간 운영 분석(예약·방문·연락·취소·담당·항목·제안) | 운영 분석 (F-STAT-01, P1-보완 + P2-E2·E3, S-12). 사장. 최대 366일(P2-E2 1단계부터, P1-보완 구현은 92일), 비율은 0~1이고 분모 0이면 `null`. P2-E2·E3: 직전 기간 비교·차트별 요약·노쇼·회복·정비·담당·차량 지표·제안 R6~R13. 상세 8.10 |
 | 59 | `?keyword=&page=` | `{ status, items, page, size, totalElements, totalPages }` | 정비소 주소 검색 (F-ADM-01, P1-보완, 공공데이터). 서비스 관리자. 외부 실패는 200 `UNAVAILABLE`. 상세 8.11 |
 | 60 | `{ brn }` | `{ brn, status, closedDate, checkedAt }` | 사업자 상태조회 (F-ADM-01, P1-보완, 공공데이터). 서비스 관리자. 참고 표시만(상태 결과로 32·54 저장을 막지 않음. 중복 번호는 32·54가 따로 409, D-104). 상세 8.11 |
 | 61 | — | `{ items, totalModels }` | 우리 정비소 등록 차종 (F-CUS-02·03·06 차종 칸 추천, P1-보완). 사장·정비사. 상세 8.12 |
+| 62 | — | `{ variables, items: [MessageTemplateItem] }` | 문자 템플릿 목록 (P2-A2). 사장. 상세 8.15 |
+| 63 | `{ body, version }` | `MessageTemplateItem` | 템플릿 저장 (P2-A2). 사장. 409 `CONCURRENT_MODIFICATION`. 상세 8.15 |
+| 64 | — | `MessageTemplateItem`(기본) | 기본 문장으로 되돌리기 (P2-A2). 사장. 멱등. 상세 8.15 |
+| 65 | `{ type, body }` | `{ text }` | 미리보기 (P2-A2). 사장. 저장 안 함. 상세 8.15 |
+| 66 | — | `[{ consent, changedAt, source, changedByStaffId, changedByName }]` 최신순 | 고객 동의 이력 (P2-B5). 사장·정비사. 상세 8.16 |
 | 67 | — | `ShopProfile` | 사업장정보 + 오늘 운영시간 `today` (P2-E1). 사장·정비사(정비사는 대표자·사업자 칸이 `null`). 상세 8.14 |
 | 68 | `{ name, phone, ownerName, ownerPhone, brn, shopAddress, version }` | `ShopProfile` + `brnCheck` | 사업장정보 저장 (P2-E1). 사장. 사업자등록번호를 바꿀 때만 60과 같은 상태조회. 상세 8.14 |
 | 69 | — | `BusinessHours` | 운영시간·오늘 이후 임시 휴무 (P2-E1). 사장·정비사. 상세 8.14 |
@@ -1793,6 +1798,8 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 79·80 | `{ version }` | `Part` | 사용 안 함(79)·다시 쓰기(80) (P2-E4). 사장. 삭제 API는 없음. 상세 8.13 |
 | 81 | `{ type, quantity, memo?, version }` | `{ part: Part, movement: Movement }` | 입출고·실사 조정 (P2-E4). 사장. 재고 부족 409 `INSUFFICIENT_STOCK`. 상세 8.13 |
 | 82 | `?from=&to=&page=&size=` | 쪽 나누기 `items: [Movement]` 최신순 | 재고 이동 이력 (P2-E4). 사장·정비사. 상세 8.13 |
+| 83 | — | `{ visitKey, parts: [Usage] }` | 방문에 쓴 부품 (P2-E4 2단계). 사장·정비사. 상세 8.13 |
+| 84 | `{ parts: [UsageInput] }` | 83과 같음 | 방문 사용 부품 전체 교체·재고 보정 (P2-E4 2단계). 사장 전부, 정비사는 37과 같은 조건. 409 `INSUFFICIENT_STOCK`. 상세 8.13 |
 
 ### 8.1 계정·온보딩 계약 (P1, D-60~D-62)
 
