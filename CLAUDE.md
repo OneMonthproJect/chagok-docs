@@ -6,7 +6,7 @@
 |---|---|
 | 코드 구조·의존 방향·한 곳에만 둘 규칙 | `CONVENTIONS.md` |
 | 브랜치·이슈·커밋·PR·릴리스·문서 동기화 (세 레포 공통) | `CONTRIBUTING.md` |
-| 범위·기능 ID·ERD·API·화면 | `docs/00`, `docs/04`, `docs/07`, `docs/08`, `docs/09` |
+| 범위·기능 ID·ERD·API·화면 | `docs/00`, `docs/04`, `docs/07`, `docs/08`(본문 + `docs/08_api/` 상세), `docs/09` |
 
 ## 이 레포는 원본이다
 
