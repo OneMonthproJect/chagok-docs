@@ -1014,7 +1014,7 @@ P2 확장 E5(D-101, PM 승인 chagok-docs#315 issuecomment-7371973194, 번호 ch
 
 ### 15 GET `/api/reservations?from=&to=` — 기간 조회 (날짜별 목록·캘린더)
 
-`from`·`to`는 날짜(둘 다 포함). 최대 42일(월 보기 6주). 취소·노쇼 포함, 시각 순. P0-핵심은 홈의 날짜별 예약 목록(앞뒤 날짜 이동)이, P0-나머지부터는 홈 캘린더의 주 보기와 월 보기의 날짜 목록 패널이 이 API를 쓴다(일 보기는 없음, D-54). 월 보기의 날짜별 건수·상태별 건수는 요약 API 42를 쓴다(15는 쪽 나누기 없이 기간 전체를 돌려준다, 0.1). (P2-E6, D-101) 「내 담당만」을 켠 월 보기만 42 대신 이 API를 달력 42칸 기간과 `assigneeId`로 불러 화면이 42와 같은 규칙(취소만 제외)으로 센다(04 F-RSV-05, 15·42 계약 변경 없음).
+`from`·`to`는 날짜(둘 다 포함). 최대 42일(월 보기 6주). 취소·노쇼 포함, 시각 순. P0-핵심은 홈의 날짜별 예약 목록(앞뒤 날짜 이동)이, P0-나머지부터는 홈 캘린더의 주 보기와 월 보기의 날짜 목록 패널이 이 API를 쓴다. 일 보기(2026-12-07 복원, D-102, [PM 결정](https://github.com/OneMonthproJect/chagok-docs/issues/315#issuecomment-7469772074))도 그날 하루(`from`=`to`)로 이 API를 쓴다(계약 변경 없음). 월 보기의 날짜별 건수·상태별 건수는 요약 API 42를 쓴다(15는 쪽 나누기 없이 기간 전체를 돌려준다, 0.1). (P2-E6, D-101) 「내 담당만」을 켠 월 보기만 42 대신 이 API를 달력 42칸 기간과 `assigneeId`로 불러 화면이 42와 같은 규칙(취소만 제외)으로 센다(04 F-RSV-05, 15·42 계약 변경 없음).
 
 | 응답 data | 설명 |
 |---|---|
@@ -1400,7 +1400,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 10·11·14·17 확장 | 기존 경로 | `lastDecline`·`lastCaution`(10·14·17), `source`·`inspectResult`·`version`·`edited`·`staff`·`mileage`(11·17 `recentVisits`) (F-CYC-02, F-MNT-04) | 같음 | — | V2: `inspect_result`, `maintenance_record.version` |
 | 04·05·14·15 확장 | 기존 경로 | 목록 `phone` 마스킹 (F-CUS-07) | 같음 | — | 없음 |
 | 04·15·17 확장 | 기존 경로 | `assignee`(담당 이름·색), 15 쿼리 `assigneeId`, 상태 `IN_PROGRESS` (D-51·D-52) | 같음 | — | V2: `IN_PROGRESS` |
-| 15 (캘린더) | 기존 경로 | 홈 캘린더 월·주 보기는 같은 기간 조회(일 보기 없음, D-54). 월 보기 건수는 42 (F-RSV-05) | 같음 | — | 없음 |
+| 15 (캘린더) | 기존 경로 | 홈 캘린더 일·주·월 보기는 같은 기간 조회(일 보기는 하루, 2026-12-07 복원). 월 보기 건수는 42 (F-RSV-05) | 같음 | — | 없음 |
 | 16·19 확장 | 기존 경로 | 16 `assigneeId`(필수)·`MECHANIC_SLOT_CONFLICT`, 19 `assigneeId` 재배정·`reassignReason`·`ASSIGNEE_CHANGE_CLOSED` (D-51·D-53) | 같음. 남의 정비사 id 400 (X13) | 19는 `RESERVED`만 (재배정 마감 규칙은 19) | V2: `reservation_revision` (재배정 이력) |
 | 36 | GET `/api/staff/assignees` | 담당 후보 목록 (F-RSV-01·06, F-MNT-01·04): 활성 사장·정비사 | 사장·정비사. 그 정비소 직원만 | — | 없음 (`staff` UNIQUE(shop_id, id)는 V1) |
 | 37 | PATCH `/api/records/{recordId}` | 정비 기록 수정 (F-MNT-04). 보낸 필드만. 삭제 없음 | 사장은 전체, 정비사는 본인 담당·방문일 기준 3일 이내. 남의 기록 404 (X14) | 요청에 `version` 필수, 다르면 409 `CONCURRENT_MODIFICATION`. P1: 익명화 고객 차량의 기록은 409 `INVALID_STATUS_TRANSITION`(`version`·권한 확인보다 먼저, K22) | V2: `maintenance_record.updated_at·version`, `maintenance_record_revision` |
