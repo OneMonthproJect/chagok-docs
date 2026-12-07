@@ -672,7 +672,7 @@ P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingChe
 | dueReason | enum/null | 도래면 `DATE` 또는 `KM` (둘 다면 `DATE`) |
 | baseRecord | object/null | 기준 기록 `{ date, mileage, type }` |
 | nextDueDate | date/null | 다음 정비일 (P1부터 월평균 반영) |
-| nextDueMileage | number/null | 기준 km + 주기 km (기준 기록 km 없으면 null) |
+| nextDueMileage | number/null | 기준 km + 주기 km (기준 기록 km 없으면 null. 합이 INT 범위를 넘으면 방문 주행거리가 닿을 수 없어 null, chagok-backend#275) |
 | lastDecline | object/null | P0-나머지부터. 지난 방문 거절 `{ date, memo }`(F-CYC-02). `date`(date)는 그 거절 기록의 날짜, `memo`(string/null)는 그 기록의 메모. 조건(그 항목의 가장 최근 기록이 거절이고 기준 기록보다 늦음)이 아니면 null |
 | lastCaution | object/null | P0-나머지부터. 지난 점검 주의 `{ date, memo }`(F-CYC-02). `date`(date)는 그 점검 기록의 날짜, `memo`(string/null)는 그 기록의 메모. 조건(그 항목의 가장 최근 기록이 점검이고 결과가 `CAUTION`)이 아니면 null |
 
