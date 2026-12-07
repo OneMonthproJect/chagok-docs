@@ -3,7 +3,7 @@
 > 레포 구조, 협업 규칙, 개발 절차, Claude 환경 설정, 스킬·에이전트 사용법을 한 곳에 모은 **총정리본**
 
 상태: 2026-11-24 기준 (chagok-docs develop `c81e120`, 공용 `.claude/` 원본 `cf9ef3f` · chagok-docs#81 · 최은정(eunjung01230))
-빠르게 시작하려면: [STARTER 04 Claude 스킬·에이전트 사용안내](STARTER/04_Claude_스킬_에이전트_사용안내.md)
+빠르게 시작하려면: [STARTER 04 Claude 스킬·에이전트 사용안내](../etc/STARTER/04_Claude_스킬_에이전트_사용안내.md)
 
 ## 0. 이 문서는
 
@@ -12,7 +12,7 @@
 | 문서 | 역할 |
 |---|---|
 | **이 GUIDE** | 전체 총정리본. 팀원에게 전달하는 모든 명령어가 여기에 있습니다 |
-| [STARTER 04](STARTER/04_Claude_스킬_에이전트_사용안내.md) | 개발 착수용 빠른 사용 설명서 (이 문서의 요약, 의미가 같아야 함) |
+| [STARTER 04](../etc/STARTER/04_Claude_스킬_에이전트_사용안내.md) | 개발 착수용 빠른 사용 설명서 (이 문서의 요약, 의미가 같아야 함) |
 | `CONTRIBUTING.md` · `CONVENTIONS.md` · `.claude/rules/ai-rules.md` · `SKILL.md` · 에이전트 파일 | **실제 규칙과 절차의 원본** |
 
 - **이 문서와 원본이 다르면 원본이 기준입니다.** 문서끼리 다르면 `.claude/rules/source-of-truth.md` 순서(3장)를 따릅니다.
@@ -43,7 +43,7 @@
 | 마일스톤 | 상태 |
 |---|---|
 | M1 설계 확정 | **통과** (2026-11-23, 태그 `v0.1-m1-design`, chagok-docs#46) |
-| 공통 기반 B-0~B-3 | develop에 있음 (backend#11·#4·#9·#12, frontend#10) — 조건부 통과, 남은 조건은 [STARTER 00](STARTER/00_현재_개발현황.md) |
+| 공통 기반 B-0~B-3 | develop에 있음 (backend#11·#4·#9·#12, frontend#10) — 조건부 통과, 남은 조건은 [STARTER 00](../etc/STARTER/00_현재_개발현황.md) |
 | M2 통합 검증 | **통과** (2026-11-26, 세 레포 태그 `v0.5-m2-integration`) |
 | P0-나머지 | 구현 이슈 모두 닫힘(2026-11-27) |
 | V2 기준 P0 통합검증 (마일스톤 아님) | 진행 중. 기준은 12 8장(chagok-docs#192 (C)안). 결과 보고 2026-11-27(chagok-backend#128·chagok-frontend#97 본문), 최종 통과 판정·P1 착수 결정은 PM. M3라고 부르지 않음 |
@@ -164,7 +164,7 @@ chagok-backend/                          chagok-frontend/
 
 1. **결정 기록**: `13_changelog`와 닫힌 `결정` 이슈의 「결정 결과」. 날짜가 늦은 것이 우선입니다.
 2. **기준 문서** 00 · 04 · 07 · 08: 문서마다 자기 영역의 원본입니다. 00은 범위 · 단계(MVP = P0 + P1), 04는 기능 ID · 규칙 · 테스트, 07은 테이블 · 제약 · 시드표, 08은 API · 응답 · 에러 코드 · X 테스트 · JSON 예시.
-3. **나머지 문서**(01 · 02 · 03 · 05 · 06 · 09 · 10 · 11 · 12 · `etc/`): 위에 맞춰 고치는 대상입니다. 이 GUIDE와 STARTER도 여기에 속합니다.
+3. **나머지 문서**(01 · 02 · 03 · 05 · 06 · 09 · 10 · 11 · 12 · 그 밖의 `docs/` 하위 폴더 — `docs/README.md` 문서 지도): 위에 맞춰 고치는 대상입니다. 이 GUIDE와 STARTER도 여기에 속합니다.
 
 기준 문서끼리 다르면 어느 쪽도 고르지 않고 `결정` 이슈로 올립니다. 단, 00에서 P2 · Non-goal인 기능이 다른 문서에 구현 대상으로 들어와 있으면 00이 맞습니다.
 
@@ -248,7 +248,7 @@ P1(MVP)을 더할 때도 대부분 "새 패키지를 만들고 기존 코드에�
 
 ## 5. 팀 역할 — 개발 역할과 운영 역할
 
-운영 역할은 개발 역할과 **겸임**합니다. 역할·소속은 **확정**(D-14, README 팀 표)이고, 기능별 개발 담당은 아직 **추천안**입니다([STARTER 01](STARTER/01_P0_핵심기능_담당배정.md), 12 7장 빈칸). 팀원 전원 확인 + PM·형상관리 확인 전에는 GitHub Assignee를 지정하지 않습니다.
+운영 역할은 개발 역할과 **겸임**합니다. 역할·소속은 **확정**(D-14, README 팀 표)이고, 기능별 개발 담당은 아직 **추천안**입니다([STARTER 01](../etc/STARTER/01_P0_핵심기능_담당배정.md), 12 7장 빈칸). 팀원 전원 확인 + PM·형상관리 확인 전에는 GitHub Assignee를 지정하지 않습니다.
 
 | 팀원 | GitHub | 개발 | 운영 역할 (확정) | 보조 역할 |
 |---|---|---|---|---|
@@ -308,7 +308,7 @@ git branch -D feature/#12-cycle-calc
 - **단계 순서**: P1 이슈는 M2 통합 검증 통과 전에 열지 않습니다. Non-goal 기능은 이슈도 만들지 않습니다(D-70). P2 이슈는 D-96에 따라 M3 MVP 검증 통과 뒤 PM이 승인한 A·B 항목만 chagok-docs#323 대표 이슈 아래에서 엽니다.
 - 개발 시작 후 범위 추가는 `결정` 이슈 + 전원 합의가 먼저입니다. 합의 전에 브랜치를 열지 않습니다. 추가 의견은 PM이 `chagok-scope-guard`로 먼저 판정합니다.
 - 범위를 줄이면 기능을 통째로 빼고, 같은 날 `chagok-docs`에서 00 · 04 · 08에 "보류"로 표시합니다.
-- P0-핵심 이슈 생성 계획(순서·선행·짝 이슈)은 [STARTER 02](STARTER/02_P0_개발이슈_생성계획.md), 12 4장이 기준입니다.
+- P0-핵심 이슈 생성 계획(순서·선행·짝 이슈)은 [STARTER 02](../etc/STARTER/02_P0_개발이슈_생성계획.md), 12 4장이 기준입니다.
 
 ### 6.3 커밋과 PR
 
@@ -379,9 +379,9 @@ GitHub의 `Closes #` 자동 클로즈는 기본 브랜치(`main`) 머지에서�
 | 반영 안 함 | 기획 결정과 충돌 (예: 차량번호 중복 차단, 쓰지 않는 기능 추가) | 근거 문서를 답글로 남기고 해결 처리 |
 
 - 판단: 형상관리자 1차 분류, 주기 계산은 도메인관리, 마이그레이션 · 시드는 DB관리. 수정은 그 코드를 쓴 담당자.
-- 기록: `docs/etc/DEV_REVIEW_CodeRabbit.md`에 `| 레포 | 릴리스 | 파일 | 지적 요약 | 분류 | 사유 | 수정 PR |` 한 줄씩.
+- 기록: `docs/records/DEV_REVIEW_CodeRabbit.md`에 `| 레포 | 릴리스 | 파일 | 지적 요약 | 분류 | 사유 | 수정 PR |` 한 줄씩.
 - **필요 판정 (D-66 ④, 확정)**: 코드 레포의 `review-me` 또는 L3 경로 PR은 CodeRabbit 「필요」. 완료 = 그 PR의 CodeRabbit 리뷰, 또는 그 머지 커밋이 포함된 릴리스 PR의 CodeRabbit 리뷰 + 미해결 지적마다 분류 답글. 머지 차단 조건은 아닙니다.
-- **현재 상태 (동작 확인)**: 리뷰 기록은 `docs/etc/DEV_REVIEW_CodeRabbit.md`에 있습니다(backend#66·#114 릴리스, frontend#44·#45·#72 `review-me`, frontend#81·#97 릴리스). backend#128 릴리스는 자동 리뷰가 SKIPPED라 릴리스 점검 때 확인합니다. 리뷰가 없으면 "미실시"로 적습니다.
+- **현재 상태 (동작 확인)**: 리뷰 기록은 `docs/records/DEV_REVIEW_CodeRabbit.md`에 있습니다(backend#66·#114 릴리스, frontend#44·#45·#72 `review-me`, frontend#81·#97 릴리스). backend#128 릴리스는 자동 리뷰가 SKIPPED라 릴리스 점검 때 확인합니다. 리뷰가 없으면 "미실시"로 적습니다.
 
 ## 9. 마일스톤과 릴리스
 
@@ -498,10 +498,10 @@ bash chagok-docs/scripts/setup-workspace.sh OneMonthproJect
 | 스크립트가 하는 일 (`setup-workspace.sh`) | 내가 직접 하는 일 |
 |---|---|
 | 작업 폴더에 없는 레포만 clone (`chagok-backend`, `chagok-frontend`) | Claude Code 설치·로그인, `gh auth login` |
-| 세 레포를 `develop`으로 전환 | `.env`(백엔드)·`.env.local`(프론트) 만들기, 로컬 MySQL DB 만들기 ([STARTER 03](STARTER/03_공통_클론_개발환경.md)) |
+| 세 레포를 `develop`으로 전환 | `.env`(백엔드)·`.env.local`(프론트) 만들기, 로컬 MySQL DB 만들기 ([STARTER 03](../etc/STARTER/03_공통_클론_개발환경.md)) |
 | `sync-claude.sh`를 불러 두 코드 레포에 `.claude/rules·skills·agents` 복사, `.claude/.synced-from` 기록 | 동기화 결과 확인(15장), Claude Code에서 스킬 목록 확인 |
 
-PowerShell에서는 `& "C:\Program Files\Git\bin\bash.exe" chagok-docs/scripts/setup-workspace.sh OneMonthproJect`처럼 Git Bash로 부릅니다. 백엔드·프론트 실행·테스트 명령은 [STARTER 03](STARTER/03_공통_클론_개발환경.md)(원본: 각 레포 README)에 있습니다.
+PowerShell에서는 `& "C:\Program Files\Git\bin\bash.exe" chagok-docs/scripts/setup-workspace.sh OneMonthproJect`처럼 Git Bash로 부릅니다. 백엔드·프론트 실행·테스트 명령은 [STARTER 03](../etc/STARTER/03_공통_클론_개발환경.md)(원본: 각 레포 README)에 있습니다.
 
 ## 13. 이미 클론한 팀원의 최신화 — 한 명령 (chagok-docs#208)
 
@@ -574,7 +574,7 @@ bash chagok-docs/scripts/sync-claude.sh --check chagok-backend chagok-frontend  
 - `update-workspace.sh`도 같은 `--ref`·`--check`·`--force`를 받습니다.
 - `chagok-docs`에서는 동기화하지 않습니다(원본이 그 레포에 있음).
 
-**처음 온 팀원이 함께 읽을 것**: `CONTRIBUTING.md`(협업, 0장부터), `CONVENTIONS.md`(백엔드 1~6장, 프론트 7장 — 내가 주인이 될 패키지 위치 확인), 내 코드 레포의 `CLAUDE.md`와 `.claude/rules/ai-rules.md`, 내 [개인 가이드](STARTER/PERSONAL/). 지금은 배정된 이슈로 21장 절차를 바로 따릅니다.
+**처음 온 팀원이 함께 읽을 것**: `CONTRIBUTING.md`(협업, 0장부터), `CONVENTIONS.md`(백엔드 1~6장, 프론트 7장 — 내가 주인이 될 패키지 위치 확인), 내 코드 레포의 `CLAUDE.md`와 `.claude/rules/ai-rules.md`, 내 [개인 가이드](../etc/STARTER/PERSONAL). 지금은 배정된 이슈로 21장 절차를 바로 따릅니다.
 
 ## 15. 적용 버전 확인 (읽기 전용)
 
@@ -907,7 +907,7 @@ chagok-seed-builder 에이전트로 07 시드표에 맞는 시연 시드를 점�
 
 ## 21. 실제 이슈 착수부터 머지까지
 
-1. **배정 확인**: GitHub에서 본인에게 배정된 이슈, 완료 정의, 테스트 ID를 확인합니다(배정 전이면 [STARTER 01](STARTER/01_P0_핵심기능_담당배정.md) 추천안은 참고만).
+1. **배정 확인**: GitHub에서 본인에게 배정된 이슈, 완료 정의, 테스트 ID를 확인합니다(배정 전이면 [STARTER 01](../etc/STARTER/01_P0_핵심기능_담당배정.md) 추천안은 참고만).
 2. **선행·짝 이슈 확인**: 이슈 「선행 이슈」·「짝 이슈」 칸, 12 4장 선행.
 3. **최신 develop·로컬 변경 확인**: 13장 명령.
 4. **작업 브랜치 생성** (그 코드 레포에서):
@@ -1177,7 +1177,7 @@ chagok-pr-review로 다른 팀원의 PR #<번호>를 리뷰하고, 내가 직접
 | 원본 기록 | **모든 PR 본문의 「AI 사용」 칸.** 「없음」/「있음」 중 하나를 반드시 체크하고, 있음이면 한 줄 `\| 날짜 \| 레포#이슈 \| 스킬·에이전트 \| 한 일 \| 사람이 바꾼 것 \|` |
 | 스킬·에이전트 칸 | 실제로 쓴 이름. 에이전트는 `chagok-pr-reviewer (에이전트)`처럼. 안 썼으면 `Claude Code (스킬·에이전트 없음)` |
 | 사람이 바꾼 것 | AI 결과에서 사람이 판단·수정·거절한 것 (AI가 채우지 않음) |
-| docs 반영 | `docs/etc/AI_USAGE_AI활용기록.md`에 **통합 담당(최은정)이 하루 단위로** 그날 머지된 세 레포 PR의 줄을 모아 docs PR 하나로. **팀원은 작업마다 AI_USAGE 전용 이슈·PR을 만들지 않습니다** |
+| docs 반영 | `docs/records/AI_USAGE_AI활용기록.md`에 **통합 담당(최은정)이 하루 단위로** 그날 머지된 세 레포 PR의 줄을 모아 docs PR 하나로. **팀원은 작업마다 AI_USAGE 전용 이슈·PR을 만들지 않습니다** |
 | 누락·중복 방지 | 통합 담당이 머지된 PR 목록과 대조, 비어 있는 PR은 작성자에게 고치게 함, 통합 PR에 대조한 PR 번호를 남김. 기존 줄은 지우거나 덮어쓰지 않음 |
 | PR 없는 AI 작업 (조사·결정 이슈 초안·읽기 전용 리뷰) | **확정** (D-67, chagok-docs#74). 그 작업이 남긴 이슈 본문 또는 대상 이슈·PR 댓글에 같은 형식의 한 줄. 통합 담당이 하루 통합 때 이슈·댓글도 조회해 옮김(누락 방지 ⑤). 후속 PR은 이미 통합된 줄을 다시 쓰지 않고 참조만 |
 | AI 공동 작성자 | 커밋·PR에 넣지 않음(6.3). AI 계정을 Collaborator·Assignee·Reviewer·CODEOWNERS로 지정하지 않음 |
@@ -1326,7 +1326,7 @@ L1~L3는 구현 전 계획 승인이 필요합니다. L0만 한 줄 알리고 �
 `ai-rules.md` 「검증 재사용」대로 같은 검증을 두 번 돌리지 않고, 24.1 「토큰을 아끼는 요청 습관」을 따릅니다. 외부 도구는 필요할 때만(11.1). GUIDE·개인 가이드는 필요한 장만 읽게 합니다(매 세션 자동으로 읽히는 것은 `CLAUDE.md`·`.claude/rules/`와 스킬·에이전트 설명뿐).
 
 **Q. 같은 파일을 다른 팀원·세션이 고치고 있으면?**
-충돌은 PR 올린 사람이 해결합니다(CONTRIBUTING 5장). 진행 중인 브랜치에 develop이 필요하면 `git merge origin/develop`으로 받고 rebase·reset·force push는 하지 않습니다(STARTER 05 6장 「최신 develop 받기」, force push는 settings.json deny). 그 밖의 안전 권장(정책 아님)은 [STARTER 08](STARTER/08_구현_파일_소유_충돌방지.md) 3장 끝.
+충돌은 PR 올린 사람이 해결합니다(CONTRIBUTING 5장). 진행 중인 브랜치에 develop이 필요하면 `git merge origin/develop`으로 받고 rebase·reset·force push는 하지 않습니다(STARTER 05 6장 「최신 develop 받기」, force push는 settings.json deny). 그 밖의 안전 권장(정책 아님)은 [STARTER 08](../etc/STARTER/08_구현_파일_소유_충돌방지.md) 3장 끝.
 
 **Q. Claude Code와 claude.ai는 무엇이 다른가요? `.skill`은 언제 필요한가요?**
 16장 표. `.skill`은 claude.ai에서 스킬을 쓸 때만 필요하고, 스킬이 바뀌면 다시 받아 덮어씁니다.
@@ -1353,15 +1353,15 @@ L1~L3는 구현 전 계획 승인이 필요합니다. L0만 한 줄 알리고 �
 
 | 문서 | 위치 |
 |---|---|
-| 빠른 사용 설명서 | [STARTER 04](STARTER/04_Claude_스킬_에이전트_사용안내.md) |
-| 개인별 빠른 안내 | [STARTER/PERSONAL](STARTER/PERSONAL/) — 각 파일 맨 앞 「AI 개발 환경 최신화 및 역할별 효율적 사용」 |
-| 개발 착수 자료 | [STARTER 00 현황](STARTER/00_현재_개발현황.md) · [01 담당 추천](STARTER/01_P0_핵심기능_담당배정.md) · [02 이슈 계획](STARTER/02_P0_개발이슈_생성계획.md) · [03 클론·환경](STARTER/03_공통_클론_개발환경.md) · [05 협업 절차](STARTER/05_공통_협업_개발절차.md) · [06 검토·배정](STARTER/06_도메인전문가_검토_배정절차.md) |
+| 빠른 사용 설명서 | [STARTER 04](../etc/STARTER/04_Claude_스킬_에이전트_사용안내.md) |
+| 개인별 빠른 안내 | [STARTER/PERSONAL](../etc/STARTER/PERSONAL) — 각 파일 맨 앞 「AI 개발 환경 최신화 및 역할별 효율적 사용」 |
+| 개발 착수 자료 | [STARTER 00 현황](../etc/STARTER/00_현재_개발현황.md) · [01 담당 추천](../etc/STARTER/01_P0_핵심기능_담당배정.md) · [02 이슈 계획](../etc/STARTER/02_P0_개발이슈_생성계획.md) · [03 클론·환경](../etc/STARTER/03_공통_클론_개발환경.md) · [05 협업 절차](../etc/STARTER/05_공통_협업_개발절차.md) · [06 검토·배정](../etc/STARTER/06_도메인전문가_검토_배정절차.md) |
 | 협업 규칙 · 코드 규칙 | [CONTRIBUTING.md](../../CONTRIBUTING.md) · [CONVENTIONS.md](../../CONVENTIONS.md) |
 | AI 규칙 | [ai-rules.md](../../.claude/rules/ai-rules.md) · [source-of-truth.md](../../.claude/rules/source-of-truth.md) |
-| 스킬 · 에이전트 원본 | [.claude/skills/](../../.claude/skills/) · [.claude/agents/](../../.claude/agents/) |
+| 스킬 · 에이전트 원본 | [.claude/skills/](../../.claude/skills) · [.claude/agents/](../../.claude/agents) |
 | 스크립트 | [setup-workspace.sh](../../scripts/setup-workspace.sh) · [update-workspace.sh](../../scripts/update-workspace.sh) · [sync-claude.sh](../../scripts/sync-claude.sh) · [ai-tools.sh](../../scripts/ai-tools.sh) |
 | 결정 기록 | [13 changelog](../13_changelog_기획변경이력.md) |
-| AI 활용 기록 | [AI_USAGE](AI_USAGE_AI활용기록.md) |
+| AI 활용 기록 | [AI_USAGE](../records/AI_USAGE_AI활용기록.md) |
 
 ## 31. 이 안내서 변경 이력
 
