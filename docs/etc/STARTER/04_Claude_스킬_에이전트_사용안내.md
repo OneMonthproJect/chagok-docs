@@ -206,7 +206,7 @@ chagok-spec-sync 모드 C로 API 05·06의 08 명세, 백엔드 DTO, 프론트 t
 |---|---|
 | `chagok-branch-audit` 스킬 | **미구현** — `SKILL.md` 없음. 판정 기준은 D-66으로 확정. 부르지 않는다 (브랜치 조회는 GUIDE 04 24.6의 읽기 전용 명령) |
 | ErrorCode 등급 표기(ai-rules L2 / backend `CLAUDE.md` L3) | 표기 정리 후보 — 백엔드에서는 L3로 다룬다(9장) |
-| `settings.json` deny·ask 보강 | 검토 이슈 열림(chagok-docs#145·#177·#178), L3 |
+| `settings.json` deny·ask 보강 | PowerShell 도구 deny·ask는 chagok-docs#404로 반영(2026-12-08). 남은 훅·패턴 검토는 chagok-docs#177·#178 → FOLLOWUP FU-11, L3 |
 | claude.ai `.skill` 최신 배포 | **미확인** — 스킬이 바뀐 docs 릴리스 뒤 형상관리자가 재배포한다(GUIDE 01 28.1) |
 | 보조 DB관리 대행 범위 | ❓ 정의 없음(7장) |
 

@@ -23,7 +23,7 @@
 | backend | #207 | P2-A2 문자 템플릿 | `domain/contact` |
 | frontend | #21 · #27 · #196 | S-06 차량 추가 · S-04 재점검 대상 · P2-A2 템플릿 | `features/customer` · `features/target` · `features/contact` |
 
-열린 일: chagok-backend#235(P2-E4 재고 BE, 최은정과 공동 Assignee — 나머지 단계는 `결정` chagok-docs#397), chagok-docs#336(P2 확장 통합검증·안정화). 상세 목록은 [01](../01_P0_핵심기능_담당배정.md) 2·3장.
+열린 일: 내 Assignee 이슈는 모두 닫혔다(chagok-backend#235는 1단계 완료, 나머지는 후속 D-108·chagok-docs#397, #336 닫힘). 지금 남은 것은 아래 3장의 형상관리 인계(chagok-docs#410, FOLLOWUP FU-17). 상세 목록은 [01](../01_P0_핵심기능_담당배정.md) 2·3장.
 
 ## 3. 복귀하면 먼저 할 일
 
@@ -83,4 +83,4 @@ chagok-release-check로 세 레포 develop → main 릴리스 점검 보고서�
 - [ ] `bash chagok-docs/scripts/update-workspace.sh --check`로 세 레포·AI 설정 최신 확인
 - [ ] 열린 릴리스 PR(docs#369·backend#128·frontend#163)과 M3 태그 처리 방향을 PM과 확인
 - [ ] 동결 상태(`FEATURE_FREEZE`)와 열린 `feature/` PR 확인
-- [ ] 내 열린 이슈(backend#235, docs#336) 상태 확인
+- [ ] chagok-docs#410 인계 요약(develop SHA·CI·릴리스 PR)과 FOLLOWUP FU-17(RC 확정·CodeRabbit·D6·SHA 고정·chagok-backend#316 독립 리뷰) 확인
