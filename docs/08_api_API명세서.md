@@ -5,7 +5,7 @@
 상태: 작성됨 (2026-11-22 · 최은정(eunjung01230)) — M1 설계 확정(2026-11-23, chagok-docs#46), 2026-11-23 D-60~D-63 반영(chagok-docs#65·#66), 2026-12-03 P1-보완 일괄 반영(55~61·11 필터·0.4 `CUSTOM_n`, chagok-docs#317·#314·#316·#315 ⑩). 확정 후 바꾸려면 `결정` 이슈 → 이 문서(표 + JSON 예시) + 13 changelog → 코드 PR
 근거: 04 기능 명세, 07 ERD, 06 권한, M1 결정 A~D (13 changelog, chagok-docs#12), D-51~D-59 (13 changelog, 결정 이슈 `chagok-docs#20·#21·#22`), D-60~D-63 (계정·온보딩·약관·비활성 정비사 토큰·세부 정책, `chagok-docs#65`). 💡 = 제안값(M1 설계 확정 chagok-docs#46에서 P0-핵심 15건 확정, 💡 해제). ❓ = 결정 필요(문서 끝 목록)
 계약 수준 (M1 결정 D): **P0-핵심(01~19)** 은 요청·응답·오류까지 구현 가능한 수준으로 확정. **P0-나머지(20~23, 36~42, 기존 API의 P0-나머지 확장)** 는 경로·메서드·책임·역할·격리·상태 전환·선행 DB 변경까지 확정하고 세부 JSON은 그 기능 착수 PR에서 확정(7장 첫 표). **P1(43~52 포함)** 은 8장 큰 모양만. **P1-보완(55~61, D-96)** 은 8.7~8.12에 요청·응답·오류·JSON까지. 단 계정·온보딩(03의 P1 필드, 24·26·32·35·51·52)과 계정 상태 확인(0.6)은 D-60~D-62로 요청·응답·오류·JSON까지 정했다(8.1).
-담당 정비사(D-51) 단계 구분: **P0-핵심**은 DB 스키마(`reservation.assignee_staff_id`)만 있고 요청에 담당 필드가 없다. 서버가 토큰의 계정을 담당으로 채운다. **P0-나머지**부터 16·19 요청의 `assigneeId`, 12 요청의 `mechanicId`, API 36, 409 `MECHANIC_SLOT_CONFLICT`, X13이 생긴다. 응답의 `assignee`도 P0-나머지부터다(아래 예시 중 `assignee`가 있는 것은 P0-나머지 응답 기준). **P0-핵심 구현과 프론트 Mock은 15·17 예시에서 `assignee`를 뺀 모양을 쓴다**(`phone`은 0.5대로 P0-핵심 기준, 마스킹 전. 04 예시는 P0-나머지 모양이다). 이 문장은 P0-핵심 단계 기준이다. P0-나머지가 구현된 뒤(2026-11-27 develop)의 구현과 Mock은 `assignee`가 있고 목록 `phone`을 마스킹한 P0-나머지 모양이다(Mock 불일치는 chagok-frontend#106). 담당 정비사 입력(12·16·19·37)과 36의 "활성 사장·정비사" 중 **비활성 제외는 `staff.active`가 생기는 P1(V3)부터**다(07 4장·5.1, D-57). P0-나머지에서는 그 정비소의 사장·정비사이면 된다(X13).
+담당 정비사(D-51) 단계 구분: **P0-핵심**은 DB 스키마(`reservation.assignee_staff_id`)만 있고 요청에 담당 필드가 없다. 서버가 토큰의 계정을 담당으로 채운다. **P0-나머지**부터 16·19 요청의 `assigneeId`, 12 요청의 `mechanicId`, API 36, 409 `MECHANIC_SLOT_CONFLICT`, X13이 생긴다. 응답의 `assignee`도 P0-나머지부터다(아래 예시 중 `assignee`가 있는 것은 P0-나머지 응답 기준). 04·15·17 예시는 P0-나머지 모양이다(`assignee` 포함, 목록 `phone`은 0.5대로 마스킹, chagok-docs#410). P0-핵심 구현과 프론트 Mock은 15·17에서 `assignee`를 뺀 모양을 썼다(`phone`은 마스킹 전). P0-나머지가 구현된 뒤(2026-11-27 develop)의 구현과 Mock은 `assignee`가 있고 목록 `phone`을 마스킹한 P0-나머지 모양이다(Mock 불일치는 chagok-frontend#106). 담당 정비사 입력(12·16·19·37)과 36의 "활성 사장·정비사" 중 **비활성 제외는 `staff.active`가 생기는 P1(V3)부터**다(07 4장·5.1, D-57). P0-나머지에서는 그 정비소의 사장·정비사이면 된다(X13).
 
 ---
 
@@ -21,7 +21,7 @@
 | 로그인 아이디 (01·02, D-72) | `loginId`는 **대소문자를 구분하지 않고** 찾는다(`OWNER_A` = `owner_a`). 비교는 DB 콜레이션 `utf8mb4_0900_ai_ci`(07 6.1)를 따르고 `login_id` UNIQUE도 같은 기준이다(악센트·전각 차이도 같게 볼 수 있다). 서버는 받은 값을 바꾸지 않는다(**앞뒤 공백 자르기**·소문자 변환 없음, `" owner_a "`는 401 `LOGIN_FAILED`). 아이디 앞뒤 공백은 화면(S-01)이 보내기 전에 자른다. 비밀번호는 대소문자를 구분하고 자르지 않는다. 신규 아이디 규칙(P1, 05 11장)은 따로다 |
 | 날짜 | `"2026-11-24"` (DATE) |
 | 일시 | `"2026-11-24T10:00:00"` (Asia/Seoul, 시간대 표기 없음) |
-| 목록 쪽 나누기 | `?page=0&size=20` (M1 설계 확정). 생략하면 page 0·size 20. size 최대 50 — 50을 넘으면 서버가 50으로 줄인다(`PageLimit`, 응답 `size`도 50). page 음수, size 0 이하, 숫자가 아닌 값은 400 `INVALID_INPUT`. 쪽 나누기를 쓰는 API는 05·11과 (P1) 48, (P2-E5) 74, (P2-E4) 75·82뿐 (14는 전부, 15는 기간, 13·25는 `data`가 배열, 36은 `data.items`) |
+| 목록 쪽 나누기 | `?page=0&size=20` (M1 설계 확정). 생략하면 page 0·size 20. size 최대 50 — 50을 넘으면 서버가 50으로 줄인다(`PageLimit`, 응답 `size`도 50). page 음수, size 0 이하, 숫자가 아닌 값은 400 `INVALID_INPUT`. 쪽 나누기를 쓰는 API는 05·11과 (P1) 48, (P2-E5) 74, (P2-E4) 75·82뿐 (예외: (P1-보완) 59·(P2-E1) 73 주소 검색은 응답에 같은 이름의 `page`·`size`·`totalElements`·`totalPages`를 쓰지만 `size`를 받지 않고 한 쪽 10건 고정이다, 8.11. 14는 전부, 15는 기간, 13·25는 `data`가 배열, 36은 `data.items`) |
 | 목록 검색·정렬·마지막 쪽 (P2-E5, D-101, chagok-docs#335 확정 issuecomment-7396178143) | 기존 쪽 나누기 계약을 넓히기만 한다(빠진 값은 지금과 같게 동작). ① **마지막 쪽 맞춤**: 05·11·48·(P2-E5) 74는 요청 `page`가 마지막 쪽보다 크면 마지막 쪽을 돌려주고 응답 `page`가 실제 쪽이다(결과가 없으면 0쪽·`items: []`. 예전에는 빈 목록). ② **`sort=필드,방향`**(05·48·74): 하나만 받는다. 방향은 `asc`·`desc`(대소문자 무시). `필드`만 주면 그 필드의 기본 방향, `sort`가 없거나 비면 API 기본 정렬, `필드,`처럼 방향 칸이 비면 400. 허용 필드는 각 API 절의 표. 허용하지 않는 필드·방향, 쉼표가 둘 이상이면 400 `INVALID_INPUT` + `fieldErrors[].field = "sort"`(「허용하지 않는 정렬입니다.」). 정렬 값이 없는(null) 행은 방향과 관계없이 맨 뒤, 같은 값은 id 내림차순(48만 예외로 고객 id 오름차순, 8.4). 쪽을 넘겨도 순서는 검색 결과 전체 기준이다. ③ **`totalAll`**(05·48·74 응답): 검색어 `q` 없이 센 그 목록의 전체 수(`includeInactive`는 요청 그대로). 화면이 「데이터 없음」과 「검색 결과 없음」을 가르는 데 쓴다. ④ 11은 ①만(`sort`·`totalAll` 없음). 표시 개수 선택지(10·20·50)는 화면(09) 일이고 서버 `size` 규칙은 위 행 그대로 |
 | 정비소 | 요청에 `shopId`를 받지 않는다. 토큰의 `shop_id`만 쓴다 (I-3) |
 | 공통 오류 | 정비소 API(03~23, 36~52, 그 밖의 P1 정비소 API, P2 정비소 API 62~66·67~73·74·75~84)는 모두 401 `AUTH_REQUIRED`(토큰 없음·만료)·403 `FORBIDDEN`(서비스 관리자 토큰)·500 `INTERNAL_ERROR`가 날 수 있다. P1부터 403 `PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`·`ACCOUNT_INACTIVE`(0.6)도 날 수 있고, 정지된 정비소의 정비소 API는 03을 포함해 모두 403 `SHOP_SUSPENDED`(0.6 1b)가 날 수 있다. 서비스 관리자 API(31~35)는 사장·정비사 토큰이면 403 `FORBIDDEN`(X18). 각 API의 "에러" 줄에는 그 밖의 것만 적는다 |
@@ -67,7 +67,7 @@
 }
 ```
 
-`fieldErrors`는 `INVALID_INPUT`일 때만 채우고(예외: 사업자등록번호 중복 409 `CONFLICT`, 아래 D-104), 그 밖에는 빈 배열. 요청 본문을 읽을 수 없을 때(JSON 형식이 깨졌거나 값의 타입이 맞지 않음. 예: `reservedAt` 형식 오류, `version`이 숫자가 아님)는 400 `INVALID_INPUT`이고 어느 필드인지 알려 주지 않으므로 `fieldErrors`도 빈 배열이다. `details`는 화면이 다음 행동을 안내하는 데 필요한 값만 담는다(`RESERVATION_ACTIVE_EXISTS`·`MECHANIC_SLOT_CONFLICT`, P1 50의 `HAS_ACTIVE_RESERVATION`의 `{ "reservationId": 3 }`, (P2-E4) `INSUFFICIENT_STOCK`의 `{ "partId": 5, "available": 2 }`). 그 밖에는 `null`(43·46·49의 `HAS_ACTIVE_RESERVATION`도 `null`).
+`fieldErrors`는 `INVALID_INPUT`일 때만 채우고(예외: 사업자등록번호 중복 409 `CONFLICT`, 아래 D-104), 그 밖에는 빈 배열. 요청 본문을 읽을 수 없을 때(JSON 형식이 깨졌거나 값의 타입이 맞지 않음. 예: `reservedAt` 형식 오류, `version`이 숫자가 아님)는 400 `INVALID_INPUT`이고 어느 필드인지 알려 주지 않으므로 `fieldErrors`도 빈 배열이다. 「타입이 맞지 않음」에는 숫자·불리언 칸의 문자열(`"0"`, `"true"`, `""`), 문자열 칸의 숫자·불리언, 값 목록(0.4) 칸의 순번 숫자가 들어가며 서버는 바꿔 받지 않는다(chagok-backend#312 API-1). 날짜·일시·시각 칸의 빈 문자열 `""`은 값이 없는 것으로 보아 필수 칸이면 「필수 입력입니다.」 칸 오류다. `details`는 화면이 다음 행동을 안내하는 데 필요한 값만 담는다(`RESERVATION_ACTIVE_EXISTS`·`MECHANIC_SLOT_CONFLICT`, P1 50의 `HAS_ACTIVE_RESERVATION`의 `{ "reservationId": 3 }`, (P2-E4) `INSUFFICIENT_STOCK`의 `{ "partId": 5, "available": 2 }`). 그 밖에는 `null`(43·46·49의 `HAS_ACTIVE_RESERVATION`도 `null`).
 
 (D-104, P2-E1) **사업자등록번호 중복의 409 `CONFLICT`만 예외로 `fieldErrors`를 채운다** — 32·54·68에서 다른 정비소에 등록된 번호면 `fieldErrors: [{ "field": "brn", "reason": "다른 정비소에 등록된 사업자등록번호입니다." }]`. 응답에 그 번호를 가진 정비소의 id·이름은 싣지 않는다. 화면은 이 칸 오류로 사업자등록번호 칸에 문구를 붙인다(32의 사장 아이디 중복 `CONFLICT`는 지금처럼 `fieldErrors` 빈 배열이라 둘을 구분한다).
 
@@ -186,7 +186,7 @@ P2-E1(8.14)이 기존 코드를 쓰는 곳: `CONFLICT` — 32·54·68의 다른 
 
 ### 0.5 연락처 표시
 
-목록 응답(04·05·14·15)의 `phone`은 P0-나머지부터 서버가 마스킹한 값(`010-****-0001`, F-CUS-07). 상세 응답(07·09·17)과 문자 초안(28)의 `phone`은 전체 번호(D-40). 아래 목록 예시 중 05·14·15는 P0-핵심 기준(마스킹 전)이고, 04 예시는 P0-나머지 모양(마스킹 후)이다.
+목록 응답(04·05·14·15)의 `phone`은 P0-나머지부터 서버가 마스킹한 값(`010-****-0001`, F-CUS-07). 상세 응답(07·09·17)과 문자 초안(28)의 `phone`은 전체 번호(D-40). 아래 목록 예시 중 14는 P0-핵심 기준(마스킹 전)이고, 04·05·15 예시는 P0-나머지 모양(마스킹 후)이다.
 
 마스킹 규칙 (D-63 B07, 서버 한 곳): 저장된 값에서 숫자만 센다(하이픈 무시). 숫자를 n자리라 하면
 
@@ -395,7 +395,7 @@ F-NTF-01(아침 알림)은 알림 시간·허용 여부를 브라우저에 저�
 | 50 | — | `{ staffId, active }` (`active`는 항상 `false`) | 정비사 비활성화 (F-STF-01, 사장). 상세 8.1. 에러 `NOT_FOUND`(없는 계정·다른 정비소 계정, X15), `INVALID_STATUS_TRANSITION`(이미 비활성), `HAS_ACTIVE_RESERVATION`(그 정비사가 담당한 유효 예약이 있음, `details.reservationId`), 사장 본인은 400 `INVALID_INPUT`, `FORBIDDEN`. 비활성 정비사는 로그인할 수 없고(`ACCOUNT_INACTIVE`) 36 담당 후보에서 빠진다. **비활성화 전에 받은 토큰으로 부르는 정비소 API도 403 `ACCOUNT_INACTIVE`**(0.6, D-62) |
 | 51 | `{ temporaryPassword }` | 없음 | 정비사 임시 비밀번호 재발급 (F-STF-01, 사장, D-60 A09). 비활성 정비사·사장 계정이 대상이면 400 `INVALID_INPUT`. 상세 8.1 |
 | 52 | `{ termsVersion }` | `{ shopId, termsVersion, acceptedAt }` | 서비스 이용약관 동의 (F-AUTH-04, 사장, D-61). 상세 8.1 |
-| 53 | — | `{ shopId, name, phone, brn, shopAddress }` | 정비소 정보 조회 (F-ADM-01, 서비스 관리자). 상세 8.1 |
+| 53 | — | `{ shopId, name, phone, brn, shopAddress, version }` | 정비소 정보 조회 (F-ADM-01, 서비스 관리자). 상세 8.1 |
 | 54 | `{ name, phone, brn, shopAddress, version }` | 53과 같은 모양 | 정비소 정보 수정 (F-ADM-01, 서비스 관리자, D-70 예외 chagok-docs#296). 사장의 68과 같은 `shop` 행·같은 사업장정보 `version`을 쓴다 — `version`이 다르면 409 `CONCURRENT_MODIFICATION`, 다른 정비소 사업자등록번호면 409 `CONFLICT`, 바뀐 칸은 변경 이력(D-104). 상세 8.1 |
 | 55 | — | 11 `items[]` 한 건 | 방문 한 건 (F-CUS-05, P1-보완, D-99). 사장·정비사. 확인 순서: 형식 400 → 차량 404 → 방문 404. 상세 8.7 |
 | 56 | `{ name, cycleMonths, cycleKm }` | 13의 항목 하나 | 새 항목 추가 (F-ITEM-01, P1-보완, D-100). 사장. `code`는 서버가 `CUSTOM_n`으로 정함, 정비소당 12개(꺼진 항목 포함)까지, 같은 이름은 409 `CONFLICT`. 상세 8.8 |
