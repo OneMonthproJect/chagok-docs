@@ -67,7 +67,7 @@
 }
 ```
 
-`fieldErrors`는 `INVALID_INPUT`일 때만 채우고(예외: 사업자등록번호 중복 409 `CONFLICT`, 아래 D-104), 그 밖에는 빈 배열. 요청 본문을 읽을 수 없을 때(JSON 형식이 깨졌거나 값의 타입이 맞지 않음. 예: `reservedAt` 형식 오류, `version`이 숫자가 아님)는 400 `INVALID_INPUT`이고 어느 필드인지 알려 주지 않으므로 `fieldErrors`도 빈 배열이다. `details`는 화면이 다음 행동을 안내하는 데 필요한 값만 담는다(`RESERVATION_ACTIVE_EXISTS`·`MECHANIC_SLOT_CONFLICT`, P1 50의 `HAS_ACTIVE_RESERVATION`의 `{ "reservationId": 3 }`, (P2-E4) `INSUFFICIENT_STOCK`의 `{ "partId": 5, "available": 2 }`). 그 밖에는 `null`(43·46·49의 `HAS_ACTIVE_RESERVATION`도 `null`).
+`fieldErrors`는 `INVALID_INPUT`일 때만 채우고(예외: 사업자등록번호 중복 409 `CONFLICT`, 아래 D-104), 그 밖에는 빈 배열. 요청 본문을 읽을 수 없을 때(JSON 형식이 깨졌거나 값의 타입이 맞지 않음. 예: `reservedAt` 형식 오류, `version`이 숫자가 아님)는 400 `INVALID_INPUT`이고 어느 필드인지 알려 주지 않으므로 `fieldErrors`도 빈 배열이다. 「타입이 맞지 않음」에는 숫자·불리언 칸의 문자열(`"0"`, `"true"`, `""`), 문자열 칸의 숫자·불리언, 값 목록(0.4) 칸의 순번 숫자가 들어가며 서버는 바꿔 받지 않는다(chagok-backend#312 API-1). 날짜·일시·시각 칸의 빈 문자열 `""`은 값이 없는 것으로 보아 필수 칸이면 「필수 입력입니다.」 칸 오류다. `details`는 화면이 다음 행동을 안내하는 데 필요한 값만 담는다(`RESERVATION_ACTIVE_EXISTS`·`MECHANIC_SLOT_CONFLICT`, P1 50의 `HAS_ACTIVE_RESERVATION`의 `{ "reservationId": 3 }`, (P2-E4) `INSUFFICIENT_STOCK`의 `{ "partId": 5, "available": 2 }`). 그 밖에는 `null`(43·46·49의 `HAS_ACTIVE_RESERVATION`도 `null`).
 
 (D-104, P2-E1) **사업자등록번호 중복의 409 `CONFLICT`만 예외로 `fieldErrors`를 채운다** — 32·54·68에서 다른 정비소에 등록된 번호면 `fieldErrors: [{ "field": "brn", "reason": "다른 정비소에 등록된 사업자등록번호입니다." }]`. 응답에 그 번호를 가진 정비소의 id·이름은 싣지 않는다. 화면은 이 칸 오류로 사업자등록번호 칸에 문구를 붙인다(32의 사장 아이디 중복 `CONFLICT`는 지금처럼 `fieldErrors` 빈 배열이라 둘을 구분한다).
 
