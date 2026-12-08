@@ -29,8 +29,8 @@
 | FU-09 | labeler 워크플로 복구 | 세 레포 | L3 | **완료** — develop 머지(docs `46b7788` · backend `eb48ed0` · frontend `26024ea`) |
 | FU-10 | `settings.json` PowerShell 도구용 deny·ask | 세 레포 | L3 | **완료** — develop 머지(docs `d8b7ee1` · backend `5a3418e` · frontend `7aa6d4d`). 남은 훅 검토는 FU-11 |
 | FU-11 | `settings.json` PreToolUse 훅 검토 | docs | L3 | 보류 — FU-10 검토 때 남은 작업 함께 확인 |
-| FU-12 | API 12 요청 키(`requestKey`)·V13 `visit_request_key`·프론트 연동 (D11) | backend·frontend·docs | L3 | **후속 이관 요청 — PM 승인 대기**(PM 기존 결정은 「이번 릴리스 동결 예외로 포함」). 설계 확정, 코드 0. 운영 배포 전 필수 |
-| FU-13 | 토큰 shopId·role과 DB 대조 (B2-2 F1) | backend·docs | L3 | **후속 이관 요청 — PM 승인 대기**(PM 기존 결정은 「이번 릴리스 포함」). 설계 확정, 코드 0. 운영 배포 전 필수 |
+| FU-12 | API 12 요청 키(`requestKey`)·V13 `visit_request_key`·프론트 연동 (D11) | backend·frontend·docs | L3 | **후속 이관 — [PM 승인 #7513190916](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7513190916)**(기존 「동결 예외로 포함」을 이관으로 바꿈). 설계 확정, 코드 0. 운영 배포 전 필수 |
+| FU-13 | 토큰 shopId·role과 DB 대조 (B2-2 F1) | backend·docs | L3 | **후속 이관 — [PM 승인 #7513190916](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7513190916)**(기존 「이번 릴리스 포함」을 이관으로 바꿈). 설계 확정, 코드 0. 운영 배포 전 필수 |
 | FU-14 | 운영 배포 전 보안·인프라 (F3 토큰 무효화, SEC-1 B, SEC-2·SEC-3, HTTPS, Flyway 미래 버전 차단, F2) | backend·infra·docs | L3 | 후속 — 결정된 것은 D-106 ⑦·#410 PM 결정 그대로. **운영 배포 전 필수**(SEC-1 B·SEC-2·F2는 권장) |
 | FU-15 | 동시성 심화 검증 (전체 규모·혼합 부하·변이 검출력·재현 안 된 교착 후보) | backend | — (검증) | 동결 뒤 RC SHA 기준 실행 승인됨(#410 #7509023649) — 미실행 |
 | FU-16 | 교착 1213·잠금 대기 초과 1205 응답 500 → 409 | backend·docs | L2 | 후속 결정 — 이번 릴리스는 500 유지(PM 9(a7) 안 A) |
@@ -162,7 +162,7 @@ M4 코드 동결(2026-12-08 17:43) 뒤 남은 개발·검증·운영 준비 항�
 | 1. ID·제목 | FU-12 · 정비 저장(12) 멱등 요청 키 `requestKey` + 새 표 `visit_request_key`(V13) + 프론트 같은 키 재사용 |
 | 2. 관련 이슈·PR | 계약 요청 chagok-docs#410 [#7508043123 1장](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7508043123)(12개 항목) · 계약 확정 [PM 결정 #7508926347 2장 1번](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7508926347)·조건 #7507119507 · 결함 FE3-3(2회차) · 프론트 완화 chagok-frontend#316 · FU-03 참고 행 · 대표 이슈 chagok-backend#312·chagok-frontend#315 |
 | 3. 현재 상태 | **계약은 PM이 확정했다(12개 항목). 코드·문서 변경은 0이다.** 2026-12-08 설계 조사까지 하고 멈췄다. 커밋·PR은 없다. 빈 브랜치는 지웠다 |
-| 4. 이관 사유 | 새 표(V13)와 docs·BE·FE 세 PR이 함께 바뀌고 L3 DB 리뷰·빈 DB 설치·동시성 시험이 필요하다. 프로젝트 종료(코드 동결·최종 릴리스)를 우선해 이번 릴리스에서 빼자고 요청한다 — **PM 승인 대기**([#7513145200](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7513145200)) |
+| 4. 이관 사유 | 새 표(V13)와 docs·BE·FE 세 PR이 함께 바뀌고 L3 DB 리뷰·빈 DB 설치·동시성 시험이 필요하다. 프로젝트 종료(코드 동결·최종 릴리스)를 우선해 이번 릴리스에서 뺀다 — [PM 승인 #7513190916](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7513190916)(요청 [#7513145200](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7513145200)) |
 | 5. 영향·잔여 위험 | 12는 요청마다 새 `visitKey`를 만든다(비멱등). 저장이 서버에서 끝난 뒤 응답만 끊긴 상태에서 사용자가 확인 대화상자의 「그래도 저장」을 고르면 `STOCK` 재고가 두 번 빠질 수 있다(FE3-3 알려진 한계, 3회차에서 27→26 재현). 이때 같은 방문 기록도 두 번 생긴다.<br>FE#316으로 자동 재전송은 없다. 응답이 없으면 11로 저장 여부를 먼저 보여 주고, 다시 저장하려면 확인 대화상자를 거친다. 잘못 빠진 재고는 81 입고로 바로잡을 수 있다.<br>**방문 기록 중복·재고 이중 차감(데이터 정합성)은 남는다.** 다른 정비소 노출은 없다 |
 | 6. 우선순위·심각도 | 우선순위 **높음** · 심각도 **중간**(데이터 정합성, 사용자가 확인한 뒤에만 생김) |
 | 7. 구현 방향 | PM 확정 12개 항목 그대로 구현한다.<br>• 처리 순서(`saveVisit` 트랜잭션 안): 차량 소유 404 → 키 형식 400(서비스에서 확인, DTO `@Pattern`을 쓰면 404보다 먼저 나와 순서가 어긋남) → `(shop_id, request_key)` 조회 → 해시가 같으면 처음 결과 200, 다르면 409 `CONFLICT`(`fieldErrors` `requestKey`) → 키가 없으면 지금 흐름 + 기록 저장 직전에 키 행 `saveAndFlush`<br>• 동시 요청: 트랜잭션 없는 얇은 빈이 UNIQUE 위반(V13 제약 이름)을 잡아 새 읽기 트랜잭션에서 다시 조회한다. 판정 방식은 `MessageTemplateService.isFirstSaveRace`와 같다. `saveVisit`에 `NOT_SUPPORTED`는 쓰지 않는다(바깥 트랜잭션 시험이 깨짐)<br>• 해시: 경로 `vehicleId` + `requestKey`를 뺀 DTO를 Jackson으로 직렬화한 값의 SHA-256<br>• 영향 파일: `VisitSaveRequest`·`VisitSaveController`·`MaintenanceService` 생성자. 직접 생성하는 시험 4개(`MaintenanceEditServiceTest`·`MaintenanceSaveServiceTest`·`MaintenanceServiceTest`·`VisitPartsServiceTest`)도 함께 고친다<br>• 문서: 08-04 12(요청·오류, 「`visitKey`는 요청마다 새로」 문장), 08-07 「비멱등」 문장, 07 새 표·격리 I-xx·V13, 13<br>• 프론트: 저장 시도마다 UUID 1개를 만들고, 응답 없음 뒤 다시 저장하면 같은 키를 쓴다. `types.ts`·`api.ts`·mocks는 08과 같게 |
@@ -178,12 +178,12 @@ M4 코드 동결(2026-12-08 17:43) 뒤 남은 개발·검증·운영 준비 항�
 | 1. ID·제목 | FU-13 · 인증 필터에서 토큰의 shopId·role을 staff 행과 비교해, 다르면 401 `AUTH_REQUIRED` |
 | 2. 관련 이슈·PR | 요청 chagok-docs#410 #7507336466·[#7508043123 2장](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7508043123) · [PM 결정 #7508926347 2장 2번](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7508926347)(이번 릴리스 포함 승인 → 이관 요청) · 결함 B2-3 · 대표 이슈 chagok-backend#312 |
 | 3. 현재 상태 | **설계는 끝났고 코드·문서 변경은 0이다.** 2026-12-08 조사까지 하고 멈췄다. 커밋·PR은 없다 |
-| 4. 이관 사유 | 인증 L3 변경이라 401·403·EndpointGuardTest·A4 권한·격리 전체 재실행이 필요하다. 프로젝트 종료를 우선해 이번 릴리스에서 빼자고 요청한다 — **PM 승인 대기**([#7513145200](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7513145200)) |
+| 4. 이관 사유 | 인증 L3 변경이라 401·403·EndpointGuardTest·A4 권한·격리 전체 재실행이 필요하다. 프로젝트 종료를 우선해 이번 릴리스에서 뺀다 — [PM 승인 #7513190916](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7513190916)(요청 [#7513145200](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7513145200)) |
 | 5. 영향·잔여 위험 | 정상 운영에서는 토큰 값과 DB 값이 언제나 같아 영향이 없다.<br>위험이 생기는 조건: ① DB 복원·롤백 뒤 같은 staff id가 다른 정비소·역할의 직원에게 다시 쓰임 ② 역할 강등·소속 변경이 옛 토큰에 반영되지 않음(B2-3).<br>①은 GUIDE 06(chagok-docs#411)의 「복원 뒤 `JWT_SECRET` 교체」가 옛 토큰을 모두 401로 만들어 막는다. ②는 지금 역할·소속을 바꾸는 API가 없어 생기지 않는다.<br>3회차 A4: 권한 336칸 우회 0, 위조·만료·`alg:none` 토큰 401 |
 | 6. 우선순위·심각도 | 우선순위 **높음** · 심각도 **중간**(조건부, 인증) |
 | 7. 구현 방향 | 추가 쿼리 없음.<br>• `AccountStatusService.read`가 이미 읽는 staff 행으로 비교한다. 인자를 `AccountStatusReader.read(long)`에서 `read(LoginStaff)`로 바꾸고, `AccountStatusFilter`도 그에 맞춘다<br>• `AccountStatusService`: 행 없음 확인 직후, 정비소 조회 전에 `shopId`·`role`이 다르면 `NOT_FOUND`(→ 401 `AUTH_REQUIRED`). 정지 → 비활성 → 임시 비밀번호 → 약관 → 사업장정보 순서는 그대로다<br>• 새 ErrorCode는 만들지 않는다. 로그에 토큰을 남기지 않는다<br>• 문서: 08 0.6 1번, 11 3.3.1, 13 |
 | ❓ 착수 전 결정 | ① 불일치 401의 감사 로그를 `STATUS_BLOCKED/AUTH_REQUIRED`로 묶을지(추천: 묶음, 새 값 없음) ② 11 3.3.1 `AccountStatus` 목록에 빠진 `SHOP_SUSPENDED`·`SHOP_PROFILE_REQUIRED`(B2-10)를 함께 고칠지 |
-| 8. 승인·담당 | PM 승인됨(포함 → 이관은 승인 요청 중). **인증 L3 리뷰**(작성자가 아닌 사람), 형상관리 dyk816 |
+| 8. 승인·담당 | PM 승인됨(포함 → 이관도 [PM 승인 #7513190916](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7513190916)). **인증 L3 리뷰**(작성자가 아닌 사람), 형상관리 dyk816 |
 | 9. 완료 기준 | `AccountStatusServiceTest`(shopId·role 불일치 → `NOT_FOUND`, 정지·비활성보다 먼저) · `AccountStatusFilterTest` · `AccountStatusDbTest` · `AccountFlowDbTest`(정상 200, 다른 정비소 토큰 401, 역할 바꾼 토큰 401, staff id 재사용 뒤 03·04·05 401) · EndpointGuardTest · A4 t1·t3·t5·t6 재실행 회귀 0 |
 | 10. 운영 배포 전 필수 | **예** |
 
