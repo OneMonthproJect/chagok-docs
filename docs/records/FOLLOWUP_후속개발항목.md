@@ -3,30 +3,32 @@
 > 이번 릴리스(M4 기능 동결, 2026-12-08 13:00)에 넣지 않고 후속으로 넘기는 개발·안정화·문서·설정 항목을 한곳에 모은다. 자세한 과정은 각 「근거」 링크를 본다. 이 문서는 **목록**이다. 착수 승인이 아니다.
 
 상태: 작성 중 — 2026-12-08 첫 정리(chagok-docs#336). 항목을 시작하거나 끝내면 그 PR에서 이 표의 「상태」를 고친다.
-기준 시점: develop — chagok-docs `f61f7d6` · chagok-backend `bd2a2b5` · chagok-frontend `15ce8b5`.
+기준 시점: develop — chagok-docs `2efb582` · chagok-backend `bd2a2b5` · chagok-frontend `15ce8b5` (2026-12-08 12시 무렵).
+승인: 동결 뒤 진행 원칙 1~12는 PM이 승인했다([chagok-docs#315 PM 승인](https://github.com/OneMonthproJect/chagok-docs/issues/315), 2026-12-08 11:54 KST). 동결 뒤에는 새 기능·기능 확장 없이 정식 통합검증 → 결함 수정 → 재검증 → 전체 회귀만 한다.
 
 ## 0. 읽는 법
 
 - 범위는 00이 정한다. P2·Non-goal 항목은 00·13에 결정이 있어야 착수한다(D-70).
 - 기능 동결 뒤에는 **결함 수정·안정화만** `fix/` 브랜치로 한다. 새 기능·기능 확장은 이 문서에 남겨 두고 다음 개발 단계에서 정한다.
 - 등급(L0~L3)은 `ai-rules.md` 「작업 등급」 기준의 예상치다. 착수할 때 다시 판정한다.
-- 「승인 대기」 항목의 PR은 임의로 닫지 않는다. 반영할지는 PM과 형상관리자가 정한다.
+- 「승인 대기」 항목의 PR은 임의로 닫지 않는다. 반영할지는 PM과 형상관리자가 정하고, 동결 뒤 반영 예외(CONTRIBUTING 9장 「동결 뒤 `fix/`·`docs/`만」과 `chore/` 브랜치) 여부를 함께 적는다(#315 PM 승인).
+- 「후속」은 이번 안정화 단계에서 하지 않는다는 뜻이 아니다. 정식 통합검증·독립 코드 리뷰에서 결함으로 확인되면 승인을 받아 이번 단계에서 `fix/`로 고칠 수 있다.
 
 ## 1. 요약
 
 | ID | 항목 | 레포 | 예상 등급 | 상태 |
 |---|---|---|---|---|
-| FU-01 | P2-E4 재고 2단계(호환 부품·신청·발주·수량 분석) | backend·frontend·docs | L2~L3 | 후속 이관 (PM 확인 대기) |
+| FU-01 | P2-E4 재고 2단계(호환 부품·신청·발주·수량 분석) | backend·frontend·docs | L2~L3 | 후속 이관 확정 (D-108) |
 | FU-02 | 로그인 01·02 BCrypt가 DB 커넥션을 쥔 채 실행됨 | backend | L3 | 착수 조건 미충족 |
 | FU-03 | E4 사후 리뷰 minor 4건과 참고 2건 | backend | L2 | 후속 |
 | FU-04 | 요청 중 입력 잠금 남은 곳·포커스 복귀 | frontend | L1 | 후속 |
-| FU-05 | chagok-frontend#163 CodeRabbit 미룸 12건·재확인 5건 | frontend | L1 | 미룸 12 / 재확인 5 (형상관리자 답글) |
+| FU-05 | chagok-frontend#163 CodeRabbit 미룸 12건·재확인 5건 | frontend | L1 | 미룸 12 / 재확인 5 (형상관리자 답글), 독립 코드 리뷰에서 다시 봄 |
 | FU-06 | 08 8.3 API 28 응답 예시 `text` 형식 | docs | L1 | 후속 |
 | FU-07 | 프론트 개선 2회차 문서 반영, D-91 ⑤ 결정 | docs | L2 | 진행 중 (열어 둠) |
-| FU-08 | 01~12 문서·구현 전수 대조 문서 PR 4건 | docs | L1~L2 | 최종 문서 단계까지 열어 둠 |
-| FU-09 | labeler 워크플로 복구 | 세 레포 | L3 | 승인 대기 |
-| FU-10 | `settings.json` PowerShell 도구용 deny·ask | 세 레포 | L3 | 승인 대기 |
-| FU-11 | `settings.json` PreToolUse 훅 검토 | docs | L3 | 보류 |
+| FU-08 | 01~12 문서·구현 전수 대조 문서 PR 4건 | docs | L1~L2 | 2건 머지(#396·#399), 2건 최종 문서 단계까지 열어 둠 |
+| FU-09 | labeler 워크플로 복구 | 세 레포 | L3 | 승인 대기 — 이번 안정화 단계에서 검토·해결 목표 |
+| FU-10 | `settings.json` PowerShell 도구용 deny·ask | 세 레포 | L3 | 승인 대기 — 이번 안정화 단계에서 검토·해결 목표 |
+| FU-11 | `settings.json` PreToolUse 훅 검토 | docs | L3 | 보류 — FU-10 검토 때 남은 작업 함께 확인 |
 
 ## 2. 기능 (범위 이관)
 
@@ -36,8 +38,8 @@
 |---|---|
 | 내용 | 호환 부품, 부품 신청, 발주, 수량 분석 |
 | 이번 릴리스에 들어간 것 | 재고 1단계(API 75~82)와 정비 사용 차감(12 `parts`·83·84). 08·07 반영은 chagok-docs#400·#407 |
-| 결정 | chagok-docs#397 「결정 결과(안)」 (가)안이다. 이번 릴리스와 M4 동결 범위에서 뺀다. API 번호(85 이후)·표·화면은 지금 예약하거나 만들지 않는다 |
-| 남은 확인 | PM 확인 3건: ① (가)안 확정 ② chagok-backend#235·chagok-frontend#223을 닫을지, 2단계만 남겨 열어 둘지 ③ 13 changelog 기록 여부 |
+| 결정 | **D-108** (PM 승인 2026-12-08 11:29 KST, chagok-docs#397 「결정 결과」). 이번 릴리스와 M4 동결 범위에서 뺀다. 85 이후 API 번호·표·V번호·화면은 지금 예약하거나 만들지 않는다. 1~5번 선택지는 정하지 않은 채 후속 착수 때 다시 결정하고, 외부 주문·결제·자동 발주·금액 제외(D-98·D-101 ②)는 그대로다. 00 반영: develop 00 P2-E4 행, 문서 PR chagok-docs#408 |
+| 남은 확인 | chagok-backend#235·chagok-frontend#223: 1단계와 정비 사용 차감 완료, 2단계 후속 이관을 이슈에 기록한 뒤 형상관리자와 합의해 닫는다 |
 | 착수 조건 | 다음 개발 단계에서 chagok-docs#397 결정 1~n을 다시 연다 |
 | 근거 | chagok-docs#397 · chagok-backend#235 · chagok-frontend#223 · chagok-docs#336(dyk816 E4 사후 리뷰) |
 
@@ -77,7 +79,7 @@ chagok-frontend#312(정비소 개설·정비사 재발급 입력 잠금) 리뷰�
 
 ### FU-05 chagok-frontend#163 CodeRabbit 미해결 지적
 
-20건 모두 Minor이고 머지를 막는 것은 0건이다(D-47). 분류는 수정함 2(chagok-frontend#312), 이미 반영 1(chagok-frontend#295), 재확인 5, 미룸 12, 반영 안 함 0이다. 스레드별 답글은 형상관리자가 단다. 처리 기록은 [CodeRabbit 리뷰 기록](DEV_REVIEW_CodeRabbit.md)에 남긴다.
+20건 모두 Minor이고 머지를 막는 것은 0건이다(D-47). 2026-12-08 릴리스 PR에서 CodeRabbit 전체 리뷰를 다시 부르면 PR 파일 수 한도(300개)로 실행되지 않는다(backend 548·frontend 518개). 미실행을 통과로 적지 않고, 독립 전체 코드 리뷰·정식 통합검증·사람의 교차 승인으로 보완한다. 아래 미룸·재확인 항목도 그 리뷰에서 다시 본다. 분류는 수정함 2(chagok-frontend#312), 이미 반영 1(chagok-frontend#295), 재확인 5, 미룸 12, 반영 안 함 0이다. 스레드별 답글은 형상관리자가 단다. 처리 기록은 [CodeRabbit 리뷰 기록](DEV_REVIEW_CodeRabbit.md)에 남긴다.
 
 **미룸 12건** (파일 경로는 chagok-frontend 루트 기준, 번호는 분류표 번호)
 
@@ -112,7 +114,7 @@ chagok-frontend#312(정비소 개설·정비사 재발급 입력 잠금) 리뷰�
 
 ### FU-08 01~12 문서 전수 대조 (chagok-docs#195)
 
-chagok-docs#394(08 도메인별 하위 명세 분리)·#396(공식 문서 완결성 1차)·#398(STARTER 재작성)·#399(ai-rules P2 예외 원문 위치)는 최종 문서 단계까지 열어 둔다. 기능 동결 뒤 최종 문서를 고칠 때 함께 정리한다.
+chagok-docs#396(공식 문서 완결성 1차)·#399(ai-rules P2 예외 원문 위치)는 2026-12-08 develop에 머지됐다(PM). #394(08 도메인별 하위 명세 분리)·#398(STARTER 재작성)과 chagok-docs#195는 최종 문서 단계까지 열어 둔다. main 병합 뒤 최종 문서를 고칠 때 함께 정리한다.
 
 ## 5. 설정·CI (승인 대기)
 
@@ -123,7 +125,7 @@ chagok-docs#394(08 도메인별 하위 명세 분리)·#396(공식 문서 완결
 | 증상 | 세 레포 `labeler` 워크플로가 `startup_failure`다. `pull_request_target`이 기본으로 막힌 뒤(2026-12-02~) 생긴 문제다. 필수 검사는 아니다 |
 | PR | chagok-docs#403 · chagok-backend#308 · chagok-frontend#308 (모두 Draft) |
 | 이슈 | chagok-docs#402 · chagok-backend#307 · chagok-frontend#307 |
-| 상태 | 승인 대기. CI 변경(L3)이라 형상관리자 리뷰를 받아야 한다. 동결 뒤 develop에 머지하면 해당 레포의 릴리스 후보 SHA가 바뀌므로, CodeRabbit과 검증을 다시 돌려야 한다 |
+| 상태 | 승인 대기. PM은 반영 여부를 아직 정하지 않았다(#315, 동결 뒤 반영 예외와 함께 정함). 닫지 않고 eunjung01230이 GitHub 정책 변경·`pull_request` 트리거의 실제 동작·fork PR 권한 차이·최소 권한을 검토해 이번 안정화 단계에서 해결하는 것을 목표로 한다(PAT 추가·권한 확대 없음). CI 변경(L3)이라 형상관리자 리뷰를 받아야 한다. 반영하면 그 레포의 릴리스 후보 SHA가 바뀌어 검증을 다시 돌린다. 반영하지 않으면 판단 근거와 남는 위험을 이 문서와 이슈에 적는다 |
 
 ### FU-10 PowerShell 도구용 deny·ask
 
@@ -132,7 +134,7 @@ chagok-docs#394(08 도메인별 하위 명세 분리)·#396(공식 문서 완결
 | 내용 | `.claude/settings.json`에 PowerShell 도구용 deny·ask 패턴을 추가하고, GUIDE 19.1을 실제 동작에 맞춘다 |
 | PR | chagok-docs#404 · chagok-backend#309 · chagok-frontend#310 (모두 Draft) |
 | 이슈 | chagok-docs#178 |
-| 상태 | 승인 대기(L3, 형상관리자 리뷰). 반영하면 FU-09처럼 릴리스 후보 SHA가 바뀐다 |
+| 상태 | 승인 대기(L3, 형상관리자 리뷰). PM은 반영 여부를 아직 정하지 않았다. eunjung01230이 Bash·PowerShell deny·ask와 실제 실행 결과, auto 모드의 commit·push·tag 승인, 보호 브랜치 push·force push 차단, 간접 실행·옵션 순서 우회, 정상 명령의 불필요한 차단, `gh repo rename/edit` 통제 필요성, 세 레포 일관성을 검토해 이번 안정화 단계에서 해결하는 것을 목표로 한다(chagok-docs#177·#178 남은 작업 포함). 반영하면 FU-09처럼 릴리스 후보 SHA가 바뀐다. 반영하지 않으면 근거와 남는 위험을 적는다 |
 
 ### FU-11 PreToolUse 훅 검토
 
