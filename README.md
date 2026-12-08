@@ -53,7 +53,8 @@ bash chagok-docs/scripts/setup-workspace.sh OneMonthproJect   # 나머지 두 �
 
 ```text
 chagok-docs/
-├── docs/            기획·설계 문서 (00~13, etc/)
+├── docs/            기획·설계 문서 00~13 + 문서 지도 README.md
+│                    guide/ 안내 · quality/ 테스트·점검 · planning/ 기획 원본·조사 · legal/ 약관 초안 · records/ 개발 기록 · etc/STARTER/ 시작 안내
 ├── .github/         문서·결정 이슈 템플릿, PR 템플릿, 자동 검사, 라벨, CODEOWNERS
 ├── .claude/
 │   ├── settings.json   이 레포에서 쓰는 AI 권한 설정
@@ -72,10 +73,12 @@ chagok-docs/
 |---|---|
 | 기준 문서 | 00 PRD · 04 기능명세서 · 07 ERD · 08 API |
 | 계속 수정 | 12 백로그 · 13 변경 이력 |
-| 나머지 | 01 문제 정의 · 02 흐름 · 03 요구사항 · 05 정책 · 06 권한 · 09 화면 · 10 연결표 · 11 아키텍처 · etc/ |
-| 개발 기록 (etc/) | TEST 테스트명세서(실행 결과·통합검증) · DEV_REVIEW_CodeRabbit · DEV_REVIEW_트러블슈팅 · AI_USAGE(하루 단위 통합) |
+| 나머지 공식 문서 | 01 문제 정의 · 02 흐름 · 03 요구사항 · 05 정책 · 06 권한 · 09 화면 · 10 연결표 · 11 아키텍처 |
+| 안내·기록 | `guide/` GUIDE · `quality/` TEST 테스트명세서·점검 보고 · `planning/` 기획안 v15·조사 · `legal/` 약관·처리방침 초안 · `records/` AI_USAGE·CodeRabbit·트러블슈팅 · `etc/STARTER/` |
 
-문서 간 ID(기능 F-xx, 화면 S-xx, API 번호, 테이블명)는 00·04·07·08을 기준으로 맞춥니다. 처음 보는 팀원은 `docs/etc/GUIDE_레포구조_협업규칙_AI스킬안내.md`부터 읽습니다.
+문서 목록·각 문서의 책임·「이럴 땐 이 문서」·옛 경로 대응표는 **[`docs/README.md`](docs/README.md)** 에 있습니다.
+
+문서 간 ID(기능 F-xx, 화면 S-xx, API 번호, 테이블명)는 00·04·07·08을 기준으로 맞춥니다. 처음 보는 팀원은 `docs/guide/GUIDE_레포구조_협업규칙_AI스킬안내.md`부터 읽습니다.
 
 ## 작업할 때마다
 
