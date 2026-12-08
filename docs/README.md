@@ -33,6 +33,7 @@
 | 레포 최상위 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) | 브랜치·이슈·커밋·PR·리뷰·릴리스·형상관리 규칙 (세 레포 공통 원본) |
 | 레포 최상위 | [`CONVENTIONS.md`](../CONVENTIONS.md) | 백엔드·프론트 코드 구조 규칙 |
 | `guide/` | [GUIDE 레포 구조 · 협업 규칙 · AI 스킬 안내](guide/GUIDE_레포구조_협업규칙_AI스킬안내.md) | 처음 합류했을 때, 규칙의 이유와 사용법을 알고 싶을 때 |
+| `guide/` | [GUIDE 06 운영 백업·복원·롤백](guide/GUIDE_06_운영_백업복원_롤백.md) | 배포·업그레이드 전 백업, 문제가 생겨 되돌릴 때(운영 배포 전 필수, B2-5) |
 | `etc/STARTER/` | [STARTER](etc/STARTER/) 00~08, `PERSONAL/` 팀원별 안내 | 새 PC·새 세션에서 바로 시작할 때. 00~02·07·08은 착수 당시 기록을 포함한다 |
 
 ## 3. 기록 (보존 자료)
