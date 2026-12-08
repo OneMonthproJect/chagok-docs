@@ -76,9 +76,9 @@ query($owner:String!,$repo:String!,$n:Int!){
 - 수정: 정비소 격리(shop_id) 누락, cycle 규칙 위반, 실행 오류, 보안, 08 명세와 불일치
 - 미룸: 이름 짓기, 리팩터링, 작은 성능 개선 등 시연에 영향 없는 것
 - 반영 안 함: 기획 결정과 충돌하는 제안 (근거 문서 절을 함께 적는다)
-CodeRabbit은 코드 레포에만 있으므로 `chagok-backend`·`chagok-frontend` 릴리스 PR 각각에 실행한다. 분류 결과를 chagok-docs `docs/etc/DEV_REVIEW_CodeRabbit.md` 표(레포 칸 포함)에 붙일 수 있는 줄로도 준다. CodeRabbit 리뷰는 머지 차단 조건이 아니다(D-47). 지적마다 수정·미룸·반영 안 함 분류와 답글이 있는지 보고, 실제 오류·보안·데이터 손상·정비소 격리 위반이 남아 있으면 막는 항목으로 올린다. 최종 판단은 형상관리자.
+CodeRabbit은 코드 레포에만 있으므로 `chagok-backend`·`chagok-frontend` 릴리스 PR 각각에 실행한다. 분류 결과를 chagok-docs `docs/records/DEV_REVIEW_CodeRabbit.md` 표(레포 칸 포함)에 붙일 수 있는 줄로도 준다. CodeRabbit 리뷰는 머지 차단 조건이 아니다(D-47). 지적마다 수정·미룸·반영 안 함 분류와 답글이 있는지 보고, 실제 오류·보안·데이터 손상·정비소 격리 위반이 남아 있으면 막는 항목으로 올린다. 최종 판단은 형상관리자.
 
-**E-2. 테스트 기록** — 세 레포 develop의 최신 CI 결과(`gh run list --branch develop`)를 확인한다. ❌가 있으면 판정은 보류다. 작업 요약의 "건너뜀(검증 안 됨)" 수도 그대로 옮긴다(통과로 세지 않음). 이번 릴리스 기준 T-xx·R-xx·X-xx 통과 여부를 chagok-docs `docs/etc/TEST_테스트명세서.md`의 결과 칸에 붙일 수 있는 줄로 준다(실행하지 못했으면 "미실행").
+**E-2. 테스트 기록** — 세 레포 develop의 최신 CI 결과(`gh run list --branch develop`)를 확인한다. ❌가 있으면 판정은 보류다. 작업 요약의 "건너뜀(검증 안 됨)" 수도 그대로 옮긴다(통과로 세지 않음). 이번 릴리스 기준 T-xx·R-xx·X-xx 통과 여부를 chagok-docs `docs/quality/TEST_테스트명세서.md`의 결과 칸에 붙일 수 있는 줄로 준다(실행하지 못했으면 "미실행").
 
 **F. 빈 DB 실행 확인 순서** (형상관리자가 직접)
 1. 세 레포 develop을 새로 clone(또는 `git clean -xfd` 후) → 빈 MySQL DB
