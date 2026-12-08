@@ -212,7 +212,7 @@ src/
 - feature끼리 import하지 않는다. 두 feature가 한 화면에 필요하면 `pages`에서 합친다(백엔드 `screen`과 같은 생각).
 - 상태(미확인/여유/임박/도래)는 서버가 준 값을 그대로 보여 준다. 프론트에서 날짜로 다시 계산하지 않는다.
 - 저장 버튼은 요청 중 비활성(두 번 누르기 방지 — 차량번호 중복을 막지 않는 기획이라 특히 필요).
-- **새로 만드는 조회 훅의 모양 (D-91)**: ① `useEffect` 안에서 요청하고 정리 함수에서 `current = false`(늦은 응답 무시) ② 반환은 `{ status, data, error, reload }`, 404는 `status: 'notFound'` ③ 다시 불러오는 동안 이전 `data`를 둘지는 화면이 정한다 ④ 실패해도 자동 재전송 없음, `reload`는 사람이 누를 때만(05 POL-125) ⑤ 공통 훅·라이브러리로 묶지 않는다(11장 3번). 기존 `requestRef` 방식 훅 4개는 그대로 둔다.
+- **새로 만드는 조회 훅의 모양 (D-91)**: ① `useEffect` 안에서 요청하고 정리 함수에서 `current = false`(늦은 응답 무시) ② 반환은 `{ status, data, error, reload }`, 404는 `status: 'notFound'` ③ 다시 불러오는 동안 이전 `data`를 둘지는 화면이 정한다 ④ 실패해도 자동 재전송 없음, `reload`는 사람이 누를 때만(05 POL-125) ⑤ 공통 훅·라이브러리로 묶지 않는다(11장 3번). **예외 한 곳(D-109)**: 서버 상태 캐시(TanStack Query)는 설정을 `shared/api/queryClient.ts` 한 곳에 두고, 적용은 고객 검색 훅 `useCustomerSearch`(API 05 — S-05 목록·차량 고르기)만이다. `staleTime` 30초·`gcTime` 5분, 자동 재시도·포커스·재연결 때 다시 받기 없음(05 POL-125), 쓰기 성공 때 전부 무효화(`client.ts` `onWriteSuccess`), 로그인·로그아웃·계정 전환(다른 탭 포함) 때 전부 비움, 메모리에만 둔다. 다른 훅으로 넓히려면 새 `결정` 이슈. 기존 `requestRef` 방식 훅 4개는 그대로 둔다.
 
 ### Mock (프론트 개발용, 2026-11-23 chagok-docs#58)
 
@@ -328,7 +328,7 @@ ESLint로 고정 (`eslint.config.js`에 추가, `@/` = `src/` 별칭 전제):
 | P1 정비소 개설·정지 | 개설: 새 `screen/admin` + `shop.api`·`account.api`·`item.api` 생성 메서드(D-74). 정지: `domain/shop` 내부. + SecurityConfig 규칙 1줄 | 추가 위주 + 1줄 |
 | P1 정비소별 항목 설정 화면 | `item` 내부 + 화면 1개 | item만 |
 | P1 고객·정비사 비활성화·삭제·익명화 | 새 `screen/lifecycle` + `customer.api`·`account.api` 쓰기 메서드 + `reservation.api`·`maintenance.api` 조회 메서드 + 익명화 때 연락 기록 메모를 비우는 `contact.api` 쓰기 메서드 한 개(D-74, chagok-backend#155) | 새 패키지 + 추가 위주 |
-| P2 (기본은 착수하지 않음, D-70. D-96이 M3 뒤 PM이 승인한 A·B만 개정) | 이후 별도 프로젝트용 참고: 상세 기획안 13장 「추가할 것」 기준. 새 패키지·새 마이그레이션 위주 | 해당 없음 |
+| P2 (기본은 착수하지 않음, D-70. M3 뒤 PM이 승인한 A·B(D-96)·P2 확장 E1~E6(D-101)만 개정 — 00 3.5) | 이후 별도 프로젝트용 참고: 상세 기획안 13장 「추가할 것」 기준. 새 패키지·새 마이그레이션 위주 | 해당 없음 |
 
 ---
 
