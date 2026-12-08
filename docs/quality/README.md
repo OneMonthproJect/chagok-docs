@@ -23,17 +23,18 @@
 | 원본 (상대 경로) | 자료 종류 | 레포 | 시점 · 대상 SHA | 근거 이슈·PR | 분류 | Git 저장 위치 | 판단 근거 |
 |---|---|---|---|---|---|---|---|
 | `최종_통합검증/14_최종검증_종합결과/` | 동결 선언·최종 문서 체크리스트 | 세 레포 | 12-08 · BE `4fcb0ee` FE `309519c` docs `ea2a12b` | chagok-docs#410 | A | 이 폴더 FINAL, 13 changelog, 문서 PR chagok-docs#415 | 최종 결과의 요약본 |
-| `최종_통합검증/00`~`13` (영역별 README·로그·스크린샷) | 1~3회차 검증 원본 | 세 레포 | 12-08 · 위 SHA | #410·BE#312·FE#315 | B | FINAL 4·6장 | 수치만 옮김. 스크린샷 약 200장·로그는 크고 시드 계정·연락처가 보임 |
-| `최종_통합검증/10_성능_및_코드품질/05_전체_비교/` | A·B·C·D 비교표·그래프 | BE·FE | 12-08 · C `bd2a2b5`/`cf6dfc8`, D `4fcb0ee`/`309519c` | #410 | A | BE·FE `docs/performance/` (README + CSV) | 작은 CSV로 재현 가능한 값 |
+| `최종_통합검증/00`~`13` (영역별 README·로그·스크린샷) | 1~3회차 검증 원본 | 세 레포 | 12-08 · 위 SHA | #410·BE#312·FE#315 | B | FINAL 4·6장 | 수치만 옮김. 로그는 크고 시드 계정·토큰 흔적이 있음 |
+| `최종_통합검증/05_Frontend_기능/*_3회차_*.png` 중 19장 | 동결 SHA 실제 화면 캡처 | FE·BE | 12-08 3회차 · BE `4fcb0ee` FE `309519c` | #410 | A | FE `docs/screenshots/final-2026-12-08/`(19장 + 설명), FE·BE README 「실제 화면」 | 화면마다 대표 1~3장(1440×900, 약 2.5MB). 가상 데이터만 — 실제 기관명·사업자등록번호가 보이는 S-10 정비소 목록 등은 제외. 나머지 약 180장은 D |
+| `최종_통합검증/10_성능_및_코드품질/05_전체_비교/` | A·B·C·D 비교표·그래프 | BE·FE | 12-08 · C `bd2a2b5`/`cf6dfc8`, D `4fcb0ee`/`309519c` | #410 | A | BE·FE `docs/performance/` (README + CSV + `images/` 그래프 3장) | 작은 CSV로 재현 가능한 값, 그래프는 같은 값으로 그린 것 |
 | `최종_통합검증/10_성능_및_코드품질/03_…`·`04_…` (k6 JSON·Lighthouse HTML·GC 로그·DB 덤프 대조) | 성능 원본 | BE·FE | 12-08 | #410 | E | — | 대용량(앱 로그 1개 79MB), 정리 안 된 요청 로그 |
 | `최종_통합검증/16_독립_코드리뷰/` | 독립 리뷰 BE1~5·FE1~3·CTR·CFG | 세 레포 | 12-08 · BE `bd2a2b5` FE `15ce8b5` | #410, 수정 PR은 FINAL 3장 | B | FINAL 2장 | 지적은 수정 PR·FOLLOWUP에 반영됨 |
 | `최종_통합검증/15_형상관리자_인계/` | 인계 메모·메시지 초안 | docs | 12-08 | #410 | C | #410 인계 댓글, FOLLOWUP FU-17 | 같은 내용이 이슈에 있음 |
 | `백/` | 백엔드 개선 스터디 1회차 | BE | 11월 말 | chagok-backend#268·#270 | C | 각 PR 본문 | 머지된 PR에 근거 있음 |
 | `백_2/` | 백엔드 개선 스터디 2회차 | BE | 12-07 · A `e3f77bb` | chagok-backend#301~#303 | C·B | 각 PR, 성능 A·B 값은 BE `docs/performance/` | — |
 | `DB/` | DB 스터디 1회차 | BE·docs | — | DB_2로 대체 | D | — | 2회차가 대체 |
-| `DB_2/` | DB 스터디 2회차 (V10~V12) | BE·docs | 12-08 · A `1eac3b4` B `c1341cb` | chagok-backend#306, chagok-docs#390·#406(D-107) | C·B | 각 PR, 쿼리 A·B 값은 BE `docs/performance/` | `data_big`·덤프·jar는 E(대용량) |
+| `DB_2/` | DB 스터디 2회차 (V10~V12) | BE·docs | 12-08 · A `1eac3b4` B `c1341cb` | chagok-backend#306, chagok-docs#390·#406(D-107) | C·B | 각 PR, 쿼리 A·B 값과 결과 화면 2장(쿼리 14개·k6 VU 전후)은 BE `docs/performance/` | `data_big`·덤프·jar는 E(대용량). 나머지 결과 화면 13장(마이그레이션 실패 재현·복제 지연 등)은 PR에 근거가 있어 C |
 | `프론트/`·`프론트_성능_라우트분할/` | 프론트 스터디 1회차·라우트 분할 | FE | — | chagok-frontend#298에 포함 | C | PR 본문 | develop에 반영됨 |
-| `프론트_2/`·`프론트_2_개선스터디_인수인계.md` | 프론트 스터디 2회차 | FE·docs | 12-07 · A `b0bd4fb` | chagok-frontend#298(`861c9cc`), D-105·D-109 | C·B | PR, 00 D-105·D-109, FE `docs/performance/` | PM 사후 리뷰는 D-105에 대기로 남음 |
+| `프론트_2/`·`프론트_2_개선스터디_인수인계.md` | 프론트 스터디 2회차 | FE·docs | 12-07 · A `b0bd4fb` | chagok-frontend#298(`861c9cc`), D-105·D-109 | C·B | PR, 00 D-105·D-109, FE `docs/performance/`(A·B Lighthouse 지표·오류 격리 전후 캡처 4장) | PM 사후 리뷰는 D-105에 대기로 남음. 발표 슬라이드 16장은 D |
 | `가이드원문/` | 작업 지시 원문 | — | — | — | D | — | 지시문이라 Git 대상 아님 |
 | `ChaGok_project_export*`·`ChaGok_프로젝트_이전*` (zip 포함) | 다른 PC 이전용 묶음 | — | — | — | D | — | 위 자료와 중복 |
 | `백/`의 gradle 캐시 zip, `results.zip` 등 | 캐시·압축 결과 | — | — | — | E | — | 캐시·대용량 |
