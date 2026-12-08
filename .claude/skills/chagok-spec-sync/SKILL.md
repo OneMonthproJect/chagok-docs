@@ -30,7 +30,7 @@ description: 차곡의 기획 문서(00·04·07·08·09)와 코드(chagok-backen
 | 09 화면 S-xx | frontend `src/pages` |
 | 10 연결표 | 위 전부 (ID가 바뀌면 10도 고침) |
 | 13 changelog · 닫힌 `결정` 이슈 | 기준 문서가 바뀔 때마다 한 줄 (깨지는 상황 칸 포함). 문서끼리 다를 때 가장 먼저 보는 곳 |
-| `docs/etc/TEST_테스트명세서.md` | 04 T-xx · 08 X-xx 표와 `test/.../cycle`·`test/.../isolation` |
+| `docs/quality/TEST_테스트명세서.md` | 04 T-xx · 08 X-xx 표와 `test/.../cycle`·`test/.../isolation` |
 | `CONVENTIONS.md` 9장 변경 검증표 | 변경이 표보다 많은 곳을 건드리면 구조 문제 신호 |
 
 ## 모드 A — 변경 계획 (바꾸기 전에)
