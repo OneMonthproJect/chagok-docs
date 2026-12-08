@@ -363,9 +363,9 @@ P2 확장 E4의 정비소 **내부** 재고관리 표다(PM 승인 chagok-docs#3
 | location | VARCHAR(50) | NULL | 보관 위치 |
 | supplier_name | VARCHAR(50) | NULL | 공급업체 이름(글자만. 주문·연동 없음) |
 | last_in_at | DATETIME | NULL | 마지막 입고 시각. 구매 입고·반품 입고 때만 바뀐다. 최초 재고가 0보다 크면 등록 시각, 0이면 NULL. 실사 조정·정비 보정으로 늘어도 바꾸지 않는다 |
-| last_used_at | DATETIME | NULL | 마지막 정비 사용 시각. 2단계(정비 사용)에서 채운다 — 1단계에서는 늘 NULL |
+| last_used_at | DATETIME | NULL | 마지막 정비 사용 시각. 08 12·84의 `STOCK` 사용으로 재고가 줄 때만 바뀐다(되돌림은 그대로). 정비 사용이 없으면 NULL |
 | active | BOOLEAN | NOT NULL DEFAULT TRUE | 사용 안 함(08 79)·다시 쓰기(80). 삭제는 없다 |
-| version | INT | NOT NULL DEFAULT 0 | `@Version`. **사람이 바꾸는 것(08 78~81)에만 오른다.** 2단계 정비 차감·보정은 올리지 않고 행 잠금으로만 순서를 지킨다(계약 확정값 4) |
+| version | INT | NOT NULL DEFAULT 0 | `@Version`. **사람이 바꾸는 것(08 78~81)에만 오른다.** 08 12·84의 정비 차감·보정은 올리지 않고 행 잠금으로만 순서를 지킨다(계약 확정값 4) |
 | created_at | DATETIME | NOT NULL | |
 | updated_at | DATETIME | NOT NULL | |
 
@@ -385,7 +385,7 @@ P2 확장 E4의 정비소 **내부** 재고관리 표다(PM 승인 chagok-docs#3
 | before_quantity | DECIMAL(10,2) | NOT NULL, CHECK ≥ 0 | 바뀌기 전 현재고 |
 | after_quantity | DECIMAL(10,2) | NOT NULL, CHECK ≥ 0, CHECK after = before + delta | 바뀐 뒤 현재고 |
 | staff_id | BIGINT | NOT NULL, FK → staff.id | 기록한 계정. 토큰의 계정이라 단일 FK(5.1 원칙, `contact_log.staff_id`와 같음) |
-| vehicle_id | BIGINT | NULL, FK (shop_id, vehicle_id) → vehicle(shop_id, id) | 정비 사용(`MAINTENANCE_*`, 2단계)일 때만 채운다. 조건 CHECK는 없고 서버가 지킨다 |
+| vehicle_id | BIGINT | NULL, FK (shop_id, vehicle_id) → vehicle(shop_id, id) | 정비 사용(`MAINTENANCE_*`, 08 12·84)일 때만 채운다. 조건 CHECK는 없고 서버가 지킨다 |
 | visit_key | CHAR(36) | NULL | 〃 (`maintenance_record.visit_key`와 같은 값, FK 없음) |
 | memo | VARCHAR(200) | NULL | |
 | created_at | DATETIME | NOT NULL | 기록 시각. 08 82 기간(`from`·`to`)의 기준 |
@@ -394,7 +394,7 @@ P2 확장 E4의 정비소 **내부** 재고관리 표다(PM 승인 chagok-docs#3
 - 인덱스: (shop_id, part_id, created_at) `idx_stock_movement_shop_id_part_id_created_at` — `part` 복합 FK 인덱스이자 08 82 이력 조회용, (shop_id, vehicle_id) `idx_stock_movement_shop_id_vehicle_id` — `vehicle` 복합 FK 인덱스, (staff_id) `idx_stock_movement_staff_id`.
 - **수정·삭제하지 않는다**(`updated_at` 없음). 모든 현재고 변경은 이 표에 한 줄을 남긴다. 부품 등록(08 77)은 최초 재고가 0이어도 `INITIAL` 한 줄(0 → 최초 재고)을 남긴다(이력의 시작).
 
-#### `maintenance_part_usage` — 방문에 쓴 부품 (2단계가 씀)
+#### `maintenance_part_usage` — 방문에 쓴 부품 (08 12·83·84가 씀)
 
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
@@ -410,7 +410,7 @@ P2 확장 E4의 정비소 **내부** 재고관리 표다(PM 승인 chagok-docs#3
 
 - 제약 이름: `uk_maintenance_part_usage_shop_id_visit_key_part_id`(UNIQUE(shop_id, visit_key, part_id) — 같은 방문에 같은 부품은 한 줄, (shop_id, visit_key) 조회 인덱스 겸용), `ck_maintenance_part_usage_source`, `ck_maintenance_part_usage_quantity`, `fk_maintenance_part_usage_shop`, `fk_maintenance_part_usage_part`, `fk_maintenance_part_usage_vehicle`.
 - 인덱스: (shop_id, part_id) `idx_maintenance_part_usage_shop_id_part_id`, (shop_id, vehicle_id) `idx_maintenance_part_usage_shop_id_vehicle_id` — 각 복합 FK 인덱스.
-- 08 75~82는 이 표를 읽거나 쓰지 않는다. 읽기·쓰기 규칙(차감·보정·권한)은 2단계 API 문서에서 정한다.
+- 08 75~82는 이 표를 읽거나 쓰지 않는다. 12의 `parts`·83·84가 읽고 쓴다(08 8.13). `STOCK` 줄마다 `stock_movement`가 한 줄 남는다(`MAINTENANCE_OUT` 12, `MAINTENANCE_CORRECTION` 84).
 
 ### 4.6 사업장정보·운영시간 — `shop` 칼럼 6개·`shop_business_hours`·`shop_closure`·`shop_change_log` (P2-E1, V8, D-101 ③④⑤)
 
@@ -520,9 +520,9 @@ P2 확장 E1의 사장이 채우는 사업장정보·운영시간·임시 휴무
 | 이력 표의 `changed_by_staff_id` → staff (V2) | 토큰 | — | 단일 FK | 구조상 없음 |
 | part → shop (V8) | 토큰 | — | FK `shop_id`, UNIQUE(shop_id, part_no) | — |
 | stock_movement → part (V8) | 요청 값 (경로 `partId`, API 81. 77은 서버가 저장한 부품) | `getOwned`(81은 같은 조건으로 행을 잠가 읽음) | **복합 FK** (shop_id, part_id) | 404 (X15) |
-| stock_movement → vehicle (V8) | 2단계 정비 사용에서 채움 (1단계는 NULL) | 2단계 API 문서 | **복합 FK** (shop_id, vehicle_id) | 2단계 API 문서 |
+| stock_movement → vehicle (V8) | 08 12·84(정비 사용)에서 채움 (75~82는 NULL) | 08 8.13 | **복합 FK** (shop_id, vehicle_id) | 2단계 API 문서 |
 | stock_movement → staff (`staff_id`, V8) | 토큰 | — | 단일 FK | 구조상 없음 |
-| maintenance_part_usage → part·vehicle (V8) | 2단계 API의 요청 값 | 2단계 API 문서 | **복합 FK** (shop_id, part_id)·(shop_id, vehicle_id) | 2단계 API 문서 |
+| maintenance_part_usage → part·vehicle (V8) | 08 12·84의 요청 값 | 08 8.13 | **복합 FK** (shop_id, part_id)·(shop_id, vehicle_id) | 08 8.13 |
 | shop → platform_admin | P1 서비스 관리자 토큰 | — | FK (NULL 허용) | 정비소 범위 밖 |
 | shop_business_hours·shop_closure·shop_change_log → shop (V8, P2-E1) | 토큰 (08 68~72는 토큰의 `shopId`만, 경로·본문에 정비소 id 없음) | — | FK `shop_id` | 구조상 없음 (X8) |
 | shop_change_log `actor_id` → staff·platform_admin (V8) | 토큰 | — | **FK 없음**(다형, 4.6) | 구조상 없음 |
