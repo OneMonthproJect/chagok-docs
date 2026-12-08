@@ -339,7 +339,7 @@ erDiagram
 
 ### 4.5 재고 — `part`·`stock_movement`·`maintenance_part_usage` (P2-E4, V8, D-101 ①)
 
-P2 확장 E4의 정비소 **내부** 재고관리 표다(PM 승인 chagok-docs#315 issuecomment-7371973194·정정 7372049685, 계약 chagok-docs#335 issuecomment-7396500191·빈칸 확정 issuecomment-7397530498). 마이그레이션은 P2 확장 스키마 한 파일 `V8__p2_expansion_schema.sql`의 1)절(chagok-backend#254, 번호·스키마는 DB 담당 승인)이고, API는 08 8.13(75~82). 1단계 API는 `part`·`stock_movement`만 쓰고 `maintenance_part_usage`는 2단계(정비 사용 차감·보정)가 쓴다 — 표만 V8에 먼저 만든다.
+P2 확장 E4의 정비소 **내부** 재고관리 표다(PM 승인 chagok-docs#315 issuecomment-7371973194·정정 7372049685, 계약 chagok-docs#335 issuecomment-7396500191·빈칸 확정 issuecomment-7397530498). 마이그레이션은 P2 확장 스키마 한 파일 `V8__p2_expansion_schema.sql`의 1)절(chagok-backend#254, 번호·스키마는 DB 담당 승인)이고, API는 08 8.13(75~84). 75~82는 `part`·`stock_movement`만 쓰고 `maintenance_part_usage`는 08 12의 `parts`·83·84(정비 사용 차감·보정)가 쓴다 — 표는 V8에 먼저 만들었다.
 
 - **금액 칼럼은 없다**(매입 단가·재고 자산금액·금액 회전율, D-98 「부품 원가 Non-goal」·D-101 ② 제외). 외부 공급업체 주문·결제·자동 발주·자동 재고 조정도 없다(00 Non-goal). 수량은 사람이 남긴 입출고와 정비 사용으로만 바뀐다.
 - 수량은 `DECIMAL(10,2)`, 0 ~ 99,999.99. 단위 `EA`(개)는 정수만, `L`(리터)는 소수 둘째 자리까지 — 단위별 검사는 서버가 한다(DB는 범위만). **단위가 다른 부품의 수량은 합산하지 않는다.**
@@ -380,7 +380,7 @@ P2 확장 E4의 정비소 **내부** 재고관리 표다(PM 승인 chagok-docs#3
 | id | BIGINT | PK | |
 | shop_id | BIGINT | NOT NULL, FK → shop.id | |
 | part_id | BIGINT | NOT NULL, FK (shop_id, part_id) → part(shop_id, id) | 복합 FK (5.1) |
-| type | VARCHAR(30) | NOT NULL, CHECK IN ('INITIAL','PURCHASE_IN','RETURN_IN','DISPOSE','SUPPLIER_RETURN','STOCKTAKE','MAINTENANCE_OUT','MAINTENANCE_CORRECTION') | 이동 유형(08 0.4). `MAINTENANCE_*`는 2단계 |
+| type | VARCHAR(30) | NOT NULL, CHECK IN ('INITIAL','PURCHASE_IN','RETURN_IN','DISPOSE','SUPPLIER_RETURN','STOCKTAKE','MAINTENANCE_OUT','MAINTENANCE_CORRECTION') | 이동 유형(08 0.4). `MAINTENANCE_*`는 08 12·84가 남긴다 |
 | delta | DECIMAL(10,2) | NOT NULL | 증감 = after − before. 줄면 음수, 현재고와 같은 실사 조정은 0 |
 | before_quantity | DECIMAL(10,2) | NOT NULL, CHECK ≥ 0 | 바뀌기 전 현재고 |
 | after_quantity | DECIMAL(10,2) | NOT NULL, CHECK ≥ 0, CHECK after = before + delta | 바뀐 뒤 현재고 |
@@ -520,7 +520,7 @@ P2 확장 E1의 사장이 채우는 사업장정보·운영시간·임시 휴무
 | 이력 표의 `changed_by_staff_id` → staff (V2) | 토큰 | — | 단일 FK | 구조상 없음 |
 | part → shop (V8) | 토큰 | — | FK `shop_id`, UNIQUE(shop_id, part_no) | — |
 | stock_movement → part (V8) | 요청 값 (경로 `partId`, API 81. 77은 서버가 저장한 부품) | `getOwned`(81은 같은 조건으로 행을 잠가 읽음) | **복합 FK** (shop_id, part_id) | 404 (X15) |
-| stock_movement → vehicle (V8) | 08 12·84(정비 사용)에서 채움 (75~82는 NULL) | 08 8.13 | **복합 FK** (shop_id, vehicle_id) | 2단계 API 문서 |
+| stock_movement → vehicle (V8) | 08 12·84(정비 사용)에서 채움 (75~82는 NULL) | 08 8.13 | **복합 FK** (shop_id, vehicle_id) | 404 (08 X15) |
 | stock_movement → staff (`staff_id`, V8) | 토큰 | — | 단일 FK | 구조상 없음 |
 | maintenance_part_usage → part·vehicle (V8) | 08 12·84의 요청 값 | 08 8.13 | **복합 FK** (shop_id, part_id)·(shop_id, vehicle_id) | 08 8.13 |
 | shop → platform_admin | P1 서비스 관리자 토큰 | — | FK (NULL 허용) | 정비소 범위 밖 |

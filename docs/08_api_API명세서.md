@@ -24,7 +24,7 @@
 | 목록 쪽 나누기 | `?page=0&size=20` (M1 설계 확정). 생략하면 page 0·size 20. size 최대 50 — 50을 넘으면 서버가 50으로 줄인다(`PageLimit`, 응답 `size`도 50). page 음수, size 0 이하, 숫자가 아닌 값은 400 `INVALID_INPUT`. 쪽 나누기를 쓰는 API는 05·11과 (P1) 48, (P2-E5) 74, (P2-E4) 75·82뿐 (14는 전부, 15는 기간, 13·25는 `data`가 배열, 36은 `data.items`) |
 | 목록 검색·정렬·마지막 쪽 (P2-E5, D-101, chagok-docs#335 확정 issuecomment-7396178143) | 기존 쪽 나누기 계약을 넓히기만 한다(빠진 값은 지금과 같게 동작). ① **마지막 쪽 맞춤**: 05·11·48·(P2-E5) 74는 요청 `page`가 마지막 쪽보다 크면 마지막 쪽을 돌려주고 응답 `page`가 실제 쪽이다(결과가 없으면 0쪽·`items: []`. 예전에는 빈 목록). ② **`sort=필드,방향`**(05·48·74): 하나만 받는다. 방향은 `asc`·`desc`(대소문자 무시). `필드`만 주면 그 필드의 기본 방향, `sort`가 없거나 비면 API 기본 정렬, `필드,`처럼 방향 칸이 비면 400. 허용 필드는 각 API 절의 표. 허용하지 않는 필드·방향, 쉼표가 둘 이상이면 400 `INVALID_INPUT` + `fieldErrors[].field = "sort"`(「허용하지 않는 정렬입니다.」). 정렬 값이 없는(null) 행은 방향과 관계없이 맨 뒤, 같은 값은 id 내림차순(48만 예외로 고객 id 오름차순, 8.4). 쪽을 넘겨도 순서는 검색 결과 전체 기준이다. ③ **`totalAll`**(05·48·74 응답): 검색어 `q` 없이 센 그 목록의 전체 수(`includeInactive`는 요청 그대로). 화면이 「데이터 없음」과 「검색 결과 없음」을 가르는 데 쓴다. ④ 11은 ①만(`sort`·`totalAll` 없음). 표시 개수 선택지(10·20·50)는 화면(09) 일이고 서버 `size` 규칙은 위 행 그대로 |
 | 정비소 | 요청에 `shopId`를 받지 않는다. 토큰의 `shop_id`만 쓴다 (I-3) |
-| 공통 오류 | 정비소 API(03~23, 36~52, 그 밖의 P1 정비소 API, P2 정비소 API 67~73·74·75~82)는 모두 401 `AUTH_REQUIRED`(토큰 없음·만료)·403 `FORBIDDEN`(서비스 관리자 토큰)·500 `INTERNAL_ERROR`가 날 수 있다. P1부터 403 `PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`·`ACCOUNT_INACTIVE`(0.6)도 날 수 있고, 정지된 정비소의 정비소 API는 03을 포함해 모두 403 `SHOP_SUSPENDED`(0.6 1b)가 날 수 있다. 서비스 관리자 API(31~35)는 사장·정비사 토큰이면 403 `FORBIDDEN`(X18). 각 API의 "에러" 줄에는 그 밖의 것만 적는다 |
+| 공통 오류 | 정비소 API(03~23, 36~52, 그 밖의 P1 정비소 API, P2 정비소 API 67~73·74·75~84)는 모두 401 `AUTH_REQUIRED`(토큰 없음·만료)·403 `FORBIDDEN`(서비스 관리자 토큰)·500 `INTERNAL_ERROR`가 날 수 있다. P1부터 403 `PASSWORD_CHANGE_REQUIRED`·`TERMS_AGREEMENT_REQUIRED`·`ACCOUNT_INACTIVE`(0.6)도 날 수 있고, 정지된 정비소의 정비소 API는 03을 포함해 모두 403 `SHOP_SUSPENDED`(0.6 1b)가 날 수 있다. 서비스 관리자 API(31~35)는 사장·정비사 토큰이면 403 `FORBIDDEN`(X18). 각 API의 "에러" 줄에는 그 밖의 것만 적는다 |
 | 요청 본문 안의 id | 경로 id와 본문 `vehicleId`(16)·`customerId`(29, P1)는 그 정비소 것이 아니면 404 `NOT_FOUND`. 본문의 정비 항목 id(`records[].itemId`, `purpose.itemIds`)는 없음·남의 것·쓰지 않는 항목 모두 400 `INVALID_INPUT` + `fieldErrors` (같은 응답이라 남의 것인지 드러나지 않음, X11). **담당 정비사 id(`assigneeId`, `mechanicId`, P0-나머지)도 없음·남의 것·비활성 모두 400 `INVALID_INPUT` + `fieldErrors`** (X13) (P2-E2 3단계) 16 `contactLogId`(연락 기록 id)는 그 정비소 것이 아니면 404가 아니라 400 field `contactLogId` 「연락 기록을 찾을 수 없습니다.」(예약을 만드는 요청의 선택 연결 값이라 칸 오류로 돌려준다, 있는지 드러내지 않음) |
 | 공통 오류 — 사업장정보 (P2-E1) | 위 「공통 오류」는 P2-E1 정비소 API 67~73에도 그대로다. 그리고 사업장 필수정보를 채우지 않은 정비소의 **사장** 토큰은 0.6 5번의 허용 API 6개(03·67·68·69·70·73) 밖의 모든 정비소 API에서 403 `SHOP_PROFILE_REQUIRED`가 날 수 있다. 정비사·서비스 관리자에게는 없다. 각 API의 "에러" 줄에 다시 적지 않는다 |
 | 입력 상한 (D-84) | 검색어 `q`(05·(P2-E5) 48)는 공백·하이픈을 빼기 전 50자 이하(넘으면 「50자 이하로 입력해 주세요.」), `records[]`(12)·`purpose.itemIds`(16·19)는 20개 이하. 넘으면 형식 검증 단계(소유 확인보다 먼저)에서 400 `INVALID_INPUT`, `fieldErrors[].field`는 `q`·`records`·`purpose.itemIds`. 새 에러 코드·응답 모양 없음 |
@@ -308,10 +308,10 @@ P2-E1(8.14)이 기존 코드를 쓰는 곳: `CONFLICT` — 32·54·68의 다른 
 | 80 | POST | `/api/parts/{partId}/activate` | P2-E4 (다시 쓰기) | P2 확장(E4) | 사장 |
 | 81 | POST | `/api/parts/{partId}/movements` | P2-E4 (입출고·실사 조정) | P2 확장(E4) | 사장 |
 | 82 | GET | `/api/parts/{partId}/movements` | P2-E4 (재고 이동 이력) | P2 확장(E4) | 사장·정비사 |
-| 83 | GET | `/api/vehicles/{vehicleId}/visits/{visitKey}/parts` | P2-E4 (방문 사용 부품 조회) | P2 확장(E4 2단계) | 사장·정비사 |
-| 84 | PUT | `/api/vehicles/{vehicleId}/visits/{visitKey}/parts` | P2-E4 (방문 사용 부품 교체, 재고 차감·보정) | P2 확장(E4 2단계) | 사장·정비사(정비사는 37과 같은 조건) |
+| 83 | GET | `/api/vehicles/{vehicleId}/visits/{visitKey}/parts` | P2-E4 (방문 사용 부품 조회) | P2 확장(E4 정비 사용) | 사장·정비사 |
+| 84 | PUT | `/api/vehicles/{vehicleId}/visits/{visitKey}/parts` | P2-E4 (방문 사용 부품 교체, 재고 차감·보정) | P2 확장(E4 정비 사용) | 사장·정비사(정비사는 37과 같은 조건) |
 
-F-NTF-01(아침 알림)은 알림 시간·허용 여부를 브라우저에 저장하므로(04 F-NTF-01, D-59) API가 없다. 36~42는 P0-나머지, 43~52는 P1이다. **55~61은 P1-보완**(D-96, chagok-docs#315 ⑩)이고 요청·응답·오류·JSON은 8.7~8.12에 정했다(계약 원본 chagok-docs#317·#314·#316 댓글을 구현된 동작과 대조해 옮김). 62부터는 P2 A·B가 chagok-docs#323 계약 댓글에서 정한다. **75~84는 P2 확장 E4(재고)** 가 쓴다(chagok-docs#335 계약 issuecomment-7396500191에서 예약). 75~82와 정비 사용(12의 `parts`·83·84)은 8.13에 요청·응답·오류·JSON까지 정했다(2단계는 계약 chagok-docs#335 issuecomment-7396500191과 구현 chagok-backend#255를 대조해 옮김). **43~49(D-56)는 05 POL-46(법적 근거 확인, 담당 PM) 확인 후 구현 착수**(문서는 확정, 구현 이슈는 확인 뒤에 연다).
+F-NTF-01(아침 알림)은 알림 시간·허용 여부를 브라우저에 저장하므로(04 F-NTF-01, D-59) API가 없다. 36~42는 P0-나머지, 43~52는 P1이다. **55~61은 P1-보완**(D-96, chagok-docs#315 ⑩)이고 요청·응답·오류·JSON은 8.7~8.12에 정했다(계약 원본 chagok-docs#317·#314·#316 댓글을 구현된 동작과 대조해 옮김). 62부터는 P2 A·B가 chagok-docs#323 계약 댓글에서 정한다. **75~84는 P2 확장 E4(재고)** 가 쓴다(chagok-docs#335 계약 issuecomment-7396500191에서 예약). 75~82와 정비 사용(12의 `parts`·83·84)은 8.13에 요청·응답·오류·JSON까지 정했다(정비 사용은 계약 chagok-docs#335 issuecomment-7396500191과 구현 chagok-backend#255를 대조해 옮김). **43~49(D-56)는 05 POL-46(법적 근거 확인, 담당 PM) 확인 후 구현 착수**(문서는 확정, 구현 이슈는 확인 뒤에 연다).
 
 **67~73은 P2 확장 E1(사업장정보·운영시간)** 이 쓴다(chagok-docs#335 계약 issuecomment-7382745373에서 예약). 요청·응답·오류·JSON은 8.14에 정했고, 같은 기능의 03 `shopProfileRequired`·0.6 5번·16·19 `OUTSIDE_BUSINESS_HOURS`도 각 절에 적었다.
 
@@ -842,6 +842,7 @@ P0-나머지 `records[]` 예 1: 07 7.2 시드 22사0007(차량 7)의 외부 기�
 | records[].externalDate | date | 외부면 ○ | P0-나머지. 오늘 이전·오늘. `EXTERNAL`일 때만 보낼 수 있다 |
 | records[].externalMileage | number | | P0-나머지. 정수 0~2,000,000 (0.1). `EXTERNAL`일 때만 보낼 수 있다 |
 | records[].inspectResult | enum | | P0-나머지. `INSPECT`일 때만 `GOOD`·`CAUTION` |
+| parts[] | array | | (P2-E4) 사용 부품 `UsageInput` 0~20개, 같은 `partId` 중복 불가. `STOCK`만 현재고를 줄인다. 상세 8.13 「12 POST … `parts[]` 추가」 |
 
 P0-나머지 세 필드는 그 구분일 때만 보낼 수 있다(값이 `null`이면 보내지 않은 것으로 본다). 구분과 맞지 않는 값을 보내면(외부가 아닌 기록의 `externalDate`·`externalMileage`, 점검이 아닌 기록의 `inspectResult`) 무시하지 않고 400 `INVALID_INPUT`이고, `fieldErrors`의 필드는 그 기록의 그 값(`records[i].externalDate`·`records[i].externalMileage`·`records[i].inspectResult`, `i`는 요청 `records` 배열에서 0부터 센 순서)이다. 외부인데 정비일이 없거나 미래면 `records[i].externalDate`, 외부 주행거리가 0~2,000,000 밖이면 `records[i].externalMileage`, 점검 결과가 `GOOD`·`CAUTION`이 아니면 `records[i].inspectResult`다. 37 수정의 `inspectResult`와 같은 규칙이다.
 
@@ -2694,7 +2695,7 @@ P2 확장 E4(D-101 ①, PM 승인 chagok-docs#315 issuecomment-7371973194·정�
 | memo | string/null | |
 | createdAt | string(datetime) | 기록 시각(0.1 일시) |
 
-**수량 규칙** (77 `initialQuantity`·`safetyQuantity`, 78 `safetyQuantity`, 81 `quantity`): JSON 숫자, 0 ~ 99,999.99(문자열 `"12"`로 보낸 경우의 처리는 정하지 않는다 — 받아질 수 있다. 엄격히 막으려면 18·22 등 전역 JSON 설정이 걸린 별도 이슈로, chagok-docs#352 ❓6). 단위가 `EA`면 정수만(어기면 「0 이상의 정수로 입력해 주세요.」), `L`이면 소수 둘째 자리까지(「0 이상, 소수 둘째 자리까지 입력해 주세요.」). 음수도 같은 문구, 99,999.99를 넘으면 「99,999.99 이하로 입력해 주세요.」, 빠지면 「필수 입력입니다.」. 단위를 아직 모를 때(77의 `unit`이 잘못됐거나, 78·81의 `partId`가 없거나 다른 정비소 것)는 단위와 무관한 검사만 하고 404를 먼저 드러내지 않는다(0.1 형식 → 소유).
+**수량 규칙** (77 `initialQuantity`·`safetyQuantity`, 78 `safetyQuantity`, 81 `quantity`, 12·84 `parts[].quantity`): JSON 숫자, 0 ~ 99,999.99(문자열 `"12"`로 보낸 경우의 처리는 정하지 않는다 — 받아질 수 있다. 엄격히 막으려면 18·22 등 전역 JSON 설정이 걸린 별도 이슈로, chagok-docs#352 ❓6). 단위가 `EA`면 정수만(어기면 「0 이상의 정수로 입력해 주세요.」), `L`이면 소수 둘째 자리까지(「0 이상, 소수 둘째 자리까지 입력해 주세요.」). 음수도 같은 문구, 99,999.99를 넘으면 「99,999.99 이하로 입력해 주세요.」, 빠지면 「필수 입력입니다.」. 단위를 아직 모를 때(77의 `unit`이 잘못됐거나, 78·81의 `partId`가 없거나 다른 정비소 것)는 단위와 무관한 검사만 하고 404를 먼저 드러내지 않는다(0.1 형식 → 소유).
 
 **글자 칸 규칙**: 앞뒤 공백을 지운 뒤 길이를 잰다. 넘으면 「{n}자 이하로 입력해 주세요.」, 필수 칸이 비면 「필수 입력입니다.」. 선택 칸은 비우면(빈 값·공백만) `null`로 저장한다. 칸 오류는 모아서 한 번에 400 `INVALID_INPUT` + `fieldErrors`로 돌려준다.
 
@@ -2929,16 +2930,16 @@ P2 확장 E4(D-101 ①, PM 승인 chagok-docs#315 issuecomment-7371973194·정�
 
 - 에러: `INVALID_INPUT`(날짜·쪽 나누기 값), `NOT_FOUND`(X15), `FORBIDDEN`(서비스 관리자)
 
-#### 정비 사용 부품 공통 모양 (P2-E4 2단계 — 12 `parts[]`·83·84)
+#### 정비 사용 부품 공통 모양 (P2-E4 정비 사용 — 12 `parts[]`·83·84)
 
-2단계는 계약 chagok-docs#335 issuecomment-7396500191(확정)과 구현 chagok-backend#255·chagok-frontend#247을 대조해 옮겼다. **방문 하나에 쓴 부품**을 `maintenance_part_usage`(07 4.5)에 두고, 재고를 줄이는 쪽(`STOCK`)은 `stock_movement` 한 줄을 함께 남긴다.
+정비 사용은 계약 chagok-docs#335 issuecomment-7396500191(확정)과 구현 chagok-backend#255·chagok-frontend#247을 대조해 옮겼다. **방문 하나에 쓴 부품**을 `maintenance_part_usage`(07 4.5)에 두고, 재고를 줄이는 쪽(`STOCK`)은 `stock_movement` 한 줄을 함께 남긴다.
 
 **`UsageInput`** `{ partId, quantity, source }` · **`Usage`** = `UsageInput` + `{ partNo, name, unit }`
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | partId | number | ○ | 그 정비소의 부품. 없거나 다른 정비소 것이면 404(X15) |
-| quantity | number | ○ | 수량 규칙(위). **0보다 큼**, 0 ~ 99,999.99, 단위 `EA`는 정수·`L`은 소수 둘째 자리까지. JSON 숫자 |
+| quantity | number | ○ | 수량 규칙(위). **0보다 큼**, 0 ~ 99,999.99, 단위 `EA`는 정수·`L`은 소수 둘째 자리까지. JSON 숫자. 오류 문구: 0이면 「0보다 큰 수량을 입력해 주세요.」, `EA` 정수가 아니면 「0 이상의 정수로 입력해 주세요.」, `L`이 소수 셋째 자리 이상이거나 음수면 「0 이상, 소수 둘째 자리까지 입력해 주세요.」, 상한 초과 「99,999.99 이하로 입력해 주세요.」, 빠지면 「필수 입력입니다.」(`EA` 정수 검사는 부품을 읽은 뒤라 404 다음이다) |
 | source | string | ○ | 0.4 `source` 중 하나. 없거나 목록 밖이면 400 `parts[i].source` 「출처를 골라 주세요.」 |
 
 - 한 방문에서 같은 `partId`는 한 줄이다(07 `uk_maintenance_part_usage_shop_id_visit_key_part_id`). 중복이면 400 `parts[i].partId` 「같은 부품을 두 번 넣을 수 없습니다.」 `parts`는 **0~20개**(D-84)이고 넘으면 400 `parts` 「20개 이하로 넣어 주세요.」
@@ -2977,7 +2978,7 @@ P2 확장 E4(D-101 ①, PM 승인 chagok-docs#315 issuecomment-7371973194·정�
 
 - 확인 순서: `visitKey` 형식 400(`field: visitKey` 「방문 식별자 형식이 올바르지 않습니다.」) → 차량 소유 404(X2) → 그 차량에 그 방문이 없으면 404(같은 정비소 다른 차량의 방문 포함).
 - 응답 `data`: `{ visitKey, parts: [Usage] }`, `partId` 오름차순. 사용 부품이 없으면 `parts: []`. 수량은 JSON 숫자.
-- 에러: `INVALID_INPUT`(`visitKey`·경로 형식), `NOT_FOUND`(X2·X15), `FORBIDDEN`(서비스 관리자, X16)
+- 에러: `INVALID_INPUT`(`visitKey`·경로 형식), `NOT_FOUND`(X2·X14), `FORBIDDEN`(서비스 관리자, X16)
 
 ```json
 {
@@ -2999,23 +3000,23 @@ P2 확장 E4(D-101 ①, PM 승인 chagok-docs#315 issuecomment-7371973194·정�
 
 - 서버가 지금 목록과 비교해 `STOCK` 수량 **차이만** `MAINTENANCE_CORRECTION`으로 남긴다(더 쓰면 −, 줄거나 사라지면 +, 같으면 이동 없음). 같은 요청을 다시 보내면 차이가 0이라 이동이 생기지 않는다(멱등).
 - **권한**: 사장은 모두. 정비사는 그 방문의 기록 중 하나라도 본인 담당이고 방문일 기준 3일 이내일 때만(37과 같은 규칙, 403 `FORBIDDEN`·`EDIT_PERIOD_EXPIRED`). 서비스 관리자 403(X16).
-- **확인 순서**: 형식 400(`visitKey`, `parts[i]`의 출처·수량·중복, 20개) → 차량 소유 404 + 익명화 고객 차량 409 `INVALID_STATUS_TRANSITION`(K22와 같음) → 방문 404 → 권한 403 → 부품 소유 404(X15) → 400 `parts[i].quantity`(`EA` 정수) → 400 `parts[i].partId`(사용 안 함 부품의 새 줄) → 409 `INSUFFICIENT_STOCK` → 400 `parts`(되돌려 상한 초과).
+- **확인 순서**: 형식 400(`visitKey`, `parts[i]`의 출처·수량·중복, 20개) → 차량 소유 404 + 익명화 고객 차량 409 `INVALID_STATUS_TRANSITION`(K22와 같음) → 방문 404 → 권한 403 → 부품 소유 404(X15) → 400 `parts[i].quantity`(`EA` 정수) → 400 `parts[i].partId`(사용 안 함 부품의 새 줄) → 409 `INSUFFICIENT_STOCK` 또는 400 `parts`(되돌려 상한 초과): 두 가지는 `partId` 오름차순으로 처음 어긋난 부품 하나로 판정한다.
 - 응답: 83과 같은 모양.
-- 에러: `INVALID_INPUT`, `NOT_FOUND`(X2·X15), `FORBIDDEN`·`EDIT_PERIOD_EXPIRED`, `INVALID_STATUS_TRANSITION`(익명화 고객 차량), `INSUFFICIENT_STOCK`(409)
+- 에러: `INVALID_INPUT`, `NOT_FOUND`(X2·X14·X15), `FORBIDDEN`·`EDIT_PERIOD_EXPIRED`, `INVALID_STATUS_TRANSITION`(익명화 고객 차량), `INSUFFICIENT_STOCK`(409)
 - 같은 방문의 84 두 건은 방문 기록 행의 잠금으로 순서를 맞춘다. 정비 기록 삭제 API가 없어 사용 부품의 보정은 84 하나로만 한다.
 
-요청 예시(오일필터를 정비소 재고로 바꾸고 엔진오일 수량을 줄임):
+요청 예시(오일필터 3개를 정비소 재고로 바꾸고 엔진오일 수량을 줄임):
 
 ```json
 {
   "parts": [
     { "partId": 5, "quantity": 4, "source": "STOCK" },
-    { "partId": 6, "quantity": 1, "source": "STOCK" }
+    { "partId": 6, "quantity": 3, "source": "STOCK" }
   ]
 }
 ```
 
-재고 부족 (오일필터 현재고 0일 때 위 요청. 첫 부족 부품 하나만 알린다):
+재고 부족 (오일필터 현재고 2일 때 위 요청. 첫 부족 부품 하나만 알린다):
 
 ```json
 {
@@ -3025,7 +3026,7 @@ P2 확장 E4(D-101 ①, PM 승인 chagok-docs#315 issuecomment-7371973194·정�
     "code": "INSUFFICIENT_STOCK",
     "message": "재고가 부족합니다. 현재고를 확인해 주세요.",
     "fieldErrors": [],
-    "details": { "partId": 6, "available": 0 }
+    "details": { "partId": 6, "available": 2 }
   }
 }
 ```
@@ -3346,8 +3347,8 @@ V8 이전에 만든 정비소의 사장이 처음 부를 때(대표자 칸·운�
 | X11 | A 토큰으로 12 `records[].itemId`, 16·19 `purpose.itemIds`, (P0-나머지) 37 `itemId`에 B 정비소 항목 id | 400 `INVALID_INPUT` (없는 id와 같은 응답), 저장·변경 안 됨 (P0-핵심) |
 | X12 | A 토큰으로 18·19 `{B 예약}` (P0-핵심), 20·21 `{B 예약}`, 22 `{B 고객}`, 23 `{B 차량}` (P0-나머지) | 404, B 데이터 그대로 |
 | X13 | 다른 정비소 정비사 id를 `assigneeId`·`mechanicId`로 보냄 (16·19·12·37) (P0-나머지) | 400 `INVALID_INPUT` (없는 id와 같은 응답), 저장·변경 안 됨 |
-| X14 | 다른 정비소 기록 수정·이력 (37·38), 다른 정비소 예약 방문 접수·정정·이력 (39·40·41) (P0-나머지). (P1-보완) 55에서 A 차량 경로에 그 차량에 없는 방문(같은 정비소 다른 차량의 방문·B 정비소 방문) | 404, B 데이터 그대로 |
-| X15 | 다른 정비소 고객·차량 비활성화·활성화·삭제·익명화 (43~47·49), 정비사 비활성화 (50)·임시 비밀번호 재발급 (51), 다른 정비소 고객의 문자 초안 (28)·연락 결과 기록 (29 `customerId`), 다른 정비소 항목의 기준표 수정 (27) (P1). 48 목록과 25 정비사 목록은 X7처럼 B 데이터가 섞이지 않음. (P2-E4) B 정비소 부품의 76·78·79·80·81·82, 12·84의 `parts`에 B 정비소 `partId`, 83·84에 B 정비소 차량·방문 | 404, B 데이터 그대로 |
+| X14 | 다른 정비소 기록 수정·이력 (37·38), 다른 정비소 예약 방문 접수·정정·이력 (39·40·41) (P0-나머지). (P1-보완) 55에서 A 차량 경로에 그 차량에 없는 방문(같은 정비소 다른 차량의 방문·B 정비소 방문). (P2-E4) 83·84에서 같은 경우 | 404, B 데이터 그대로 |
+| X15 | 다른 정비소 고객·차량 비활성화·활성화·삭제·익명화 (43~47·49), 정비사 비활성화 (50)·임시 비밀번호 재발급 (51), 다른 정비소 고객의 문자 초안 (28)·연락 결과 기록 (29 `customerId`), 다른 정비소 항목의 기준표 수정 (27) (P1). 48 목록과 25 정비사 목록은 X7처럼 B 데이터가 섞이지 않음. (P2-E4) B 정비소 부품의 76·78·79·80·81·82, 12·84의 `parts`에 B 정비소 `partId` | 404, B 데이터 그대로 |
 | X16 | 서비스 관리자 토큰으로 36~42 (P0-나머지), 43~52 (P1), 55~58·61 (P1-보완), (P2-E5) 74, (P2-E1) 67~73, (P2-E4) 75~84 | 403 `FORBIDDEN` |
 | X17 | A 토큰으로 08 `POST /api/customers/{B 고객}/vehicles` (P0-핵심, D-63 B11) | 404 `NOT_FOUND`, B 고객에 차량이 생기지 않음 |
 | X18 | 사장·정비사 토큰으로 `/api/admin/**` (P0-핵심 경로 규칙, P1의 31~35·53·54, P1-보완의 59·60 포함, D-63 B10) | 403 `FORBIDDEN` |
