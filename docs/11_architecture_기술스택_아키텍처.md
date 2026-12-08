@@ -16,7 +16,7 @@
 | DB | MySQL 8 + JPA | 결정 2 | `ddl-auto: validate` |
 | DB 구조 관리 | Flyway (변경마다 버전 파일) | 결정 17 | Boot 4는 `spring-boot-starter-flyway` + `flyway-mysql`. `schema.sql` 자동 실행 끔 |
 | 인증 | JWT | 결정 3, D-68 | 서비스 관리자 토큰에는 `shop_id`가 없음. 라이브러리는 B-1(chagok-backend#11)에서 Spring Security OAuth2 Resource Server + Nimbus JOSE로 정했다(Jackson 3와 충돌 없음). 프론트 토큰은 `localStorage`, 배포는 같은 출처 기본·CORS 허용 목록 없음(개발은 Vite 프록시) |
-| 예약 캘린더 | 라이브러리 없이 직접 구현 (월·주) | 결정 16 | P0-나머지 |
+| 예약 캘린더 | 라이브러리 없이 직접 구현 (월·주) | 결정 16 | P0-나머지. 주 보기 드래그 이동(P2-B2b)·소요 시간 칸(D-21 개정)도 라이브러리 없이 직접 구현 |
 | 사장 알림 (P1) | 브라우저 Notification API, 프론트에서만 | 기획안 | 탭이 열려 있을 때만. 웹 푸시는 P2 |
 | 프론트 서버 상태 캐시 (시범) | TanStack Query(`@tanstack/react-query`), 설정은 `shared/api/queryClient.ts` 한 곳 | D-105, chagok-docs#364 | 고객 검색 훅(`useCustomerSearch`, API 05)만 — S-05 목록과 차량 고르기(S-02 예약 등록·S-08). 30초 안 다시 열면 캐시, 쓰기 성공 때 무효화, 로그인·로그아웃·계정 전환 때 비움, 자동 재시도 없음(05 POL-125). 나머지 조회 훅은 D-91 |
 | 글꼴 | Pretendard 가변 글꼴, npm 패키지(`pretendard`)로 함께 빌드 | D-105 | 외부 CDN 없음 — 정적 CSP가 같은 출처만 허용 |
@@ -41,9 +41,9 @@ flowchart LR
   end
   subgraph server["chagok-backend · Spring Boot"]
     sec["SecurityConfig<br/>JWT 검증 · 기본 거부"]
-    scr["screen<br/>target · visit · booking"]
-    dom["domain<br/>shop · account · customer · item<br/>maintenance · reservation · cycle"]
-    glb["global<br/>오류 · 공통 응답 · Clock · 로그인 정보"]
+    scr["screen<br/>target · visit · booking · stats<br/>lifecycle · admin · businesshours"]
+    dom["domain<br/>shop · account · customer · item<br/>maintenance · reservation · cycle<br/>contact(P1) · part(P2-E4)"]
+    glb["global<br/>오류 · 공통 응답 · Clock · 로그인 정보<br/>계정 상태 확인 · 감사 로그(P2-B4)"]
   end
   db[("MySQL 8<br/>Flyway V*.sql")]
 
@@ -57,7 +57,8 @@ flowchart LR
 ```
 
 - 프론트와 백엔드는 다른 레포(`chagok-frontend`, `chagok-backend`)이고, 계약은 `chagok-docs`의 08 API 명세 하나다.
-- 백엔드 패키지는 세 층이다: `global`(기반) / `domain`(업무, 표를 가짐) / `screen`(여러 도메인을 읽어 화면 하나를 조립하고, 여러 도메인을 묶는 판정·쓰기도 맡음(D-74), 표 없음). 상세는 CONVENTIONS 2·3장.
+- 백엔드 패키지는 세 층이다: `global`(기반) / `domain`(업무, 표를 가짐) / `screen`(여러 도메인을 읽어 화면 하나를 조립하고, 여러 도메인을 묶는 판정·쓰기도 맡음(D-74), 표 없음). 상세는 CONVENTIONS 2·3장. 패키지별 기능·API는 10 3장.
+- P1-보완·승인된 P2(00 3.4·3.5)로 더해진 것: `domain/part`(재고, P2-E4), `domain/contact`의 문자 템플릿(P2-A2), `screen/businesshours`(운영시간 저장·휴무 추가 때 걸린 예약 안내, P2-E1), `global/audit`(감사 로그 — 서버 로그로만 남기고 조회 API 없음, 05 2.2). 새 외부 서비스·라이브러리는 없다(공공데이터는 1장 행).
 
 ## 3. 구조를 이렇게 정한 이유
 
@@ -144,7 +145,7 @@ flowchart LR
 | 로그인 시도 제한은 서버 메모리, 계정·접속 IP 기준 (D-97, D-83 변경) | 서버를 여러 대 두거나 재시작해도 기록이 남아야 함 / 리버스 프록시 뒤에 배포해 모든 요청이 같은 IP로 보임 / 프록시에서 TLS를 끝내 HSTS가 나가지 않음(`isSecure()`) / IPv6 주소를 돌려 써 표가 가득 차고 새 키마다 전체를 훑음 | 공유 저장소 검토 / 신뢰할 프록시 목록을 정해 실제 IP를 읽기 (`결정` 이슈, 05 POL-10) |
 | 요청 ID는 서버 로그 전용 (D-85) | M3 검증 등에서 화면 오류와 서버 로그를 잇기 어려움 | 응답 헤더로만 내보내기(D-85 선택지 2) |
 | 백엔드 관측은 서버 로그 한 줄(`sql=N`·`SLOW`)만, API 문서는 기본 꺼짐·참고용 (D-106) | 서버를 2대 이상 두거나 외부 로그 수집을 붙임 / API 문서를 원본으로 쓰자는 요청(08과 이중 관리) | 로그 형식·`SLOW` 기준을 다시 정함 / `결정` 이슈로 다시 정함 |
-| 캘린더 직접 구현 | 드래그 이동·반복 예약이 필요 | 라이브러리 도입 재검토 (P2) |
+| 캘린더 직접 구현 | 반복 예약이 필요하거나, 직접 구현한 주 보기 드래그 이동(P2-B2b)이 터치·접근성 요구를 못 맞춤 | 라이브러리 도입 재검토 (P2) |
 | 서버 상태 캐시는 고객 검색 훅(S-05 목록·차량 고르기)만, 30초 (D-105 시범) | 다른 직원이 바꾼 값이 늦게 보여 업무에 문제가 생김 / 다른 화면에도 「이전 값 먼저 보이기」가 필요 | chagok-docs#364에서 범위·시간을 정하고 CONVENTIONS 7장 D-91 ⑤를 고친다(넓히기 또는 `queryClient.ts`·`useCustomerSearch.ts` 되돌리기) |
 | 브라우저 알림 (P1) | 탭을 닫아도 알림이 필요 | 서비스 워커·푸시 구독·서버 스케줄러 (P2) |
 | 토큰 `localStorage`·같은 출처 배포 (D-68) | 한 PC를 여러 사람이 공유하는 정비소가 확인됨 / 프론트·백엔드를 다른 도메인에 배포 | `sessionStorage`·메모리 저장 재검토(D-97 S5 조건부) / CORS 허용 목록은 설정값으로 준비됨(D-97, 08 0.1) — 허용할 출처 값만 정함(L3) |
