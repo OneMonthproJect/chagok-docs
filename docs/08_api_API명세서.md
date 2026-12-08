@@ -153,6 +153,8 @@
 
 `message`는 화면에 그대로 보여 줄 수 있는 한국어 문장. 405·406·415 같은 표준 예외와 요청 본문 상한 초과(0.1, D-97)도 `INVALID_INPUT`으로 감싸고, HTTP 상태도 원래 상태(405·406·413·415)가 아니라 **400**으로 보낸다(`GlobalExceptionHandler`가 코드의 상태를 쓰는 지금 동작, PM 확인 2026-12-03, chagok-docs#320 사후 리뷰). 406은 요청의 `Accept`로 응답 형식을 맞출 수 없을 때이며, 오류 응답은 `Accept`와 관계없이 JSON 공통 응답으로 나간다. 코드가 던진 `ResponseStatusException`은 상태를 지켜 401·403·404는 각각 `AUTH_REQUIRED`·`FORBIDDEN`·`NOT_FOUND`, 그 밖 4xx는 `INVALID_INPUT`, 5xx는 `INTERNAL_ERROR`로 감싼다. 서블릿 컨테이너가 `/error`로 넘기는 오류(보안 방화벽이 거부한 잘못된 경로 400, 431 등)도 같은 규칙으로 감싸고 `fieldErrors`는 빈 배열이다(이슈 chagok-backend#17, 구현 chagok-backend#130).
 
+연결 단계 거부 (SEC-1, chagok-docs#410 PM 결정 3번 안 A): 요청 헤더 8KB 초과, 경로의 잘못된 문자(`%2F`·`%00` 등)처럼 Tomcat이 애플리케이션에 넘기기 전에 거부하는 요청은 공통 JSON이 아니라 **HTML 본문의 400**으로 나간다. 이 형식은 이번 릴리스의 알려진 한계이고, JSON으로 바꾸는 일(`ErrorReportValve`)은 운영 배포 전 후속이다(`docs/records/FOLLOWUP_후속개발항목.md` FU-14).
+
 DB 제약 위반의 처리 (M1 결정 A): `CONFLICT`는 사용자가 고칠 수 있는 유일 제약 위반(P1 아이디 중복 등)에만 쓴다. 복합 FK·CHECK 위반은 서버 검증이 먼저 막아야 하는 것이므로, 실제로 나면 서버 버그로 보고 500 `INTERNAL_ERROR`(트랜잭션 롤백, 내부 정보 미노출)로 응답한다. `DataIntegrityViolationException`을 모두 `CONFLICT`로 바꾸지 않는다. JPA `@Version` 충돌(`OptimisticLockException`)은 `CONCURRENT_MODIFICATION`이다.
 
 P2-E1(8.14)이 기존 코드를 쓰는 곳: `CONFLICT` — 32·54·68의 다른 정비소와 같은 사업자등록번호(D-104 서버 검사 + D-107 DB UNIQUE `uk_shop_brn_key` — 동시 저장에서 진 요청도 같은 응답, `fieldErrors` `brn`)와 71의 같은 날짜 임시 휴무. `CONCURRENT_MODIFICATION` — 68·70·54(D-104)의 `version`이 다름(서버가 `shop` 행을 잠근 뒤 직접 비교, JPA `@Version` 아님), 68에서 상태조회와 잠금 사이에 사업자등록번호가 바뀜. 둘 다 메시지는 위 코드의 기본 문구 그대로다. 71의 `INVALID_INPUT` 칸 문구 「오늘 이후 날짜를 골라 주세요.」는 새 코드가 아니라 `fieldErrors`의 `reason`이다.

@@ -1,9 +1,9 @@
 # 후속 개발 항목
 
-> 이번 릴리스(M4 기능 동결, 2026-12-08 13:00)에 넣지 않고 후속으로 넘기는 개발·안정화·문서·설정 항목을 한곳에 모은다. 자세한 과정은 각 「근거」 링크를 본다. 이 문서는 **목록**이다. 착수 승인이 아니다.
+> 이번 릴리스(M4 기능 동결 2026-12-08 13:00, 코드 동결 2026-12-08 17:43)에 넣지 않고 후속으로 넘기는 개발·안정화·문서·설정 항목을 한곳에 모은다. 자세한 과정은 각 「근거」 링크를 본다. 이 문서는 **목록**이다. 착수 승인이 아니다.
 
-상태: 작성 중 — 2026-12-08 첫 정리(chagok-docs#336). 항목을 시작하거나 끝내면 그 PR에서 이 표의 「상태」를 고친다.
-기준 시점: develop — chagok-docs `2efb582` · chagok-backend `bd2a2b5` · chagok-frontend `15ce8b5` (2026-12-08 12시 무렵).
+상태: 작성 중 — 2026-12-08 첫 정리(chagok-docs#336), 코드 동결 뒤 잔여 항목 통합(chagok-docs#410, FU-12~FU-17). 항목을 시작하거나 끝내면 그 PR에서 이 표의 「상태」를 고친다.
+기준 시점: develop — chagok-docs `2efb582` · chagok-backend `bd2a2b5` · chagok-frontend `15ce8b5` (2026-12-08 12시 무렵). FU-12~FU-17은 **코드 동결 SHA** chagok-backend `4fcb0ee` · chagok-frontend `309519c` · chagok-docs `ea2a12b` 기준([동결 선언](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7511309005)).
 승인: 동결 뒤 진행 원칙 1~12는 PM이 승인했다([chagok-docs#315 PM 승인](https://github.com/OneMonthproJect/chagok-docs/issues/315), 2026-12-08 11:54 KST). 동결 뒤에는 새 기능·기능 확장 없이 정식 통합검증 → 결함 수정 → 재검증 → 전체 회귀만 한다.
 
 ## 0. 읽는 법
@@ -26,9 +26,15 @@
 | FU-06 | 08 8.3 API 28 응답 예시 `text` 형식 | docs | L1 | 후속 |
 | FU-07 | 프론트 개선 2회차 문서 반영, D-91 ⑤ 결정 | docs | L2 | 진행 중 (열어 둠) |
 | FU-08 | 01~12 문서·구현 전수 대조 문서 PR 4건 | docs | L1~L2 | 2건 머지(#396·#399), 2건 최종 문서 단계까지 열어 둠 |
-| FU-09 | labeler 워크플로 복구 | 세 레포 | L3 | 승인 대기 — 이번 안정화 단계에서 검토·해결 목표 |
-| FU-10 | `settings.json` PowerShell 도구용 deny·ask | 세 레포 | L3 | 승인 대기 — 이번 안정화 단계에서 검토·해결 목표 |
+| FU-09 | labeler 워크플로 복구 | 세 레포 | L3 | **완료** — develop 머지(docs `46b7788` · backend `eb48ed0` · frontend `26024ea`) |
+| FU-10 | `settings.json` PowerShell 도구용 deny·ask | 세 레포 | L3 | **완료** — develop 머지(docs `d8b7ee1` · backend `5a3418e` · frontend `7aa6d4d`). 남은 훅 검토는 FU-11 |
 | FU-11 | `settings.json` PreToolUse 훅 검토 | docs | L3 | 보류 — FU-10 검토 때 남은 작업 함께 확인 |
+| FU-12 | API 12 요청 키(`requestKey`)·V13 `visit_request_key`·프론트 연동 (D11) | backend·frontend·docs | L3 | 후속 이관 요청(PM 승인 대기) — 설계 확정, 코드 0. **운영 배포 전 필수** |
+| FU-13 | 토큰 shopId·role과 DB 대조 (B2-2 F1) | backend·docs | L3 | 후속 이관 요청(PM 승인 대기) — 설계 확정, 코드 0. **운영 배포 전 필수** |
+| FU-14 | 운영 배포 전 보안·인프라 (F3 토큰 무효화, SEC-1 B, SEC-2·SEC-3, HTTPS, Flyway 미래 버전 차단, F2) | backend·infra·docs | L3 | 후속 — 결정된 것은 D-106 ⑦·#410 PM 결정 그대로. **운영 배포 전 필수**(F2·SEC-1 B는 권장) |
+| FU-15 | 동시성 심화 검증 (전체 규모·혼합 부하·변이 검출력·재현 안 된 교착 후보) | backend | — (검증) | 동결 뒤 RC SHA 기준 실행 승인됨(#410 #7509023649) — 미실행 |
+| FU-16 | 교착 1213·잠금 대기 초과 1205 응답 500 → 409 | backend·docs | L2 | 후속 결정 — 이번 릴리스는 500 유지(PM 9(a7) 안 A) |
+| FU-17 | 릴리스 후보 확정·형상관리 잔여 (CodeRabbit·D6·SHA 고정·BE#316 독립 리뷰·성능 D) | 세 레포 | L3 | 릴리스 전 필수 — 형상관리자 담당 |
 
 ## 2. 기능 (범위 이관)
 
@@ -64,7 +70,7 @@
 | 2 | `oppositeOrderParts_noDeadlock`은 시작 시각만 맞춰서 결과가 비결정적이다. 잠금 순서 자체는 `PartUsageServiceTest`와 `OrderByIdAsc` 쿼리가 증명한다 | backend 시험 |
 | 3 | chagok-backend#286의 「반드시 겹침」 시험은 1초 대기 방식이다. 대기 중인지 확인하는 단언이 없고, 잠금을 빼 보는 변이 확인을 하지 못했다 | backend 시험 |
 | 4 | 12·84에서 99,999.99를 넘으면 나오는 오류의 칸 이름 `parts`가 계약에 없다 | 08 12·84 |
-| 참고 | 12는 요청마다 새 `visitKey`를 만들어 비멱등이다. 응답을 받지 못하고 재시도하면 `STOCK`이 두 번 차감될 수 있다(프론트는 S-07 확인을 안내함). 락 타임아웃·교착은 전용 처리가 없어 500으로 나간다 | 12, 공통 오류 처리 |
+| 참고 | 12는 요청마다 새 `visitKey`를 만들어 비멱등이다. 응답을 받지 못하고 재시도하면 `STOCK`이 두 번 차감될 수 있다(프론트는 S-07 확인을 안내함). 락 타임아웃·교착은 전용 처리가 없어 500으로 나간다 → 요청 키는 **FU-12**, 교착 응답은 **FU-16**으로 옮겨 관리한다 | 12, 공통 오류 처리 |
 
 근거: chagok-docs#336 dyk816 「E4 재고 사후 리뷰」 댓글.
 
@@ -116,7 +122,7 @@ chagok-frontend#312(정비소 개설·정비사 재발급 입력 잠금) 리뷰�
 
 chagok-docs#396(공식 문서 완결성 1차)·#399(ai-rules P2 예외 원문 위치)는 2026-12-08 develop에 머지됐다(PM). #394(08 도메인별 하위 명세 분리)·#398(STARTER 재작성)과 chagok-docs#195는 최종 문서 단계까지 열어 둔다. main 병합 뒤 최종 문서를 고칠 때 함께 정리한다.
 
-## 5. 설정·CI (승인 대기)
+## 5. 설정·CI
 
 ### FU-09 labeler 복구
 
@@ -125,7 +131,7 @@ chagok-docs#396(공식 문서 완결성 1차)·#399(ai-rules P2 예외 원문 �
 | 증상 | 세 레포 `labeler` 워크플로가 `startup_failure`다. `pull_request_target`이 기본으로 막힌 뒤(2026-12-02~) 생긴 문제다. 필수 검사는 아니다 |
 | PR | chagok-docs#403 · chagok-backend#308 · chagok-frontend#308 (모두 Draft) |
 | 이슈 | chagok-docs#402 · chagok-backend#307 · chagok-frontend#307 |
-| 상태 | 승인 대기. PM은 반영 여부를 아직 정하지 않았다(#315, 동결 뒤 반영 예외와 함께 정함). 닫지 않고 eunjung01230이 GitHub 정책 변경·`pull_request` 트리거의 실제 동작·fork PR 권한 차이·최소 권한을 검토해 이번 안정화 단계에서 해결하는 것을 목표로 한다(PAT 추가·권한 확대 없음). CI 변경(L3)이라 형상관리자 리뷰를 받아야 한다. 반영하면 그 레포의 릴리스 후보 SHA가 바뀌어 검증을 다시 돌린다. 반영하지 않으면 판단 근거와 남는 위험을 이 문서와 이슈에 적는다 |
+| 상태 | **완료**(2026-12-08). 형상관리자가 세 PR을 develop에 머지했다: chagok-docs#403 `46b7788` · chagok-backend#308 `eb48ed0` · chagok-frontend#308 `26024ea`. 이슈 chagok-docs#402 · chagok-backend#307 · chagok-frontend#307 닫힘 |
 
 ### FU-10 PowerShell 도구용 deny·ask
 
@@ -134,8 +140,125 @@ chagok-docs#396(공식 문서 완결성 1차)·#399(ai-rules P2 예외 원문 �
 | 내용 | `.claude/settings.json`에 PowerShell 도구용 deny·ask 패턴을 추가하고, GUIDE 19.1을 실제 동작에 맞춘다 |
 | PR | chagok-docs#404 · chagok-backend#309 · chagok-frontend#310 (모두 Draft) |
 | 이슈 | chagok-docs#178 |
-| 상태 | 승인 대기(L3, 형상관리자 리뷰). PM은 반영 여부를 아직 정하지 않았다. eunjung01230이 Bash·PowerShell deny·ask와 실제 실행 결과, auto 모드의 commit·push·tag 승인, 보호 브랜치 push·force push 차단, 간접 실행·옵션 순서 우회, 정상 명령의 불필요한 차단, `gh repo rename/edit` 통제 필요성, 세 레포 일관성을 검토해 이번 안정화 단계에서 해결하는 것을 목표로 한다(chagok-docs#177·#178 남은 작업 포함). 반영하면 FU-09처럼 릴리스 후보 SHA가 바뀐다. 반영하지 않으면 근거와 남는 위험을 적는다 |
+| 상태 | **완료**(2026-12-08). chagok-docs#404 `d8b7ee1` · chagok-backend#309 `5a3418e` · chagok-frontend#310 `7aa6d4d` develop 머지. chagok-docs#178은 열려 있고, 남은 훅 검토는 FU-11(chagok-docs#177)에서 본다 |
 
 ### FU-11 PreToolUse 훅 검토
 
 chagok-docs#177(#145 안 B)은 보류 상태다. git 앞 옵션·push 대상·`gh api` 쓰기·비밀 파일을 훅으로 막을지 검토한다. 착수 여부는 형상관리자가 정한다.
+
+## 6. 코드 동결 뒤 잔여 항목 (2026-12-08 통합)
+
+M4 코드 동결(2026-12-08 17:43) 뒤 남은 개발·검증·운영 준비 항목을 한곳에 모았다. **이미 완료한 것은 여기에 다시 적지 않는다.** 완료분은 [동결 선언](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7511309005)에 있다.
+- 2회차 결함 수정: chagok-backend#317·#318, chagok-frontend#316·#317, chagok-docs#411·#412
+- 3회차 회귀 0건
+- DL-1 교착 수정(잠금 순서)
+
+새 이슈를 미리 만들지 않는다. 착수할 때 이 절을 근거로 이슈를 만든다.
+
+### FU-12 API 12 요청 키·V13·프론트 연동 (D11)
+
+| 칸 | 내용 |
+|---|---|
+| 1. ID·제목 | FU-12 · 정비 저장(12) 멱등 요청 키 `requestKey` + 새 표 `visit_request_key`(V13) + 프론트 같은 키 재사용 |
+| 2. 관련 이슈·PR | 계약 확정 chagok-docs#410 [#7508043123 1장](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7508043123)(12개 항목)·[PM 결정 #7508926347 2장 1번](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7508926347)·조건 #7507119507 · 결함 FE3-3(2회차) · 프론트 완화 chagok-frontend#316 · FU-03 참고 행 · 대표 이슈 chagok-backend#312·chagok-frontend#315 |
+| 3. 현재 상태 | **계약은 PM이 확정했다(12개 항목). 코드·문서 변경은 0이다.** 2026-12-08 설계 조사까지 하고 멈췄다. 커밋·PR은 없다. 빈 브랜치는 지웠다 |
+| 4. 이관 사유 | 새 표(V13)와 docs·BE·FE 세 PR이 함께 바뀌고 L3 DB 리뷰·빈 DB 설치·동시성 시험이 필요하다. 프로젝트 종료(코드 동결·최종 릴리스)를 우선해 이번 릴리스에서 뺀다 — PM 승인 요청 chagok-docs#410 |
+| 5. 영향·잔여 위험 | 12는 요청마다 새 `visitKey`를 만든다(비멱등). 저장이 서버에서 끝난 뒤 응답만 끊긴 상태에서 사용자가 확인 대화상자의 「그래도 저장」을 고르면 `STOCK` 재고가 두 번 빠질 수 있다(FE3-3 알려진 한계, 3회차에서 27→26 재현).<br>FE#316으로 자동 재전송은 없다. 응답이 없으면 11로 저장 여부를 먼저 보여 주고, 다시 저장하려면 확인 대화상자를 거친다. 잘못 빠진 재고는 81 입고로 바로잡을 수 있다.<br>데이터 손상·다른 정비소 노출은 없다 |
+| 6. 우선순위·심각도 | 우선순위 **높음** · 심각도 **중간**(데이터 정합성, 사용자가 확인한 뒤에만 생김) |
+| 7. 구현 방향 | PM 확정 12개 항목 그대로 구현한다.<br>• 처리 순서(`saveVisit` 트랜잭션 안): 차량 소유 404 → 키 형식 400(서비스에서 확인, DTO `@Pattern`을 쓰면 404보다 먼저 나와 순서가 어긋남) → `(shop_id, request_key)` 조회 → 해시가 같으면 처음 결과 200, 다르면 409 `CONFLICT`(`fieldErrors` `requestKey`) → 키가 없으면 지금 흐름 + 기록 저장 직전에 키 행 `saveAndFlush`<br>• 동시 요청: 트랜잭션 없는 얇은 빈이 UNIQUE 위반(V13 제약 이름)을 잡아 새 읽기 트랜잭션에서 다시 조회한다. 판정 방식은 `MessageTemplateService.isFirstSaveRace`와 같다. `saveVisit`에 `NOT_SUPPORTED`는 쓰지 않는다(바깥 트랜잭션 시험이 깨짐)<br>• 해시: 경로 `vehicleId` + `requestKey`를 뺀 DTO를 Jackson으로 직렬화한 값의 SHA-256<br>• 영향 파일: `VisitSaveRequest`·`VisitSaveController`·`MaintenanceService` 생성자. 직접 생성하는 시험 4개(`MaintenanceEditServiceTest`·`MaintenanceSaveServiceTest`·`MaintenanceServiceTest`·`VisitPartsServiceTest`)도 함께 고친다<br>• 문서: 08-04 12(요청·오류, 「`visitKey`는 요청마다 새로」 문장), 08-07 「비멱등」 문장, 07 새 표·격리 I-xx·V13, 13<br>• 프론트: 저장 시도마다 UUID 1개를 만들고, 응답 없음 뒤 다시 저장하면 같은 키를 쓴다. `types.ts`·`api.ts`·mocks는 08과 같게 |
+| ❓ 착수 전 결정 | ① 고객·차량이 비활성이 된 뒤 같은 키로 다시 보내면 처음 결과 200인가, 409 `INVALID_STATUS_TRANSITION`인가 ② 해시를 서버가 읽은 값 기준으로 낸다는 것(`4.5`와 `4.50`을 같은 값으로 봄)을 08에 적을지 ③ 07 격리 I-xx 번호 |
+| 8. 승인·담당 | 계약은 PM 승인됨. V13은 **softy20 L3(DB) 리뷰**, 형상관리 dyk816. 구현은 eunjung01230(대표 이슈 담당) |
+| 9. 완료 기준 | 같은 키 재시도에서 방문 1건·재고 1회 차감(28→27) · 같은 키 + 다른 내용 409, 저장 0 · 다른 정비소 같은 키 무관 · 동시 2요청에서 하나만 저장 · 400·404·409 실패 뒤 키 없음 · 키 생략 시 지금과 같음 · 400과 404 순서 · 빈 DB V1~V13 설치와 재실행 validate · `DbStudyMigrationTest`·`V1InitMigrationTest` 반영 · FE 같은 키 재사용 시험 · 2회차 FE3-3 재현 시나리오 PASS |
+| 10. 운영 배포 전 필수 | **예** |
+
+### FU-13 토큰 shopId·role과 DB 대조 (B2-2 F1)
+
+| 칸 | 내용 |
+|---|---|
+| 1. ID·제목 | FU-13 · 인증 필터에서 토큰의 shopId·role을 staff 행과 비교해, 다르면 401 `AUTH_REQUIRED` |
+| 2. 관련 이슈·PR | 요청 chagok-docs#410 #7507336466·[#7508043123 2장](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7508043123) · [PM 결정 #7508926347 2장 2번](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7508926347)(이번 릴리스 포함 승인 → 이관 요청) · 결함 B2-3 · 대표 이슈 chagok-backend#312 |
+| 3. 현재 상태 | **설계는 끝났고 코드·문서 변경은 0이다.** 2026-12-08 조사까지 하고 멈췄다. 커밋·PR은 없다 |
+| 4. 이관 사유 | 인증 L3 변경이라 401·403·EndpointGuardTest·A4 권한·격리 전체 재실행이 필요하다. 프로젝트 종료를 우선해 이번 릴리스에서 뺀다 — PM 승인 요청 chagok-docs#410 |
+| 5. 영향·잔여 위험 | 정상 운영에서는 토큰 값과 DB 값이 언제나 같아 영향이 없다.<br>위험이 생기는 조건: ① DB 복원·롤백 뒤 같은 staff id가 다른 정비소·역할의 직원에게 다시 쓰임 ② 역할 강등·소속 변경이 옛 토큰에 반영되지 않음(B2-3).<br>①은 GUIDE 06(chagok-docs#411)의 「복원 뒤 `JWT_SECRET` 교체」가 옛 토큰을 모두 401로 만들어 막는다. ②는 지금 역할·소속을 바꾸는 API가 없어 생기지 않는다.<br>3회차 A4: 권한 336칸 우회 0, 위조·만료·`alg:none` 토큰 401 |
+| 6. 우선순위·심각도 | 우선순위 **높음** · 심각도 **중간**(조건부, 인증) |
+| 7. 구현 방향 | 추가 쿼리 없음.<br>• `AccountStatusService.read`가 이미 읽는 staff 행으로 비교한다. 인자를 `AccountStatusReader.read(long)`에서 `read(LoginStaff)`로 바꾸고, `AccountStatusFilter`도 그에 맞춘다<br>• `AccountStatusService`: 행 없음 확인 직후, 정비소 조회 전에 `shopId`·`role`이 다르면 `NOT_FOUND`(→ 401 `AUTH_REQUIRED`). 정지 → 비활성 → 임시 비밀번호 → 약관 → 사업장정보 순서는 그대로다<br>• 새 ErrorCode는 만들지 않는다. 로그에 토큰을 남기지 않는다<br>• 문서: 08 0.6 1번, 11 3.3.1, 13 |
+| ❓ 착수 전 결정 | ① 불일치 401의 감사 로그를 `STATUS_BLOCKED/AUTH_REQUIRED`로 묶을지(추천: 묶음, 새 값 없음) ② 11 3.3.1 `AccountStatus` 목록에 빠진 `SHOP_SUSPENDED`·`SHOP_PROFILE_REQUIRED`(B2-10)를 함께 고칠지 |
+| 8. 승인·담당 | PM 승인됨(포함 → 이관은 승인 요청 중). **인증 L3 리뷰**(작성자가 아닌 사람), 형상관리 dyk816 |
+| 9. 완료 기준 | `AccountStatusServiceTest`(shopId·role 불일치 → `NOT_FOUND`, 정지·비활성보다 먼저) · `AccountStatusFilterTest` · `AccountStatusDbTest` · `AccountFlowDbTest`(정상 200, 다른 정비소 토큰 401, 역할 바꾼 토큰 401, staff id 재사용 뒤 03·04·05 401) · EndpointGuardTest · A4 t1·t3·t5·t6 재실행 회귀 0 |
+| 10. 운영 배포 전 필수 | **예** |
+
+### FU-14 운영 배포 전 보안·인프라
+
+| 칸 | 내용 |
+|---|---|
+| 1. ID·제목 | FU-14 · 운영 배포 전 보안·인프라 묶음 |
+| 2. 관련 이슈·PR | D-106 ⑦ · chagok-docs#410 [PM 결정 #7508926347 2장 2·3·8번](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7508926347) · 통합검증 B2(B2-1·B2-10)·A4(SEC-1·SEC-2·SEC-3) · GUIDE 06(chagok-docs#411) |
+| 3. 현재 상태 | 모두 미구현. 각 항목의 이번 릴리스 처리는 결정돼 있다(아래) |
+| 4. 이관 사유 | 시연·이번 릴리스 범위 밖으로 이미 결정된 운영 준비 항목이다(D-106 ⑦, #410 PM 결정) |
+| 5. 영향·잔여 위험 | 다음 칸에 항목별로 적는다 |
+| 6. 우선순위·심각도 | F3·HTTPS·요청 제한·Flyway 차단: 높음/중간 · SEC-1 B·SEC-2·F2: 낮음 |
+| 7. 구현 방향 | 아래 표 |
+| 8. 승인·담당 | 인증·보안 L3 리뷰, V(n)는 DB관리, 인프라는 형상관리 |
+| 9. 완료 기준 | 항목별 표의 「확인」 |
+| 10. 운영 배포 전 필수 | F3·HTTPS·요청 제한(인프라)·Flyway 차단: **예** / SEC-1 B·SEC-2·F2: 권장 |
+
+| 항목 | 지금 영향 | 방향 | 확인 |
+|---|---|---|---|
+| F3 토큰 무효화(D-106 ⑦, B2-1) | 비밀번호 변경(24)·재발급(51·35) 뒤에도 옛 토큰이 만료까지 유효하다. 51·35 뒤 본인이 새 비밀번호를 정하면 옛 토큰이 다시 통한다 | `staff.token_version`(새 V(n)) + `tv` 클레임. 24·35·51(·50)에서 +1, 필터에서 비교(추가 쿼리 0) | J3~J5 재실행: 옛 토큰 401 |
+| SEC-1 B | Tomcat 연결 단계 거부(헤더 8KB 초과·`%2F`·`%00` 등)가 공통 JSON이 아닌 HTML 400으로 나간다. 이번 릴리스는 안 A(08 0.3에 한계 기록) | `ErrorReportValve`로 JSON 400 | A4 t6 SEC-1 행 PASS |
+| SEC-2 | 서명 키가 새면 모든 정비소·역할을 위조할 수 있다. 개선 권장 3건 | 키 보관·교체 절차를 운영에 적용(GUIDE 06 키 교체 재사용). FU-13이 들어가면 사칭 범위가 줄어든다 | 키 교체 리허설 |
+| SEC-3 요청 제한 | 로그인(01·02) 밖에는 요청 수 제한이 없다(300/300 200) | 인프라(리버스 프록시·WAF)에서 제한 | 부하 시험에서 429 |
+| HTTPS·HSTS | 로컬 HTTP만 검증했다 | 배포 환경에서 TLS·HSTS | 운영 Smoke |
+| Flyway 미래 버전 차단(PM 8번 보류 승인) | 코드보다 높은 버전이 적용된 DB로 옛 jar를 띄울 수 있다 | 운영 배포 전까지는 chagok-docs#411의 롤백 사전 점검 스크립트로 대신하고, 이후 설정·검사를 추가 | 롤백 리허설 |
+| F2 관리자 행 확인 | 관리자 API는 DB의 관리자 행을 확인하지 않는다(시드 1명, 계정 관리 API 없음) | `/api/admin/**`에서 `platform_admin` 확인(+1쿼리), 08 0.6·11 3.3.1 변경 | X18 |
+
+### FU-15 동시성 심화 검증
+
+| 칸 | 내용 |
+|---|---|
+| 1. ID·제목 | FU-15 · 데드락·동시성 심화 검증 나머지 |
+| 2. 관련 이슈·PR | chagok-docs#410 [#7509023649](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7509023649)(동결 뒤 RC SHA로 실행, PM 사전 승인 #7508926347 4장) · DL-1 수정 chagok-backend#318 |
+| 3. 현재 상태 | **미실행.** 동결 전에 한 것은 약 1,000요청·17개 시나리오(교착은 RSV_3WAY에서만 → DL-1)와, DL-1 수정 jar로 2,085요청 재검증(500·교착 0)이다. 도구(`dlh.py`·`scen.py`·`run.py`·`stack.sh`)는 개인 로컬(`.local-run/dl`)에 있다 |
+| 4. 이관 사유 | 성능 C·D와 같은 PC라 겹치면 측정이 오염된다. 실행에 약 2시간 걸린다 |
+| 5. 영향·잔여 위험 | 재현되지 않은 교착 후보 세 가지가 남았다: 56 항목 추가 ↔ 16·12, UNIQUE 3중 INSERT, 풀 10 대 대기 50초. 교착이 나도 데이터는 롤백되고 응답은 500이다(08-06 56은 500을 허용) |
+| 6. 우선순위·심각도 | 우선순위 중간 · 심각도 중간 |
+| 7. 구현 방향 | ① 950라운드·7,750요청(2~100명 7단계, 50·100은 스트레스 구간으로 따로 판정) ② 20~30분 지속 혼합 부하(읽기 70 : 쓰기 30) ③ 변이 검출력(잠금을 빼거나 순서를 바꾼 임시 브랜치로 동시성 dbTest가 실패하는지 확인, 커밋·push 하지 않고 폐기) ④ 재현되지 않은 후보 집중 |
+| 8. 승인·담당 | PM 사전 승인됨. 실행은 eunjung01230, 결과는 #410에 기록 |
+| 9. 완료 기준 | 응답 5xx·1213·1205 0 또는 원인 분류. 공통 불변식 7종 PASS. 변이 시 동시성 dbTest 실패 확인. **치명 결함이 재현되면 동결 예외로 따로 요청** |
+| 10. 운영 배포 전 필수 | ①② **예**(운영 부하 근거), ③④ 권장 |
+
+### FU-16 교착·잠금 대기 초과 응답 500 → 409
+
+| 칸 | 내용 |
+|---|---|
+| 1. ID·제목 | FU-16 · MySQL 1213·1205를 409 `CONCURRENT_MODIFICATION`으로 |
+| 2. 관련 이슈·PR | chagok-docs#410 [#7508576406 9번](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7508576406) · PM 9(a7) 안 A · BE#159 major 1 · BE#184·#277·#287 「별도 결정」 · 위 FU-03 참고 행 |
+| 3. 현재 상태 | 이번 릴리스는 500을 유지한다(안 A). DL-1의 원인은 잠금 순서로 없앴다 |
+| 4. 이관 사유 | 모든 쓰기 API에서 409의 의미가 넓어진다. 08 0.3 변경과 계약 결정이 필요하다 |
+| 5. 영향·잔여 위험 | 다른 경로에서 교착이 나면 사용자는 500 「일시적 오류」를 본다. 데이터는 롤백되고 자동 재시도는 없다(POL-125) |
+| 6. 우선순위·심각도 | 우선순위 중간 · 심각도 낮음 |
+| 7. 구현 방향 | 안 B: `GlobalExceptionHandler` 한 곳에서 1213·1205 → 409 `CONCURRENT_MODIFICATION`(새 코드 없음) + 08 0.3 문장 + 시험. 자동 재시도는 넣지 않는다 |
+| 8. 승인·담당 | `결정` 이슈로 PM 결정(계약). 08 CODEOWNER |
+| 9. 완료 기준 | 1213·1205를 일으키는 시험에서 409, 다른 500은 그대로. 프론트 「새로 불러와 다시」 안내 확인 |
+| 10. 운영 배포 전 필수 | 아니오(권장) |
+
+### FU-17 릴리스 후보 확정·형상관리 잔여
+
+| 칸 | 내용 |
+|---|---|
+| 1. ID·제목 | FU-17 · 릴리스 후보(RC) SHA 확정 전후 형상관리 일 |
+| 2. 관련 이슈·PR | chagok-docs#410 [PM 결정 #7508926347 3장](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7508926347) · 릴리스 PR chagok-docs#369 · chagok-backend#128 · chagok-frontend#163 |
+| 3. 현재 상태 | 코드 동결 완료(2026-12-08 17:43). 아래는 미완료다 |
+| 4. 이관 사유 | 형상관리자 담당이고 RC SHA 확정 뒤에 하기로 결정돼 있다 |
+| 5. 영향·잔여 위험 | 끝내기 전에는 `main` 병합을 할 수 없다 |
+| 6. 우선순위·심각도 | **높음**(릴리스 전 필수) |
+| 7. 구현 방향 | ① SEC-1 안 A 08 0.3 문장(이 PR에 포함) ② Actions SHA 고정 `chore/` 3건(`uses:` 23곳) → develop CI 통과 → `sha_pinning_required` ③ RC SHA 확정 → CodeRabbit 재시도(한도에 걸리면 독립 코드 리뷰를 별개 증적으로) ④ D6 develop 보호(PR 필수·force push·삭제 금지·승인 1명·새 커밋 시 승인 무효·관리자 적용) ⑤ BE#316 동결 예외: softy20이 아닌 1명의 독립 리뷰 기록(영향 재검증은 3회차 A4 PASS) ⑥ 성능 D 결과를 #410에 기록(C 회귀 의심 Q11·Q12·/login FCP 재확인) ⑦ `main` 병합은 D-71(레포·PR 번호를 지정한 지시) |
+| 8. 승인·담당 | 형상관리 dyk816, PM |
+| 9. 완료 기준 | 릴리스 PR 3건의 점검(`chagok-release-check`) 통과, 위 ①~⑥이 #410에 기록됨 |
+| 10. 운영 배포 전 필수 | **예**(릴리스 전) |
+
+### 그 밖의 기존 기록 (중복 등록하지 않음)
+
+- 04 문서 불일치 STAT-1~3(「최대 92일」·「업무 6종」), DB-6 Entity 참고 3건: 최종 문서 단계에서 FU-08(chagok-docs#195)과 함께 반영한다.
+- FE3-3 「그래도 저장」 한계: FU-12가 해결한다.
+- 성능 C 결과: 통합검증 증적(로컬)이고 GitHub에 올리지 않는다. 범위 확정(2026-12-08 15시)에 따랐다.
