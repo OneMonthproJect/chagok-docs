@@ -238,7 +238,7 @@ M4 기능 동결 이후에는 `FEATURE_FREEZE=true`로 바꾼다(Organization �
 
 | 문서 (chagok-docs) | 코드 | 규칙 |
 |---|---|---|
-| 07 ERD | backend `src/main/resources/db/migration/V*.sql`, `db/seed/demo_seed.sql`, Entity | 마이그레이션이 바뀌면 07 문서 PR 링크 필수 (pr-check ❌). 이미 있는 버전 파일은 고치지 않는다 |
+| 07 ERD | backend `src/main/resources/db/migration/V*.sql`, `db/seed/demo_seed.sql`, Entity | 마이그레이션이 바뀌면 07 문서 PR 링크 필수 (pr-check ❌). 이미 있는 버전 파일은 고치지 않는다. **버전 번호**: 빈칸 없이 develop 마지막 번호 + 1(Flyway `outOfOrder=false`라 낮은 번호가 늦게 들어오면 기동 검증 실패). 여러 갈래가 같은 번호를 쓰면 먼저 머지되는 쪽이 갖고, 나머지는 머지 직전에 파일 이름만 다음 번호로 바꾼다(내용·07 6장 표·`V1InitMigrationTest` 버전 목록 함께, chagok-docs#388) |
 | 08 API | backend Controller·DTO·ErrorCode, frontend `features/*/api.ts`·`types.ts` | 바뀌면 08 문서 PR (pr-check가 경고). **JSON 예시 블록도 같이**. 반대쪽 담당에게 PR 링크 공유 |
 | 04 주기 규칙 | backend `domain/cycle`, 테스트 T1~T22(04) | 규칙을 바꾸면 테스트 기대값부터. 도메인관리 리뷰 필수 |
 | 격리·인증 규칙 | backend 모든 정비소 데이터 조회, 인증·권한·계정 상태 | **08 9장의 X 테스트 전체**(현재 X1~X21: 격리 X1~X8·X11~X15·X17, 역할·인증 X9·X10·X16·X18, 계정 상태 X19~X21). 실패하면 머지 금지 |
