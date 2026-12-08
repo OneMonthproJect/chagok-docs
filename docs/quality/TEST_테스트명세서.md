@@ -23,7 +23,9 @@
 |---|---|---|---|
 | DB 없는 테스트 (아키텍처·단위: T, R의 Entity 규칙) | `./gradlew build` | JDK 21 | `backend-ci` build |
 | DB 테스트 (`@Tag("db")`: 앱 기동·Flyway·통합·X) | `./gradlew dbTest` | MySQL + `DB_*` 환경변수 | `backend-ci` db-test |
-| 프론트 | `npm run lint && npm test && npm run build` | Node 22 | `frontend-ci` |
+| 프론트 (린트·단위·화면 Vitest·타입·빌드) | `npm run lint && npm test && npm run build` | Node 22 | `frontend-ci` build |
+| 프론트 번들 예산 (첫 화면 JS 130 kB·CSS 25 kB gzip, D-105) | build 뒤 `npm run size` | Node 22 | `frontend-ci` build 마지막 단계 |
+| 프론트 브라우저 E2E (Playwright 7개 + axe, Mock 개발 서버 — 실서버·DB는 보지 않음, D-105) | `npm run e2e` | Node 22 + Chromium(`npx playwright install chromium`) 또는 설치된 Chrome(`PW_CHANNEL=chrome`) | `frontend-ci` e2e (실패 시 `playwright-report` 7일) |
 
 CI는 작업 요약에 통과·실패·건너뜀 수를 남기고 리포트를 보관한다.
 
@@ -151,7 +153,7 @@ P1이다. 30·32·34-3 이슈(12 6장)에서 만든다. 비밀번호 원문은 �
 | L12 | P1 | 중단 후 재로그인·새로 고침 → 남은 단계부터 (화면 확인 포함) | 미구현 |
 | L13 | P1 | 정비사 재발급(51) → 기존 토큰 `PASSWORD_CHANGE_REQUIRED`, 사장 대상 400, 다른 정비소 404 | 미구현 |
 | L14 | P1 | 비활성 정비사 기존 토큰 403 `ACCOUNT_INACTIVE` (X19) | 미구현 |
-| L15 | P1 | 정지 정비소 기존 토큰은 만료까지(즉시 차단 P2 그대로) | 미구현 |
+| L15 | P1 (기존 토큰 P2-B4) | 정지 정비소 기존 토큰은 403 `SHOP_SUSPENDED`(요청마다 확인, D-97 S6, chagok-backend#209). 재개 뒤 같은 토큰 200, 정지 정비소의 비활성 정비사도 `SHOP_SUSPENDED`(정지가 먼저), 다른 정비소·서비스 관리자 토큰은 영향 없음 | 미구현 |
 | L16 | P1 | 비밀번호·토큰이 응답·로그·오류 메시지에 없음 | 미구현 |
 
 ### 5.4 연락 (N) — 원본 04 F-CON-01·02 (chagok-docs#263)

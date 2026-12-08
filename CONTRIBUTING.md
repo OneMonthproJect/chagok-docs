@@ -56,7 +56,7 @@ GitHub 기본 브랜치는 `main`, 팀원 PR이 모이는 통합 브랜치는 `d
 - 이슈에는 담당자(Assignee)를 지정한다. 진행 상태는 Projects 보드가 자동으로 옮긴다. (PR Assignee는 5장)
 - **단계 순서를 지킨다.** MVP = P0 + P1이다.
   - P1 이슈는 M2 통합 검증 통과 전에 열지 않는다.
-  - P2·Non-goal 이슈는 이번 프로젝트에서 열지 않는다(D-70, M3 MVP 검증 통과 후에도 같다).
+  - Non-goal 이슈는 열지 않는다. P2 이슈는 M3 MVP 검증 통과 뒤 PM이 승인한 항목만 그 대표 이슈 아래에서 연다 — A·B(chagok-docs#323, D-96)와 P2 확장 E1~E6(chagok-docs#335, D-101). 승인 범위·조건은 00 3.5(D-70 개정).
   - Non-goal 기능은 이슈를 만들지 않는다.
 - **개발 시작 후 범위 추가는 `결정` 이슈 + 전원 합의가 먼저다.** 합의 전에 브랜치를 열지 않는다. (놀이방: 합의 전 추가 9건이 부실공사의 원인) 추가 의견이 나오면 PM이 `chagok-scope-guard`로 먼저 판정하고, 결정 이슈 초안도 거기서 만든다.
 - 백엔드 기능 이슈는 **도메인 패키지 하나** 단위, 프론트 기능 이슈는 **화면 하나** 단위로 쪼갠다. 이슈 본문에 "건드리는 패키지"를 적는다. 도메인 3개 이상이면 쪼갠다.
@@ -79,7 +79,7 @@ GitHub 기본 브랜치는 `main`, 팀원 PR이 모이는 통합 브랜치는 `d
 
 - 제목은 한국어 50자 이내, 마침표 없음.
 - 비밀번호·DB 접속 정보·`.env`는 커밋하지 않는다.
-- **AI를 공동 작성자로 올리지 않는다.** 커밋·PR 본문에 `Co-authored-by: Claude`, `noreply@anthropic.com`, "Generated with Claude Code"를 넣지 않는다. 커밋 작성자는 항상 본인 계정이다. AI 사용 사실은 PR 템플릿 「AI 사용」에 사람이 적고, `chagok-docs/docs/etc/AI_USAGE`에는 하루 단위로 모아 올린다(5장 「AI 사용 기록」). (pr-check가 막음)
+- **AI를 공동 작성자로 올리지 않는다.** 커밋·PR 본문에 `Co-authored-by: Claude`, `noreply@anthropic.com`, "Generated with Claude Code"를 넣지 않는다. 커밋 작성자는 항상 본인 계정이다. AI 사용 사실은 PR 템플릿 「AI 사용」에 사람이 적고, `chagok-docs/docs/records/AI_USAGE_AI활용기록.md`에는 하루 단위로 모아 올린다(5장 「AI 사용 기록」). (pr-check가 막음)
 - Squash merge라 develop에는 PR 제목만 커밋으로 남는다(레포 설정: Squash 커밋 메시지 = PR 제목, 본문 없음. D-49). 작업 중 커밋은 자유롭게 하되 PR 제목은 규칙대로.
 - 커밋 메시지에 `Closes #`·`Fixes #`·`Resolves #`를 쓰지 않는다. 기본 브랜치가 `main`이라 릴리스 때 이 키워드가 이슈를 닫을 수 있다. 이슈 번호는 `(#12)`처럼만 적는다.
 
@@ -117,7 +117,7 @@ GitHub 기본 브랜치는 `main`, 팀원 PR이 모이는 통합 브랜치는 `d
 | 무엇 | 규칙 |
 |---|---|
 | 원본 기록 | **모든 PR 본문의 「AI 사용」 칸.** 「없음」/「있음」 중 하나를 반드시 체크하고, 있음이면 기록 한 줄(`\| 날짜 \| 레포#이슈 \| 스킬·에이전트 \| 한 일 \| 사람이 바꾼 것 \|`)을 본문에 적는다. **PR이 없는 AI 작업**(이슈만 만든 조사·설계, 결정 이슈 초안, 읽기 전용 점검·리뷰, 댓글만 남긴 작업)은 그 작업이 남긴 이슈 본문, 또는 작업 대상 이슈·PR의 댓글에 같은 형식의 한 줄을 남긴다(D-67) |
-| docs 반영 | `docs/etc/AI_USAGE_AI활용기록.md`에는 **하루 단위로 통합**한다. 그날 머지된 세 레포 PR의 「있음」 줄을 모아 docs PR 하나로 올린다. 작업마다 AI_USAGE 전용 PR을 따로 만들지 않는다 |
+| docs 반영 | `docs/records/AI_USAGE_AI활용기록.md`에는 **하루 단위로 통합**한다. 그날 머지된 세 레포 PR의 「있음」 줄을 모아 docs PR 하나로 올린다. 작업마다 AI_USAGE 전용 PR을 따로 만들지 않는다 |
 | 통합 담당 | 최은정(eunjung01230) — 2026-11-23 eunjung01230 지정(chagok-docs#60). 각 PR 작성자는 자기 PR 본문에 기록하고, 통합 담당이 모아 올린다. 기존 AI_USAGE 줄은 지우거나 덮어쓰지 않는다 |
 | 누락 방지 | ① 통합 담당이 세 레포에서 그날 머지된 PR을 모은다: `gh pr list -R OneMonthproJect/<레포> --state merged --search "merged:YYYY-MM-DD" --json number,title,body` ② 「있음」인 PR이 모두 들어갔는지, 「없음」·「있음」 둘 다 비어 있는 PR이 없는지 대조한다(비어 있으면 작성자에게 묻고 PR 본문을 고치게 함) ③ 통합 PR 본문에 대조한 PR 번호 목록을 남긴다 ④ 그날 통합하지 못하면 다음 통합 PR에 날짜별로 함께 넣는다 ⑤ 그날(KST) 만든·고친 이슈와 댓글 중 「AI 사용」 칸이 있는 것도 조회해 함께 옮긴다. KST 하루를 UTC 범위로 조회한다(예: `gh search issues --owner OneMonthproJect "AI 사용" --include-prs=false --updated "2026-11-23T15:00:00Z..2026-11-24T15:00:00Z"`, 본문 「AI 사용」 칸 유무로 거름) (D-67) |
 | 중복 방지 | 후속 PR은 이미 통합된 이슈 단계 작업 줄을 다시 쓰지 않고 「AI 사용」 칸에 "이슈 단계 기록: chagok-docs#n으로 통합됨"처럼 참조만 남긴다. 후속 PR에서 새로 한 AI 작업만 새 줄로 적는다 (D-67) |
@@ -140,13 +140,15 @@ GitHub 기본 브랜치는 `main`, 팀원 PR이 모이는 통합 브랜치는 `d
 | 커밋·PR 본문의 AI 공동 작성자 표기 차단 | 세 레포 | PR 생성·수정 |
 | M4 기능 동결 이후 `feature/` 차단 (`FEATURE_FREEZE`) | 세 레포 | PR 생성·수정 |
 | **비밀값·민감 파일**(`.env`, 키 파일, 토큰 형태, 설정 파일의 평문 비밀번호) | 세 레포 | PR 생성·수정 (❌) |
+| **Actions 최소 권한**(최상단 `permissions:`, 통째 권한 금지, `pull_request_target` + checkout 금지) (D-97 S3) | 세 레포 | PR 생성·수정 (❌) |
+| **운영 의존성 취약점**(`dependency-audit`: backend OSV HIGH·CRITICAL, frontend `npm audit` 운영 high 이상). ❌일 때 대응은 GUIDE 7장 (D-97 S3) | 코드 레포 | 모든 PR, develop·main push (❌) |
 | **DB·Flyway 규칙**: 이미 있는 마이그레이션 수정·삭제, 이름 규칙(`V{번호}__{설명}.sql`), `schema.sql`·`data.sql`, `src/main/resources`의 마이그레이션 밖 SQL, `ddl-auto`가 validate가 아님, `sql.init.mode` always | backend | PR 생성·수정 (❌) |
 | 마이그레이션 변경인데 문서 PR 링크 없음 | backend | PR 생성·수정 (❌) |
 | Controller·DTO·ErrorCode 변경인데 문서 PR 링크 없음, cycle 변경인데 테스트 없음, 도메인 3개 이상 → 경고 | backend | PR 생성·수정 |
 | `features/*/api·types` 변경인데 문서 PR 링크 없음, 새 페이지, feature 3개 이상 → 경고 | frontend | PR 생성·수정 |
 | 기준 문서 변경인데 13 changelog 없음, 공용 AI 설정·규칙 변경 → 경고 | docs | PR 생성·수정 |
 | 패키지 주인에게 리뷰 요청 (CODEOWNERS) | 세 레포 | PR 생성 |
-| Gradle Wrapper 확인·검증 → 빌드 + DB 없는 테스트(ArchitectureTest 등) → DB 테스트(빈 MySQL에 Flyway 적용·앱 기동). 결과는 작업 요약과 리포트 파일로 남김. 검사 대상이 아직 없는 규칙은 "건너뜀(검증 안 됨)"으로 따로 표시 | backend | 모든 PR, develop·main push (❌) |
+| Gradle Wrapper 확인·검증 → 빌드 + DB 없는 테스트(ArchitectureTest 등) → DB 테스트(빈 MySQL에 Flyway 적용·앱 기동). 결과는 작업 요약과 리포트 파일로 남김. 검사 대상이 아직 없는 규칙은 "건너뜀(검증 안 됨)"으로 따로 표시. 커버리지(JaCoCo) 요약 표(차단 아님). 같은 PR에 새 커밋이 오면 앞 실행을 취소하고 push는 커밋마다 따로 돈다 (D-106) | backend | 모든 PR, develop·main push (❌) |
 | `npm ci`·lint(ESLint 경계 규칙)·테스트(Vitest, `npm test`)·빌드(타입 검사 포함) | frontend | 모든 PR, develop·main push (❌) |
 | 영역 라벨(`backend`/`frontend`/`db`/`docs`/`ci`), 유형 라벨(`feature`/`fix`) | 세 레포 | PR 생성 |
 | `review-me` 라벨 (표시용, 자동 리뷰 없음) | 코드 레포 | backend: cycle·global·마이그레이션, frontend: `src/app`·`src/shared/api` 변경 |
@@ -219,11 +221,11 @@ CodeRabbit은 지적만 하고 머지하지 않는다. 이슈 close는 팀원 PR
 | 반영 안 함 | 기획 결정과 충돌 (차량번호 중복 차단, 쓰지 않는 기능 추가 등) | 근거 문서를 답글로 남기고 해결 처리 |
 
 - 판단: 형상관리자 1차 분류, 주기 계산은 도메인관리, 마이그레이션·시드는 DB관리. 수정은 그 코드를 쓴 담당자.
-- 기록: `chagok-docs/docs/etc/DEV_REVIEW_CodeRabbit.md`에 한 줄씩 (레포 이름 포함).
+- 기록: `chagok-docs/docs/records/DEV_REVIEW_CodeRabbit.md`에 한 줄씩 (레포 이름 포함).
 - 시간: 릴리스 당일 오전 리뷰 → 점심 전 분류 → 오후 수정·머지.
 - 수동 리뷰(develop 단계)도 같은 분류를 쓰고, 판단은 작성자와 확인자가 한다.
 
-M4 기능 동결 이후에는 `FEATURE_FREEZE=true`로 바꾼다(Organization 변수 하나, 안 되면 세 레포 각각). 그때부터 `feature/` 브랜치 PR은 pr-check가 실패(❌)한다. 형상관리자는 동결 후 `feature/` PR이 머지되지 않게 확인한다.
+M4 기능 동결 이후에는 `FEATURE_FREEZE=true`로 바꾼다(Organization 변수 하나, 안 되면 세 레포 각각). 그때부터 `feature/` 브랜치 PR은 pr-check가 실패(❌)한다. 형상관리자는 동결 후 `feature/` PR이 머지되지 않게 확인한다. pr-check는 `chore/`를 막지 않으므로, 동결 뒤 `chore/` PR은 PM 승인·동결 예외 기록(chagok-docs#410 D7)이 있는지 사람이 확인한다(9장).
 
 ## 7. 문서와 코드 맞추기
 
@@ -236,14 +238,14 @@ M4 기능 동결 이후에는 `FEATURE_FREEZE=true`로 바꾼다(Organization �
 
 | 문서 (chagok-docs) | 코드 | 규칙 |
 |---|---|---|
-| 07 ERD | backend `src/main/resources/db/migration/V*.sql`, `db/seed/demo_seed.sql`, Entity | 마이그레이션이 바뀌면 07 문서 PR 링크 필수 (pr-check ❌). 이미 있는 버전 파일은 고치지 않는다 |
+| 07 ERD | backend `src/main/resources/db/migration/V*.sql`, `db/seed/demo_seed.sql`, Entity | 마이그레이션이 바뀌면 07 문서 PR 링크 필수 (pr-check ❌). 이미 있는 버전 파일은 고치지 않는다. **버전 번호**: 빈칸 없이 develop 마지막 번호 + 1(Flyway `outOfOrder=false`라 낮은 번호가 늦게 들어오면 기동 검증 실패). 여러 갈래가 같은 번호를 쓰면 먼저 머지되는 쪽이 갖고, 나머지는 머지 직전에 파일 이름만 다음 번호로 바꾼다(내용·07 6장 표·`V1InitMigrationTest` 버전 목록 함께, chagok-docs#388) |
 | 08 API | backend Controller·DTO·ErrorCode, frontend `features/*/api.ts`·`types.ts` | 바뀌면 08 문서 PR (pr-check가 경고). **JSON 예시 블록도 같이**. 반대쪽 담당에게 PR 링크 공유 |
-| 04 주기 규칙 | backend `domain/cycle`, 테스트 T1~T21(04) | 규칙을 바꾸면 테스트 기대값부터. 도메인관리 리뷰 필수 |
+| 04 주기 규칙 | backend `domain/cycle`, 테스트 T1~T22(04) | 규칙을 바꾸면 테스트 기대값부터. 도메인관리 리뷰 필수 |
 | 격리·인증 규칙 | backend 모든 정비소 데이터 조회, 인증·권한·계정 상태 | **08 9장의 X 테스트 전체**(현재 X1~X21: 격리 X1~X8·X11~X15·X17, 역할·인증 X9·X10·X16·X18, 계정 상태 X19~X21). 실패하면 머지 금지 |
 | 09 화면 | frontend `src/pages` | 화면 ID와 페이지 1:1 |
-| 00 범위 | 존재하는 기능 전체 | 차례가 오지 않은 단계·P2·Non-goal 기능은 빈 화면·버튼·API·테이블로도 만들지 않음 |
+| 00 범위 | 존재하는 기능 전체 | 차례가 오지 않은 단계·승인되지 않은 P2(D-96, chagok-docs#323)·Non-goal 기능은 빈 화면·버튼·API·테이블로도 만들지 않음 |
 
-**08 API마다 JSON 예시 블록을 둔다.** 08이 API의 유일한 원본이라 예시도 08 안에만 둔다(별도 예시 파일 없음, 코드 레포에도 복사하지 않음).
+**08 API마다 JSON 예시 블록을 둔다.** 08이 API의 유일한 원본이라 예시도 08 안에만 둔다(08 본문과 하위 `docs/08_api/` 상세 명세. 별도 예시 파일 없음, 코드 레포에도 복사하지 않음).
 
 - 요청 본문이 있는 API는 요청 예시, 모든 API는 성공 응답 예시(공통 응답으로 감싼 전체 모양)를 ```` ```json ```` 블록으로 둔다.
 - 필드 이름·enum 값·날짜 형식은 예시와 표가 글자까지 같아야 한다. 표만 고치고 예시를 두고 가지 않는다.
@@ -266,10 +268,10 @@ PR을 올릴 때 **바뀐 것의 종류만** 보고 아래 문서를 확인한�
 | 기술 스택·실행 방법·환경변수 | 그 레포 README |
 | 패키지·아키텍처 | 11 아키텍처 · CONVENTIONS · 그 레포 README |
 | 디자인 | frontend `design/README.md`·`design/CHANGELOG.md` |
-| 중요한 오류 해결 | `docs/etc/DEV_REVIEW_트러블슈팅.md` |
-| CodeRabbit 지적 처리 | `docs/etc/DEV_REVIEW_CodeRabbit.md` (6장 「CodeRabbit 지적 분류」) |
+| 중요한 오류 해결 | `docs/records/DEV_REVIEW_트러블슈팅.md` |
+| CodeRabbit 지적 처리 | `docs/records/DEV_REVIEW_CodeRabbit.md` (6장 「CodeRabbit 지적 분류」) |
 | AI 설정·스킬·에이전트 | GUIDE · STARTER 04 · 영향받는 PERSONAL |
-| 통합검증 | `docs/etc/TEST_테스트명세서.md` 7.1 |
+| 통합검증 | `docs/quality/TEST_테스트명세서.md` 7.1 |
 | 마일스톤 통과 | 00 8장 · docs README 「지금 단계」 · 코드 레포 README 「지금 상태」 · TEST 7.1 |
 | 확정된 결정 | 관련 기준 문서 · 13 changelog |
 | AI 사용 | PR 본문 「AI 사용」 칸만 (5장 「AI 사용 기록」, docs 반영은 하루 단위 통합) |
@@ -305,9 +307,9 @@ PR을 올릴 때 **바뀐 것의 종류만** 보고 아래 문서를 확인한�
 | 구현 시작 직후 | 로그인 → 고객 등록 → 정비 기록 → 대상 목록 → 예약이 이어진 뼈대를 두 코드 레포 develop에 |
 | 매일 마감 전 | 두 코드 레포 develop을 받아 함께 띄우고 빈 DB에서 실행 확인 (대상 목록이 시드의 기대 상태표와 같은지) |
 | M2 통합 검증 | 첫 릴리스. 미달이면 P0-핵심 보강 먼저, P0-나머지·P1 이슈 열지 않음 |
-| M3 MVP 검증 | P0·P1 완료 정의 + T·X 테스트 + 시연. 릴리스 `v0.8-m3-mvp`. 통과해도 P2는 착수하지 않음(D-70) |
-| P2 | 이번 프로젝트에서 착수하지 않음(D-70). 이후 별도 프로젝트용 참고 자료 |
-| M4 기능 동결 | 기능 동결. `FEATURE_FREEZE=true`. 이후 `fix/`·`docs/`만. 완료 정의를 못 채운 기능은 빼고 시연 |
+| M3 MVP 검증 | P0·P1 완료 정의 + T·X 테스트 + 시연. 릴리스 `v0.8-m3-mvp`. 통과 뒤 P1-보완과 PM이 승인한 P2 — A·B(D-96)·P2 확장 E1~E6(D-101) — 만 진행(D-70 개정), 그 밖의 P2는 착수하지 않음 |
+| P2 | 기본은 착수하지 않음(D-70). 단 M3 뒤 PM이 승인한 항목만 진행 — A·B(chagok-docs#323, D-96)과 P2 확장 E1~E6(chagok-docs#335, D-101). 승인 범위·조건·상태는 00 3.5. P2-E4 2단계는 후속(D-108). 나머지는 이후 별도 프로젝트용 참고 자료 |
+| M4 기능 동결 | 기능 동결(2026-12-08 13:00 KST 변수 적용, 코드 동결 17:43 — chagok-docs#410). `FEATURE_FREEZE=true`. 이후 `fix/`·`docs/`만. `chore/`(설정·CI·AI 설정)는 chagok-docs#410 또는 그 PR에 PM 승인·동결 예외 기록이 있을 때만(chagok-docs#410 D7). 완료 정의를 못 채운 기능은 빼고 시연 |
 | M5 최종 시연 직전 | 기능 추가 금지. 통합 시연·버그 수정만. "시연에서 하지 말 것" 메모 작성 |
 | M5 최종 시연 | 세 레포 `main`(`v1.0-m5-demo`)으로 다른 팀원 PC에서 시연 |
 

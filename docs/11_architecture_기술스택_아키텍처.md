@@ -16,12 +16,20 @@
 | DB | MySQL 8 + JPA | 결정 2 | `ddl-auto: validate` |
 | DB 구조 관리 | Flyway (변경마다 버전 파일) | 결정 17 | Boot 4는 `spring-boot-starter-flyway` + `flyway-mysql`. `schema.sql` 자동 실행 끔 |
 | 인증 | JWT | 결정 3, D-68 | 서비스 관리자 토큰에는 `shop_id`가 없음. 라이브러리는 B-1(chagok-backend#11)에서 Spring Security OAuth2 Resource Server + Nimbus JOSE로 정했다(Jackson 3와 충돌 없음). 프론트 토큰은 `localStorage`, 배포는 같은 출처 기본·CORS 허용 목록 없음(개발은 Vite 프록시) |
-| 예약 캘린더 | 라이브러리 없이 직접 구현 (월·주) | 결정 16 | P0-나머지 |
+| 예약 캘린더 | 라이브러리 없이 직접 구현 (월·주) | 결정 16 | P0-나머지. 주 보기 드래그 이동(P2-B2b)·소요 시간 칸(D-21 개정)도 라이브러리 없이 직접 구현 |
 | 사장 알림 (P1) | 브라우저 Notification API, 프론트에서만 | 기획안 | 탭이 열려 있을 때만. 웹 푸시는 P2 |
-| 구조 검사 | ArchUnit(백엔드), ESLint 경계 규칙(프론트) | CONVENTIONS 8장 | 빌드에서 자동 |
-| CI | GitHub Actions: `pr-check`, `backend-ci`(MySQL 8 + Flyway), `frontend-ci` | CONTRIBUTING 5장 | 모든 PR |
+| 프론트 서버 상태 캐시 (시범) | TanStack Query(`@tanstack/react-query`), 설정은 `shared/api/queryClient.ts` 한 곳 | D-105, chagok-docs#364 | 고객 검색 훅(`useCustomerSearch`, API 05)만 — S-05 목록과 차량 고르기(S-02 예약 등록·S-08). 30초 안 다시 열면 캐시, 쓰기 성공 때 무효화, 로그인·로그아웃·계정 전환 때 비움, 자동 재시도 없음(05 POL-125). 나머지 조회 훅은 D-91 |
+| 글꼴 | Pretendard 가변 글꼴, npm 패키지(`pretendard`)로 함께 빌드 | D-105 | 외부 CDN 없음 — 정적 CSP가 같은 출처만 허용 |
+| 프론트 관측 | `shared/lib/errorReporter`(화면 오류·web-vitals 지표), `web-vitals` | D-105 | 외부 서비스 없음. `VITE_REPORT_URL`이 없으면 브라우저 콘솔에만(받는 API는 08에 없음). 보내는 내용은 오류면 이름·메시지 앞 200자, 지표면 이름·값·등급, 그리고 경로(쿼리 제외)·시각뿐이고 개인정보·토큰·응답 본문·입력값은 넣지 않는다 |
+| 프론트 시험 | Vitest(단위·화면), Playwright + axe(`@playwright/test`·`@axe-core/playwright`, E2E 7개, Mock 개발 서버), size-limit·`@size-limit/file`(번들 예산) | D-105 | `npm test`, `npm run e2e`, `npm run size`. E2E는 실서버·DB를 보지 않음(백엔드 dbTest가 맡음) |
+| 백엔드 관측 | 요청 끝 로그 한 줄의 `sql=N`(Hibernate `StatementInspector`로 센 SQL 문장 수)·`SLOW` 경고 | D-106 | 외부 서비스 없음, 서버 로그만. 기준은 `CHAGOK_OBSERVABILITY_SLOW_REQUEST_MS`(기본 1000)·`CHAGOK_OBSERVABILITY_SLOW_SQL_COUNT`(기본 50). JdbcTemplate 등 Hibernate 밖 문장은 세지 않는다 |
+| API 문서 (선택) | springdoc-openapi 3.2.1 (Swagger UI) | D-106 | 기본 꺼짐. `CHAGOK_API_DOCS_ENABLED=true`면 `/swagger-ui/index.html`·`/v3/api-docs`(`/api/**`만). `prod` 프로필은 항상 꺼짐. **08이 원본**, 문서는 참고용 |
+| 백엔드 커버리지 | JaCoCo (`./gradlew test dbTest tzTest coverageReport`) | D-106 | 차단 기준 아님. `backend-ci` 작업 요약에 표로만 |
+| 구조 검사 | ArchUnit(백엔드), ESLint 경계 규칙(프론트) | CONVENTIONS 8장 | 빌드에서 자동. 백엔드 ArchUnit은 도메인 `api`가 Entity·Repository를 쓰는 것도 막는다(D-106). 프론트 ESLint는 `dangerouslySetInnerHTML`·`innerHTML`·`eval`도 막는다(D-105) |
+| CI | GitHub Actions: `pr-check`, `backend-ci`(MySQL 8 + Flyway, 커버리지 요약, 같은 PR 앞 실행 취소), `frontend-ci`(lint·test·build·번들 예산 + `e2e` 작업 + `dependency-audit`) | CONTRIBUTING 5장, D-97 S3, D-105, D-106 | 모든 PR |
 | 리뷰 보조 | CodeRabbit (`review-me`·`release` 라벨 PR만) | CONTRIBUTING 6장 | 코드 레포만 |
 | 개발 환경 | JDK 21, Node 22 LTS, MySQL 8 | GUIDE | 시간대 Asia/Seoul 💡. DB 접속 정보는 환경변수(`DB_URL`·`DB_USERNAME`·`DB_PASSWORD`) |
+| 외부 공공데이터 (P1-보완 02-2 D·E) | 도로명주소 검색(행정안전부)·사업자 상태조회(국세청, 공공데이터포털) — **백엔드만 호출**(브라우저는 08 59·60만) | chagok-docs#317, #315 P1-보완 ② 승인(PM 2026-12-02 issuecomment-7339996019) | 키는 환경변수 `CHAGOK_JUSO_API_KEY`·`CHAGOK_NTS_SERVICE_KEY`(기본 빈 값 — 없어도 기동, 그때는 `UNAVAILABLE`). 커밋·번들·응답·로그에 넣지 않는다. 새 의존성 없이 Spring 기본 HTTP 클라이언트, 3xx 따라가지 않음·응답 1MB 상한. 시연용 예외 번호는 `demo` 프로필(`application-demo.yaml`)에만, `prod`에 있으면 기동 실패. 차종 추천(02-2 A)은 프론트 정적 자료라 키 없음 |
 | 3.5가 아닌 4.1인 이유 | 3.5.x는 2026-06 OSS 지원 종료 | D-41 | 모듈화된 스타터(`webmvc`·`flyway`)와 Jackson 3에 맞춰 둠 |
 
 ## 2. 전체 구조
@@ -33,9 +41,9 @@ flowchart LR
   end
   subgraph server["chagok-backend · Spring Boot"]
     sec["SecurityConfig<br/>JWT 검증 · 기본 거부"]
-    scr["screen<br/>target · visit · booking"]
-    dom["domain<br/>shop · account · customer · item<br/>maintenance · reservation · cycle"]
-    glb["global<br/>오류 · 공통 응답 · Clock · 로그인 정보"]
+    scr["screen<br/>target · visit · booking · stats<br/>lifecycle · admin · businesshours"]
+    dom["domain<br/>shop · account · customer · item<br/>maintenance · reservation · cycle<br/>contact(P1) · part(P2-E4)"]
+    glb["global<br/>오류 · 공통 응답 · Clock · 로그인 정보<br/>계정 상태 확인 · 감사 로그(P2-B4)"]
   end
   db[("MySQL 8<br/>Flyway V*.sql")]
 
@@ -49,7 +57,8 @@ flowchart LR
 ```
 
 - 프론트와 백엔드는 다른 레포(`chagok-frontend`, `chagok-backend`)이고, 계약은 `chagok-docs`의 08 API 명세 하나다.
-- 백엔드 패키지는 세 층이다: `global`(기반) / `domain`(업무, 표를 가짐) / `screen`(여러 도메인을 읽어 화면 하나를 조립하고, 여러 도메인을 묶는 판정·쓰기도 맡음(D-74), 표 없음). 상세는 CONVENTIONS 2·3장.
+- 백엔드 패키지는 세 층이다: `global`(기반) / `domain`(업무, 표를 가짐) / `screen`(여러 도메인을 읽어 화면 하나를 조립하고, 여러 도메인을 묶는 판정·쓰기도 맡음(D-74), 표 없음). 상세는 CONVENTIONS 2·3장. 패키지별 기능·API는 10 3장.
+- P1-보완·승인된 P2(00 3.4·3.5)로 더해진 것: `domain/part`(재고, P2-E4), `domain/contact`의 문자 템플릿(P2-A2), `screen/businesshours`(운영시간 저장·휴무 추가 때 걸린 예약 안내, P2-E1), `global/audit`(감사 로그 — 서버 로그로만 남기고 조회 API 없음, 05 2.2). 새 외부 서비스·라이브러리는 없다(공공데이터는 1장 행).
 
 ## 3. 구조를 이렇게 정한 이유
 
@@ -90,7 +99,8 @@ flowchart LR
   - **CONVENTIONS에 적은 것**: 3장 규칙 표에 이 의존 역전 한 곳, 11장 3번에 그 예외. 이 인터페이스는 추상화가 목적이 아니라 의존 방향(global → domain 금지) 때문에 필요하다. 다른 도메인 값이 global에 필요해지면 다시 `결정` 이슈로 올린다.
   - 택하지 않은 안: account에 필터를 두고 `Filter` 빈으로 주입(도메인에 필터 계층이 생기고, `FilterRegistrationBean`을 빠뜨리면 이중 실행, global이 빈 이름에 숨은 의존), `HandlerInterceptor`·Controller 앞단(`AuthorizationFilter` 뒤라 08 0.6 순서가 깨짐).
 - **비용**: 요청마다 `staff` 한 행(+ 사장이면 약관 동의 기록)을 읽는다. 1~5인 정비소 규모에서는 캐시 없이 시작하고, 느려지면 5장 표대로 다시 정한다.
-- 정비소 정지(`shop.status`)는 이 확인에 넣지 않는다(정지 즉시 차단은 P2, 05 POL-15).
+- 정비소 정지(`shop.status`)는 1b로 이 확인에 넣는다(D-97 S6, 05 POL-15). `staff` 행의 `shop_id`로 정비소를 읽어 요청마다 조회가 1건 늘고 캐시는 두지 않는다(「즉시」가 목적, 1~5인 정비소 규모).
+- 비밀번호를 바꾸거나(24) 초기화해도(51·35) 이미 받은 토큰은 만료(12시간)까지 유효하다(무효화 없음). 공개 운영 배포 전에는 `staff.token_version`과 토큰 `tv` 클레임 비교로 무효화를 넣는다(D-106 ⑦, 「운영 배포 전 필수 확장」 — 이번 범위 아님).
 
 ### 3.4 Flyway
 
@@ -129,14 +139,16 @@ flowchart LR
 |---|---|---|
 | 상태를 조회 때 계산 | 정비소당 고객·기록이 많아 대상 목록 응답이 느려짐 (예: 고객 1,000명 이상) | 대상 목록 페이징, 계산 결과 캐시 또는 일 단위 저장 검토. 코드에 `// LIMIT:` 주석 |
 | `visit_key`로 방문 묶음 | 방문 단위 정보(방문 메모·사진·예약 연결)가 늘거나 정비 기록 무효 처리가 필요 | 방문 테이블 분리 + Flyway 이관 (P2) |
-| JWT만 사용 (서버 세션 없음), 계정 상태는 요청마다 DB 확인(3.3.1) | 강제 로그아웃·정지 즉시 차단이 필요, 요청마다 하는 계정 확인이 느려짐 | 리프레시 토큰·토큰 무효화 목록 (P2), 계정 상태 캐시 |
+| JWT만 사용 (서버 세션 없음), 계정 상태는 요청마다 DB 확인(3.3.1) | 강제 로그아웃이 필요(정지 즉시 차단은 D-97 S6으로 요청마다 정비소 확인), 요청마다 하는 계정·정비소 확인이 느려짐, 공개 운영 배포(D-87) | 리프레시 토큰·토큰 무효화 목록 (P2), 계정·정비소 상태 캐시. **운영 배포 전 필수**: 비밀번호 변경(24)·초기화(51·35) 뒤 이전 토큰 무효화 — `staff.token_version` 비교, 추가 쿼리 없음 (D-106 ⑦, chagok-docs#385) |
 | 예약 등록·변경(16·19)의 R3·R15만 행 잠금(D-88: 차량 행 → 직원 행(담당·요청자, id 오름차순) 순서 — 요청자 행은 등록자·이력 FK의 공유 잠금 때문에 함께 잠가 교착을 막음. 19는 일시를 바꿀 때 차량 행, 재배정일 때 요청자 행). 그 밖의 동시 요청 처리 없음 | 다른 규칙에서 동시 요청 위반이 실제로 생김 | 같은 방식의 잠금 또는 유일 제약 (`결정` 이슈) |
-| 공개 운영 배포 안 함 — 로컬·팀원 PC 시연 환경만 (D-87) | 공개 운영 배포를 하기로 할 때 | 먼저 정할 것: ① HTTPS·인증서 갱신 담당 ② 같은 출처 방식(리버스 프록시 / 백엔드가 `dist` 서빙)과 보안 헤더·CSP ③ 시연 계정 `1234` 제거(D-44·POL-17)·운영 초기 관리자 절차(POL-140) ④ 로그인 시도 제한(D-83)·요청 ID 응답(D-85) 재검토 ⑤ JWT 서명키 운영·앱/Flyway DB 계정 분리·Dependabot 알림 확인(D-86) ⑥ 개인정보 운영 전 결정(05 4.1, D-92 파기 절차) ⑦ `index.html` og:image 절대 URL |
-| 로그인 시도 제한 없음 (D-83) | 공개 운영 배포(D-87) 또는 대량 로그인 시도가 생김 | 지연·차단·잠금 방식을 `결정` 이슈로 (05 POL-10) |
+| 공개 운영 배포 안 함 — 로컬·팀원 PC 시연 환경만 (D-87) | 공개 운영 배포를 하기로 할 때 | 먼저 정할 것: ① HTTPS·인증서 갱신 담당 ② 같은 출처 방식(리버스 프록시 / 백엔드가 `dist` 서빙)과 화면 정적 파일의 보안 헤더·CSP(API 응답 헤더·본문 상한·HSTS 운영 프로필은 D-97로 앱에 있음, 08 0.1) ③ 시연 계정 `1234` 제거(D-44·POL-17)·운영 초기 관리자 절차(POL-140) ④ 로그인 시도 제한의 프록시 뒤 실제 IP(D-97)·요청 ID 응답(D-85) 재검토 ⑤ JWT 서명키 운영·앱/Flyway DB 계정 분리·Dependabot 알림 확인(D-86) ⑥ 개인정보 운영 전 결정(05 4.1, D-92 파기 절차) ⑦ `index.html` og:image 절대 URL ⑧ 비밀번호 변경·초기화 뒤 토큰 무효화(D-106 ⑦) |
+| 로그인 시도 제한은 서버 메모리, 계정·접속 IP 기준 (D-97, D-83 변경) | 서버를 여러 대 두거나 재시작해도 기록이 남아야 함 / 리버스 프록시 뒤에 배포해 모든 요청이 같은 IP로 보임 / 프록시에서 TLS를 끝내 HSTS가 나가지 않음(`isSecure()`) / IPv6 주소를 돌려 써 표가 가득 차고 새 키마다 전체를 훑음 | 공유 저장소 검토 / 신뢰할 프록시 목록을 정해 실제 IP를 읽기 (`결정` 이슈, 05 POL-10) |
 | 요청 ID는 서버 로그 전용 (D-85) | M3 검증 등에서 화면 오류와 서버 로그를 잇기 어려움 | 응답 헤더로만 내보내기(D-85 선택지 2) |
-| 캘린더 직접 구현 | 드래그 이동·반복 예약이 필요 | 라이브러리 도입 재검토 (P2) |
+| 백엔드 관측은 서버 로그 한 줄(`sql=N`·`SLOW`)만, API 문서는 기본 꺼짐·참고용 (D-106) | 서버를 2대 이상 두거나 외부 로그 수집을 붙임 / API 문서를 원본으로 쓰자는 요청(08과 이중 관리) | 로그 형식·`SLOW` 기준을 다시 정함 / `결정` 이슈로 다시 정함 |
+| 캘린더 직접 구현 | 반복 예약이 필요하거나, 직접 구현한 주 보기 드래그 이동(P2-B2b)이 터치·접근성 요구를 못 맞춤 | 라이브러리 도입 재검토 (P2) |
+| 서버 상태 캐시는 고객 검색 훅(S-05 목록·차량 고르기)만, 30초 (D-105 시범) | 다른 직원이 바꾼 값이 늦게 보여 업무에 문제가 생김 / 다른 화면에도 「이전 값 먼저 보이기」가 필요 | chagok-docs#364에서 범위·시간을 정하고 CONVENTIONS 7장 D-91 ⑤를 고친다(넓히기 또는 `queryClient.ts`·`useCustomerSearch.ts` 되돌리기) |
 | 브라우저 알림 (P1) | 탭을 닫아도 알림이 필요 | 서비스 워커·푸시 구독·서버 스케줄러 (P2) |
-| 토큰 `localStorage`·같은 출처 배포 (D-68) | 한 PC를 여러 사람이 공유하는 정비소가 확인됨 / 프론트·백엔드를 다른 도메인에 배포 | `sessionStorage`·메모리 저장 재검토 / 환경변수 기반 CORS 허용 목록(L3, `결정` 이슈) |
+| 토큰 `localStorage`·같은 출처 배포 (D-68) | 한 PC를 여러 사람이 공유하는 정비소가 확인됨 / 프론트·백엔드를 다른 도메인에 배포 | `sessionStorage`·메모리 저장 재검토(D-97 S5 조건부) / CORS 허용 목록은 설정값으로 준비됨(D-97, 08 0.1) — 허용할 출처 값만 정함(L3) |
 
 ## 6. 확정 전 항목 (💡)
 
