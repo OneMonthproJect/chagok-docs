@@ -50,8 +50,12 @@ API 번호별 권한은 08이 원본이다. 이 문서는 역할 관점에서 �
 | 사업장정보·운영시간 조회 (API 67·69, P2-E1) | P2 확장(E1, D-101 ③④⑤, PM 승인 chagok-docs#315) | ○ | △ 67은 `shopId`·정비소 이름·연락처·완료 여부·오늘 운영시간·`version`만(대표자 성명·전화번호·사업자등록번호·주소·누락 목록은 `null`), 69는 전부 | × (08 X16) |
 | **사업장정보 저장·운영시간 저장·임시 휴무 추가·삭제·사장용 주소 검색 (API 68·70~73, P2-E1)** | P2 확장(E1, D-101 ③④⑤) | ○ | × | × (08 X16) |
 | 차량 목록 — S-05 「차량」 보기 (API 74, P2-E5) | P2 확장(E5, D-101, PM 승인 chagok-docs#315) | ○ | ○ | × |
+| **문자 템플릿 조회·저장·되돌리기·미리보기 (F-CON-01 확장, API 62~65, P2-A2)** | P2-A·B(A2, D-96) | ○ | × | × |
+| 고객 동의 이력 열람 (API 66, P2-B5) | P2-A·B(B5, D-96) | ○ | ○ | × |
 | 부품 재고 조회 — 부품 목록·상세·이동 이력 (API 75·76·82, P2-E4) | P2 확장(E4, D-101 ①, PM 승인 chagok-docs#315) | ○ | ○ (정비 기록의 부품 선택 칸에서 현재고 확인용, 계약 chagok-docs#335 확정값 2) | × |
 | **부품 등록·정보 수정·사용 안 함·다시 쓰기·입출고 (API 77~81, P2-E4)** | P2 확장(E4, D-101 ①) | ○ | × | × |
+| 방문 사용 부품 조회 (API 83, P2-E4 정비 사용) | P2 확장(E4, 계약 chagok-docs#335 issuecomment-7396500191) | ○ | ○ | × |
+| 방문 사용 부품 교체 (API 84, P2-E4 정비 사용). 방문 기록 저장(12)의 `parts`는 12의 권한(사장·정비사 ○)을 따른다 | P2 확장(E4, 계약 chagok-docs#335 issuecomment-7396500191) | ○ 전체·기간 제한 없음 | △ 본인 담당 방문만, 방문일 기준 3일 이내(37과 같음) | × |
 | 자기 비밀번호 변경 (F-AUTH-03, API 24) | P1 | ○ | ○ (D-60 B09) | — |
 | 서비스 이용약관 동의 (F-AUTH-04, API 52) | P1 | ○ (정비소 대표로 필수) | × (필수 동의 없음, 처리방침 열람만, D-61) | — |
 | **고객·차량 비활성화·삭제 (F-CUS-10)** | P1 | ○ | × | × |
@@ -94,7 +98,7 @@ P0에서는 정비사 계정 추가·기준표·정비소 개설을 시드 데�
 | 서비스 관리자 토큰으로 정비소 API | 403 `FORBIDDEN` |
 | 사장·정비사 토큰으로 서비스 관리자 API(`/api/admin/**`, 31~35·53·54, P1-보완 59·60) | 403 `FORBIDDEN` (08 X18, D-63 B10. B-1 `EndpointGuardTest` E4) |
 | 정비사가 사장 전용 API, 남이 담당한 기록 수정(37), 지난 예약 상태 정정·남이 담당한 예약 메모 정정(40). 예약 변경(19)은 담당과 관계없이 둘 다 할 수 있다(D-57, 08 19) | 403 `FORBIDDEN` |
-| 정비사가 3일 제한을 넘겨 수정·정정 (P0-나머지) | 403 `EDIT_PERIOD_EXPIRED` |
+| 정비사가 3일 제한을 넘겨 수정·정정 (P0-나머지, P2-E4 84) | 403 `EDIT_PERIOD_EXPIRED` |
 | 재배정 마감 후(전날까지가 아님) 일반 재배정 (P0-나머지) | 409 `ASSIGNEE_CHANGE_CLOSED` |
 | 다른 정비소 데이터 | 404 `NOT_FOUND` (권한 문제가 아니라 "없음"으로 답함) |
 | 정지된 정비소 로그인·기존 토큰 요청 (P1, 기존 토큰은 D-97 S6) | 403 `SHOP_SUSPENDED` |
@@ -109,7 +113,7 @@ P0에서는 정비사 계정 추가·기준표·정비소 개설을 시드 데�
 
 | 장치 | 내용 |
 |---|---|
-| URL 규칙 | `SecurityConfig` 한 곳: `/api/admin/**` → ADMIN, `/api/**` → OWNER·MECHANIC, 사장 전용(P1) 경로(25~27, 43~49, 50~52)와 P1-보완의 `POST /api/items`(56)·`/api/insights/**`(57·58), P2-E4의 부품 쓰기(77~81: `POST /api/parts`·`/api/parts/*/deactivate`·`/activate`·`/movements`, `PATCH /api/parts/*`)는 OWNER로 제한. 마지막은 `anyRequest().denyAll()`. 공개 경로는 로그인(01·02)과 `GET /actuator/health`뿐(D-63 C01). 단 컨테이너가 오류를 넘기는 요청은 **ERROR 디스패치이면서 경로가 `/error`일 때만** 인증 없이 지나가, 원래 상태 코드(400 등)가 401·403으로 바뀌지 않게 한다. `/error`를 직접 부르는 요청은 `denyAll()`에 막힌다(토큰이 없거나 유효하지 않으면 401, 유효한 토큰이면 403. 이슈 chagok-backend#17, 구현 chagok-backend#130) |
+| URL 규칙 | `SecurityConfig` 한 곳: `/api/admin/**` → ADMIN, `/api/**` → OWNER·MECHANIC, 사장 전용(P1) 경로(25~27, 43~49, 50~52)와 P1-보완의 `POST /api/items`(56)·`/api/insights/**`(57·58), P2-E4의 부품 쓰기(77~81: `POST /api/parts`·`/api/parts/*/deactivate`·`/activate`·`/movements`, `PATCH /api/parts/*`), P2-A2의 문자 템플릿(62~65: `/api/message-templates/**`), P2-E1의 사장 전용(68·70~73: `PUT /api/shop/profile`·`/api/shop/business-hours`, `POST /api/shop/closures`, `DELETE /api/shop/closures/*`, `GET /api/shop/address-search`)는 OWNER로 제한. 마지막은 `anyRequest().denyAll()`. 공개 경로는 로그인(01·02)과 `GET /actuator/health`뿐(D-63 C01). 단 컨테이너가 오류를 넘기는 요청은 **ERROR 디스패치이면서 경로가 `/error`일 때만** 인증 없이 지나가, 원래 상태 코드(400 등)가 401·403으로 바뀌지 않게 한다. `/error`를 직접 부르는 요청은 `denyAll()`에 막힌다(토큰이 없거나 유효하지 않으면 401, 유효한 토큰이면 403. 이슈 chagok-backend#17, 구현 chagok-backend#130) |
 | 계정 상태 확인 (P1) | 보호된 정비소 요청마다 `staff`를 읽어 비활성·첫 비밀번호 변경·약관 동의 여부를 확인(08 0.6). 확인 위치와 의존 방향은 11 3.3 |
 | P2-E1 사업장정보 (URL 규칙·계정 상태) | `SecurityConfig`에서 68 `PUT /api/shop/profile`·70 `PUT /api/shop/business-hours`·71 `POST /api/shop/closures`·72 `DELETE /api/shop/closures/*`·73 `GET /api/shop/address-search`는 OWNER로 제한(`/api/**` 규칙보다 먼저), 67·69 조회는 `/api/**` 규칙대로 OWNER·MECHANIC. 계정 상태 확인에 5번(사업장 필수정보 미완료 사장, 허용 6개는 메서드 + 경로 정확히 일치)을 더함(08 0.6, chagok-backend#249·#250). 시험은 `EndpointGuardTest`(역할)·`AccountStatusFilterTest`(5번) |
 | 서비스 안 | 역할 `if` 분기를 서비스에 흩뜨리지 않는다(CONVENTIONS 4장). 사장 전용·담당·기간 판정은 **권한 판정을 한 곳**(예: 도메인의 `…Policy`/`EditRule` 하나, CONVENTIONS 4·11장 7문항 확인)에서 한다. 소속 확인은 각 도메인의 `getOwned(shopId, id)` |
