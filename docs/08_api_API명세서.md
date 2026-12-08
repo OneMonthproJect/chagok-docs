@@ -177,6 +177,8 @@ P2-E1(8.14)이 기존 코드를 쓰는 곳: `CONFLICT` — 32·54·68의 다른 
 | 사업자 확인 `brnCheck.status` (P2-E1, 68) | `ACTIVE` 계속사업자로 확인(60의 `ACTIVE`·`DEMO_EXCEPTION`) · `UNCHECKED` 조회 실패·키 없음으로 확인하지 못했지만 저장함(❓2 결정 issuecomment-7399583991) |
 | 정비소 상태 `status` (P1, 31·33·34) | `ACTIVE` 이용 중 · `SUSPENDED` 정지 (07 3.2 CHECK와 같음) |
 | 부품 분류 `category` (P2-E4, 75·77·78) | `OIL` 오일 · `FILTER` 필터 · `BRAKE` 브레이크 · `ELECTRIC` 전기 · `IGNITION` 점화 · `TIRE` 타이어 · `CONSUMABLE` 소모품 · `ETC` 기타 (정해진 목록, 07 4.5 `ck_part_category`와 같음). 요청 값은 대소문자 구분(`oil` → 400) |
+| 동의 변경 계기 `source` (P2-B5, 66) | `REGISTER` 고객 등록(06) · `UPDATE` 고객 수정(22) · `ANONYMIZE` 익명화(49, 동의가 켜져 있었을 때만) |
+| 문자 템플릿 유형 `type` (P2-A2, 62~65) | `CYCLE` 주기 도래·임박 안내(28이 쓰는 본문). 이 밖의 값은 400 `INVALID_INPUT` (8.15) |
 | 부품 단위 `unit` (P2-E4) | `EA` 개(정수만) · `L` 리터(소수 둘째 자리까지). 만든 뒤 바꿀 수 없다. 요청 값은 대소문자 구분(`ea` → 400) |
 | 재고 상태 `stockStatus` (P2-E4, 75 `stock`) | `OUT` 품절(현재고 0) · `LOW` 부족(0 < 현재고 ≤ 안전재고, 안전재고가 0이면 없음) · `OK` 정상(그 밖). 서버가 판정하고 저장하지 않는다. 75 `stock` 요청 값은 대소문자 구분(`low` → 400) |
 | 재고 이동 유형 `type` (P2-E4, 81·82) | `INITIAL` 최초 재고(77) · `PURCHASE_IN` 구매 입고 · `RETURN_IN` 반품 입고(쓰지 않은 부품을 되돌림) · `DISPOSE` 폐기 · `SUPPLIER_RETURN` 공급업체 반품 · `STOCKTAKE` 실사 조정 · `MAINTENANCE_OUT` 정비 사용 · `MAINTENANCE_CORRECTION` 정비 사용 보정 (07 4.5 `ck_stock_movement_type`과 같음). 81에서 보낼 수 있는 것은 `PURCHASE_IN`·`RETURN_IN`·`DISPOSE`·`SUPPLIER_RETURN`·`STOCKTAKE` 5개. `MAINTENANCE_*`는 2단계. 요청 값은 대소문자 구분(`dispose` → 400) |
@@ -287,6 +289,11 @@ P2-E1(8.14)이 기존 코드를 쓰는 곳: `CONFLICT` — 32·54·68의 다른 
 | 59 | GET | `/api/admin/address-search?keyword=&page=` | F-ADM-01 (정비소 주소 검색, 공공데이터) | P1-보완 | 서비스 관리자 |
 | 60 | POST | `/api/admin/business-status` | F-ADM-01 (사업자 상태조회, 공공데이터) | P1-보완 | 서비스 관리자 |
 | 61 | GET | `/api/vehicle-models` | F-CUS-02·03·06 (차종 칸 추천: 우리 정비소 등록 차종) | P1-보완 | 사장·정비사 |
+| 62 | GET | `/api/message-templates` | F-CON-01 확장 (문자 템플릿 목록·쓸 수 있는 변수, P2-A2 — 상세 8.15) | P2-A·B(A2, D-96, 계약 chagok-docs#323) | 사장 |
+| 63 | PUT | `/api/message-templates/{type}` | F-CON-01 확장 (템플릿 저장) | P2-A·B(A2) | 사장 |
+| 64 | DELETE | `/api/message-templates/{type}` | F-CON-01 확장 (기본 문장으로 되돌리기) | P2-A·B(A2) | 사장 |
+| 65 | POST | `/api/message-templates/preview` | F-CON-01 확장 (저장하지 않은 본문 미리보기) | P2-A·B(A2) | 사장 |
+| 66 | GET | `/api/customers/{customerId}/consent-history` | 동의 이력 (P2-B5, 04 기능 ID 없음 — 상세 8.16) | P2-A·B(B5, D-96, 계약 chagok-docs#323) | 사장·정비사 |
 | 67 | GET | `/api/shop/profile` | P2-E1 (사업장정보 조회 + 오늘 운영시간, 04 기능 ID 없음 — 상세 8.14) | P2 확장(E1, D-101 ③④⑤, PM 승인 chagok-docs#315 issuecomment-7372049685, 번호 chagok-docs#335 issuecomment-7382745373 확정) | 사장·정비사 |
 | 68 | PUT | `/api/shop/profile` | P2-E1 (사업장정보 저장) | P2 확장(E1) | 사장 |
 | 69 | GET | `/api/shop/business-hours` | P2-E1 (운영시간·임시 휴무 조회) | P2 확장(E1) | 사장·정비사 |
@@ -601,6 +608,7 @@ P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingChe
 | vehicles[].modelYear, latestMileage | number/null | 비어 있을 수 있음(07 3.5) |
 | status | string | (P1, D-56) 고객 상태 `ACTIVE`·`INACTIVE`·`ANONYMIZED` |
 | vehicles[].active | boolean | (P1, D-56) 그 차량 자신의 값(07 3.5). 고객이 비활성이어도 바뀌지 않는다. 화면은 고객 `status`가 `INACTIVE`이면 차량도 비활성으로 보인다(04 F-CUS-10) |
+| noShowCount | number | (P2-B2a) 그 고객 모든 차량(비활성 포함)의 최근 12개월 노쇼 횟수. 상태가 `NO_SHOW`인 예약만, 예약 날짜가 (서울 오늘 − 12개월) 이후면 센다. 0 포함 항상 값이 있다 |
 | lastVisitDate, visitCount, hasUpcomingCheck | string(date)/null, number, boolean | (P1) 고객 지표(F-CUS-09). 정의는 05 표와 같다(05·07 같은 계산, `hasUpcomingCheck`는 아래 `vehicles[]`의 `dueCount + soonCount > 0`이 하나라도 있는지) |
 | vehicles[].dueCount, soonCount | number | 오늘(서버 `Clock`) 기준, 그 차량의 **사용하는(`active`) 정비 항목** 중 상태가 `DUE`인 항목 수·`SOON`인 항목 수. 10을 주행거리 없이 부른 결과와 같은 기준(날짜 기준, P1부터 월평균 반영 F-CYC-03도 그대로 따름). P0는 6개 항목 모두 사용 (D-63 B01) |
 
@@ -617,6 +625,7 @@ P1부터: 항목에 고객 지표 `lastVisitDate`·`visitCount`·`hasUpcomingChe
     "lastVisitDate": "2026-03-02",
     "visitCount": 3,
     "hasUpcomingCheck": true,
+    "noShowCount": 0,
     "vehicles": [
       { "vehicleId": 10, "plateNumber": "55차0010", "model": "쏘나타", "modelYear": 2018, "latestMileage": 97000, "active": true, "dueCount": 0, "soonCount": 1 },
       { "vehicleId": 11, "plateNumber": "66카0011", "model": "K3", "modelYear": null, "latestMileage": null, "active": true, "dueCount": 0, "soonCount": 0 }
@@ -1193,7 +1202,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
 | 응답 data | 설명 |
 |---|---|
 | reservation | `{ reservationId, reservedAt, slotCount, status, needsAction, version, purpose: { items: [{ itemId, name }], other, memo }, assignee }` — `slotCount`는 15와 같음(D-21 개정, 화면은 「12월 8일 (화) 10:00~11:30 (1시간 30분)」). `version`은 18~21·39·40 요청에 보낸다. `assignee`는 P0-나머지부터 `{ staffId, name, colorIndex }`. `status`는 P0-나머지부터 `IN_PROGRESS` 가능 |
-| customer | `{ customerId, name, phone, consent }` (phone 전체, D-40. P1 익명화 고객은 빈 값) |
+| customer | `{ customerId, name, phone, consent, noShowCount }` (phone 전체, D-40. P1 익명화 고객은 빈 값. `noShowCount`는 P2-B2a, 07과 같은 기준의 그 고객 최근 12개월 노쇼 횟수) |
 | vehicle | `{ vehicleId, plateNumber, model, modelYear, latestMileage }` |
 | recentVisits | 최근 방문 **최대 2회** (11의 항목 모양, D-54가 D-26의 3회를 대체) |
 | totalVisitCount | 그 차량의 전체 방문 횟수(서로 다른 `visit_key` 수, 외부 기록만 있는 방문 제외, 05 POL-45). **3 이상이면 화면이 "상세 이동" 버튼(→ 차량 상세 S-07)을 활성**하고 그 미만은 비활성으로 보인다 |
@@ -1212,7 +1221,7 @@ P0-나머지 요청·응답 예시(`assigneeId` 추가, 응답에 `assignee`):
       "version": 0,
       "purpose": { "items": [ { "itemId": 6, "name": "배터리" } ], "other": false, "memo": null }
     },
-    "customer": { "customerId": 10, "name": "오세훈", "phone": "010-0000-0010", "consent": true },
+    "customer": { "customerId": 10, "name": "오세훈", "phone": "010-0000-0010", "consent": true, "noShowCount": 0 },
     "vehicle": { "vehicleId": 10, "plateNumber": "55차0010", "model": "쏘나타", "modelYear": 2018, "latestMileage": 97000 },
     "recentVisits": [
       {
@@ -1758,11 +1767,16 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 54 | `{ name, phone, brn, shopAddress, version }` | 53과 같은 모양 | 정비소 정보 수정 (F-ADM-01, 서비스 관리자, D-70 예외 chagok-docs#296). 사장의 68과 같은 `shop` 행·같은 사업장정보 `version`을 쓴다 — `version`이 다르면 409 `CONCURRENT_MODIFICATION`, 다른 정비소 사업자등록번호면 409 `CONFLICT`, 바뀐 칸은 변경 이력(D-104). 상세 8.1 |
 | 55 | — | 11 `items[]` 한 건 | 방문 한 건 (F-CUS-05, P1-보완, D-99). 사장·정비사. 확인 순서: 형식 400 → 차량 404 → 방문 404. 상세 8.7 |
 | 56 | `{ name, cycleMonths, cycleKm }` | 13의 항목 하나 | 새 항목 추가 (F-ITEM-01, P1-보완, D-100). 사장. `code`는 서버가 `CUSTOM_n`으로 정함, 정비소당 12개(꺼진 항목 포함)까지, 같은 이름은 409 `CONFLICT`. 상세 8.8 |
-| 57 | — | `{ date, tasks, distinctCustomerCount, slots }` | 운영 브리핑 (F-STAT-01, P1-보완, S-13). 사장. 상세 8.9 |
+| 57 | — | `{ date, today, tasks, topTask, distinctCustomerCount, inventory, slots }` | 운영 브리핑 (F-STAT-01, P1-보완, S-13. `today`·`topTask`·`inventory`·`slots.days[].closed`·업무 `NO_SHOW_NOT_FOLLOWED`는 P2-E2 확장). 사장. 상세 8.9 |
 | 58 | `?from=&to=` | 기간 운영 분석(예약·방문·연락·취소·담당·항목·제안) | 운영 분석 (F-STAT-01, P1-보완 + P2-E2·E3, S-12). 사장. 최대 366일(P2-E2 1단계부터, P1-보완 구현은 92일), 비율은 0~1이고 분모 0이면 `null`. P2-E2·E3: 직전 기간 비교·차트별 요약·노쇼·회복·정비·담당·차량 지표·제안 R6~R13. 상세 8.10 |
 | 59 | `?keyword=&page=` | `{ status, items, page, size, totalElements, totalPages }` | 정비소 주소 검색 (F-ADM-01, P1-보완, 공공데이터). 서비스 관리자. 외부 실패는 200 `UNAVAILABLE`. 상세 8.11 |
 | 60 | `{ brn }` | `{ brn, status, closedDate, checkedAt }` | 사업자 상태조회 (F-ADM-01, P1-보완, 공공데이터). 서비스 관리자. 참고 표시만(상태 결과로 32·54 저장을 막지 않음. 중복 번호는 32·54가 따로 409, D-104). 상세 8.11 |
 | 61 | — | `{ items, totalModels }` | 우리 정비소 등록 차종 (F-CUS-02·03·06 차종 칸 추천, P1-보완). 사장·정비사. 상세 8.12 |
+| 62 | — | `{ variables, items: [MessageTemplateItem] }` | 문자 템플릿 목록 (P2-A2). 사장. 상세 8.15 |
+| 63 | `{ body, version }` | `MessageTemplateItem` | 템플릿 저장 (P2-A2). 사장. 409 `CONCURRENT_MODIFICATION`. 상세 8.15 |
+| 64 | — | `MessageTemplateItem`(기본) | 기본 문장으로 되돌리기 (P2-A2). 사장. 멱등. 상세 8.15 |
+| 65 | `{ type, body }` | `{ text }` | 미리보기 (P2-A2). 사장. 저장 안 함. 상세 8.15 |
+| 66 | — | `[{ consent, changedAt, source, changedByStaffId, changedByName }]` 최신순 | 고객 동의 이력 (P2-B5). 사장·정비사. 상세 8.16 |
 | 67 | — | `ShopProfile` | 사업장정보 + 오늘 운영시간 `today` (P2-E1). 사장·정비사(정비사는 대표자·사업자 칸이 `null`). 상세 8.14 |
 | 68 | `{ name, phone, ownerName, ownerPhone, brn, shopAddress, version }` | `ShopProfile` + `brnCheck` | 사업장정보 저장 (P2-E1). 사장. 사업자등록번호를 바꿀 때만 60과 같은 상태조회. 상세 8.14 |
 | 69 | — | `BusinessHours` | 운영시간·오늘 이후 임시 휴무 (P2-E1). 사장·정비사. 상세 8.14 |
@@ -2343,15 +2357,18 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | 응답 data | 타입 | 설명 |
 |---|---|---|
 | date | date | 오늘(Asia/Seoul) |
-| tasks[] | array | 업무 6종, **아래 표 순서 고정**(우선순위 순), 0건도 싣는다 |
+| today | object | (P2-E2 확장) `{ byStatus, contacts }`. `byStatus`는 예약 시각이 오늘인 예약의 상태별 건수, 5개 상태(`RESERVED`·`IN_PROGRESS`·`COMPLETED`·`CANCELED`·`NO_SHOW`) 모두(0 포함, 58 `byStatus`와 같은 방식). `contacts`는 연락 시각이 오늘인 연락 기록 수(결과 무관) |
+| tasks[] | array | 업무 7종, **아래 표 순서 고정**(우선순위 순), 0건도 싣는다 |
 | tasks[].key, unit | string | 아래 표 |
 | tasks[].count | number | 업무 건수(단위는 아래 표) |
 | tasks[].targetCount | number | 중복을 뺀 대상 수. `RESERVATION` 단위는 `count`와 같고, `TODAY_RESERVATIONS`만 0(건수만 보이고 목록 없음) |
 | tasks[].reason | string | 판정 규칙 문구(서버 고정, 아래 표) |
-| tasks[].items[] | array | 대상 목록 최대 20. `{ reservationId(number/null), customerId, customerName, vehicleId(number/null), plateNumber, date }`. `reservationId`는 예약 기준 업무일 때만, 고객 기준 업무(연락 후 미예약)의 `vehicleId`는 그 고객의 첫 활성 차량. `date`는 그 업무의 기준 날짜(예약 날짜·다음 정비일·연락일·취소된 예약의 날짜) |
-| distinctCustomerCount | number | 도래·임박 미연락, 연락 후 미예약, 취소 후 미재예약 고객의 합집합 수(「오늘 확인할 고객 n명」) |
-| slots.days[] | array | 내일부터 7일의 `{ date, count }`. `count`는 등록 예약 수(취소 제외). 영업시간·수용량이 없으므로 「예약 가능」이 아니다 |
-| slots.lowest[] | date[] | `days` 중 가장 적은 날짜들 |
+| tasks[].items[] | array | 대상 목록 최대 20. `{ reservationId(number/null), customerId, customerName, vehicleId(number/null), plateNumber, date }`. `reservationId`는 예약 기준 업무일 때만, 고객 기준 업무(연락 후 미예약)의 `vehicleId`는 그 고객의 첫 활성 차량. `date`는 그 업무의 기준 날짜(예약 날짜·다음 정비일·연락일·취소된 예약의 날짜. `NO_SHOW_NOT_FOLLOWED`이면 노쇼한 예약의 날짜) |
+| topTask | string/null | (P2-E2 확장) `tasks` 순서대로 `count` > 0인 첫 업무의 `key`(`TODAY_RESERVATIONS` 제외). 모두 0이면 `null` |
+| distinctCustomerCount | number | 도래·임박 미연락, 연락 후 미예약, 취소 후 미재예약, 노쇼 후 미예약 고객의 합집합 수(「오늘 확인할 고객 n명」) |
+| inventory | object | (P2-E2 확장) `{ total, out, low }` — 사용 중(active) 부품 품목 수, 그 가운데 75 `stockStatus`가 `OUT`·`LOW`인 수 |
+| slots.days[] | array | 내일부터 7일의 `{ date, count, closed }`. `count`는 등록 예약 수(취소 제외). 영업시간·수용량이 없으므로 「예약 가능」이 아니다. `closed`(P2-E2 확장)는 운영시간을 설정한 정비소에서 정기 휴무 요일이나 임시 휴무 날짜면 `true`, 미설정이면 늘 `false`(16·19와 같은 판정) |
+| slots.lowest[] | date[] | 휴무(`closed`)가 아닌 날 가운데 가장 적은 날짜들. 7일이 모두 휴무면 빈 배열 |
 | slots.hint | string/null | 도래 미연락 차량이 있을 때만 「등록 예약이 적은 날에 재점검 방문을 제안해 볼 수 있습니다. 예약 가능 여부는 정비소 일정으로 확인하세요.」, 없으면 null |
 
 | key | unit | count / targetCount | reason (서버 고정) |
@@ -2361,11 +2378,14 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | `SOON_NOT_CONTACTED` | CUSTOMER | 차량 수 / 고객 수 | 재점검이 다가오는데(임박) 예약이 없고 최근 30일 연락 기록이 없는 차량 |
 | `CONTACTED_NO_RESERVATION` | CUSTOMER | 고객 수 / 같음 | 최근 30일 안 마지막 연락이 부재·연락함인데 그 뒤 예약이 생기지 않은 고객 |
 | `CANCELED_NOT_REBOOKED` | VEHICLE | 차량 수 / 같음 | 최근 30일 안 예약이 취소됐는데 그 뒤 예약·방문이 확인되지 않은 차량(같은 정비 목적인지는 알 수 없음) |
+| `NO_SHOW_NOT_FOLLOWED` (P2-E2 확장) | VEHICLE | 차량 수 / 같음 | 최근 30일 안 노쇼였는데 그 뒤 예약·방문·연락이 확인되지 않은 차량 |
 | `TODAY_RESERVATIONS` | RESERVATION | 오늘 예약 수(취소 제외) / 0 | 오늘 예약(취소 제외). `items`는 빈 배열 |
 
 - 「최근 30일」은 오늘 포함 30일(「연락함」 꼬리표 D-59와 같은 길이). 도래·임박은 14 대상 목록의 판정(cycle) 그대로다
 - `PAST_DUE_RESERVATION`은 비활성·익명화 고객의 예약도 포함한다(처리해야 할 예약이므로)
 - 「취소 후 미재예약」은 취소된 예약의 **예약 시각**이 최근 30일 안인 활성 고객의 활성 차량이다(PM 결정 chagok-docs#315 ②, 취소 처리 시각 기준이 아님)
+- 「노쇼 후 미예약」(P2-E2 확장, chagok-docs#335 issuecomment-7406155741 2장)은 같은 판정을 노쇼 예약 기준으로 쓰고, 그 고객의 연락 기록 가운데 기준 노쇼 예약 시각과 같거나 늦은 것이 있으면 뺀다. 목록은 기준 노쇼 예약 시각이 늦은 순
+- P2-E2 확장(`today`·`topTask`·`inventory`·`NO_SHOW_NOT_FOLLOWED`·`slots.days[].closed`)은 기존 필드를 바꾸지 않고 더하기만 했다(구현 chagok-backend develop `BriefingResponse`)
 - 에러: `FORBIDDEN`(정비사·서비스 관리자), (공통) `AUTH_REQUIRED`
 
 ```json
@@ -2373,15 +2393,18 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
   "success": true,
   "data": {
     "date": "2026-12-03",
+    "today": { "byStatus": { "RESERVED": 2, "IN_PROGRESS": 1, "COMPLETED": 0, "CANCELED": 1, "NO_SHOW": 0 }, "contacts": 2 },
     "tasks": [
       { "key": "PAST_DUE_RESERVATION", "count": 1, "targetCount": 1, "unit": "RESERVATION",
         "reason": "예약 시각이 지났는데 방문 접수·완료·취소·노쇼 처리가 되지 않은 예약",
         "items": [ { "reservationId": 3, "customerId": 6, "customerName": "정우성", "vehicleId": 6, "plateNumber": "11바0006", "date": "2026-12-02" } ] },
       { "key": "TODAY_RESERVATIONS", "count": 3, "targetCount": 0, "unit": "RESERVATION", "reason": "오늘 예약(취소 제외)", "items": [] }
     ],
+    "topTask": "PAST_DUE_RESERVATION",
     "distinctCustomerCount": 4,
+    "inventory": { "total": 12, "out": 1, "low": 2 },
     "slots": {
-      "days": [ { "date": "2026-12-04", "count": 2 }, { "date": "2026-12-05", "count": 0 } ],
+      "days": [ { "date": "2026-12-04", "count": 2, "closed": false }, { "date": "2026-12-05", "count": 0, "closed": false } ],
       "lowest": [ "2026-12-05" ],
       "hint": "등록 예약이 적은 날에 재점검 방문을 제안해 볼 수 있습니다. 예약 가능 여부는 정비소 일정으로 확인하세요."
     }
@@ -2390,7 +2413,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 }
 ```
 
-위 예시는 `tasks` 6개 중 2개, `slots.days` 7개 중 2개만 적었다.
+위 예시는 `tasks` 7개 중 2개, `slots.days` 7개 중 2개만 적었다.
 
 ### 8.10 58 GET `/api/insights/report?from=&to=` — 운영 분석 (P1-보완 + P2-E2·E3, F-STAT-01, 사장)
 
@@ -3214,6 +3237,63 @@ V8 이전에 만든 정비소의 사장이 처음 부를 때(대표자 칸·운�
 - 사장만 — 정비사·서비스 관리자 403 `FORBIDDEN`. 0.6 5번 허용 API다(사업장 주소를 처음 넣을 때 쓴다).
 - 화면은 고른 도로명주소에 상세주소를 이어 68 `shopAddress` 한 칸으로 보낸다(59와 같은 방식).
 - 에러: `INVALID_INPUT`(`keyword`·`page`, 59와 같은 문구), `FORBIDDEN`(정비사·서비스 관리자)
+
+### 8.15 62~65 문자 템플릿 (P2-A2, F-CON-01 확장, 사장)
+
+P2-A·B의 A2(D-96, 계약 chagok-docs#323). 구현 chagok-backend develop의 `MessageTemplateController`·`MessageTemplatePreviewController`와 대조해 옮겼다. **사장 전용**이며 정비사·서비스 관리자는 403 `FORBIDDEN`(`SecurityConfig`의 `/api/message-templates/**` 규칙). 정비소·계정은 토큰에서만 온다.
+
+- **유형**은 지금 `CYCLE`(주기 도래·임박 안내, 28 문자 초안이 쓰는 본문) 하나다(0.4). P2-A1(다른 안내 유형)은 제외됐다.
+- **행이 없으면 기본 문장**이다. 기본 문장은 서버 기본 문장이고(04 F-CON-01은 「고정 템플릿 1종」만 정하고 문구는 정하지 않는다) 서버 코드 한 곳에만 있다 — 고치지 않은 정비소는 기본 문장이 바뀌면 따라간다.
+- **수신거부 안내 줄은 본문에 없다.** 28·65는 서버가 항상 맨 끝에 붙이고 사장이 고칠 수 없다(D-81, POL-115).
+- **본문 규칙**(63·65 같음): 앞뒤 공백을 뺀 뒤 1~500자, `{차량목록}` 필수, 쓸 수 있는 변수는 `{정비소명}`·`{고객명}`·`{정비소연락처}`·`{차량목록}` 넷뿐(그 밖의 `{…}`는 400). 어기면 400 `INVALID_INPUT`, `fieldErrors[].field = body`. 사유 문장에는 사장이 쓴 본문을 담지 않는다.
+
+**`MessageTemplateItem`** (62 `items[]`·63·64 응답)
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| type | string | `CYCLE` |
+| body | string | 저장된 본문, 없으면 기본 문장 |
+| isDefault | boolean | 저장된 행이 없으면 `true` |
+| version | number | 63 요청에 그대로 보낸다. 행이 없으면 `0` |
+| updatedAt | string(datetime)/null | 행이 없으면 `null` |
+
+#### 62 GET `/api/message-templates` — 템플릿 목록
+
+응답 `{ variables: [{ key, label }], items: [MessageTemplateItem] }`. `variables`는 화면에 보여 줄 순서이고 `key`는 본문에 쓰는 글자 그대로(`{고객명}`)다. `items`는 유형마다 한 줄이다.
+
+#### 63 PUT `/api/message-templates/{type}` — 템플릿 저장
+
+- 요청 `{ body, version }` (둘 다 필수). 첫 저장(행 없음)은 `version = 0`을 보낸다.
+- 확인 순서: `body`·`version`이 없으면 400(`@Valid`, 유형 확인보다 먼저) → 유형 400 → 본문 400 → `version` 409 `CONCURRENT_MODIFICATION`. 400은 모두 `INVALID_INPUT`이고 `fieldErrors` 순서만 다르다. 첫 저장 두 건이 동시에 와도 하나만 저장되고 다른 하나는 409다.
+- 응답: 저장된 `MessageTemplateItem`(`isDefault = false`).
+
+#### 64 DELETE `/api/message-templates/{type}` — 기본 문장으로 되돌리기
+
+행을 지워 기본 문장으로 돌아간다. 이미 기본이어도 같은 응답이다(멱등). 응답: 기본 `MessageTemplateItem`(`isDefault = true`, `version = 0`, `updatedAt = null`).
+
+#### 65 POST `/api/message-templates/preview` — 미리보기
+
+- 요청 `{ type, body }` (둘 다 필수). 저장하지 않은 본문으로 미리 본다. 규칙은 63과 같다(`type`·`body`가 없으면 400(`@Valid`, 유형 확인보다 먼저) → 유형 400 → 본문 400). 본문은 어디에도 저장하거나 남기지 않는다.
+- 응답 `{ text }`: 정비소명·연락처는 그 정비소의 실제 값, 고객·차량은 고정 예시로 채운 문자. 수신거부 줄이 맨 끝에 붙어 있다.
+
+- 에러(62~65): `INVALID_INPUT`, `CONCURRENT_MODIFICATION`(63), `FORBIDDEN`(정비사·서비스 관리자)
+
+### 8.16 66 GET `/api/customers/{customerId}/consent-history` — 고객 동의 이력 (P2-B5, 사장·정비사)
+
+P2-A·B의 B5(D-96, 계약 chagok-docs#323). 구현 `ConsentHistoryController`와 대조해 옮겼다. 04에 기능 ID가 없다(D-3 결정 대기).
+
+- 정비소는 토큰의 `shopId`로만 정한다. 다른 정비소·없는 고객은 404 `NOT_FOUND`. 서비스 관리자는 403.
+- 응답 `data`는 배열, **최신순**(바뀐 시각 내림차순). 이력이 없으면 빈 배열이다.
+
+| 항목 필드 | 타입 | 설명 |
+|---|---|---|
+| consent | boolean | 바뀐 **뒤**의 동의 값 |
+| changedAt | string(datetime) | 바뀐 시각 |
+| source | string | 계기 `REGISTER`·`UPDATE`·`ANONYMIZE`(0.4) |
+| changedByStaffId | number | 바꾼 직원 |
+| changedByName | string | 바꾼 직원 이름(비활성 직원도 보인다) |
+
+- 에러: `NOT_FOUND`, `FORBIDDEN`(서비스 관리자)
 
 ## 9. 격리·인증 테스트 (X-xx)
 
