@@ -641,13 +641,13 @@ D-51·D-57·D-58의 V1 변경은 V1 파일 자체에 반영한 뒤 머지됐다(
 |---|---|
 | `shop_id`, 다른 도메인 id (`vehicle_id`, `service_item_id`, `staff_id`, `assignee_staff_id` 등) | `Long` 기본 칼럼 (CONVENTIONS: 다른 도메인은 ID로만) |
 | vehicle → customer (같은 도메인) | `Long customerId` 기본 칼럼. `@ManyToOne`을 쓰려면 `@JoinColumn(name = "customer_id", insertable = false, updatable = false)` 읽기 전용으로. `shop_id`가 두 매핑에 겹치므로 `@JoinColumns` 복합 매핑은 쓰지 않는다 |
-| `SMALLINT` (model_year, cycle_months, sort_order) | `Short` (`Integer`면 validate가 타입 불일치로 실패) |
+| `SMALLINT` (model_year, cycle_months, sort_order) | `Short` (`Integer`면 validate가 타입 불일치로 실패). 예외: `vehicle.model_year`는 `Integer` + `@JdbcTypeCode(SqlTypes.SMALLINT)`로 매핑해 validate를 통과한다(`Vehicle.modelYear`, 동작 같음 — M4 최종 통합검증 DB-6) |
 | `INT` (version, mileage, latest_mileage, cycle_km) | `Integer` |
 | `CHAR(36)` visit_key | `String` + `@JdbcTypeCode(SqlTypes.CHAR)` 또는 `columnDefinition = "char(36)"` |
 | enum (`VARCHAR` + CHECK) | `@Enumerated(EnumType.STRING)`. validate가 MySQL `enum` 타입을 기대해 실패하면 `@JdbcTypeCode(SqlTypes.VARCHAR)`를 붙인다 (첫 dbTest에서 확인) |
 | `BOOLEAN` | `boolean`/`Boolean` (MySQL `TINYINT(1)`) |
 | reservation.version | `@Version Integer version` |
-| `created_at`·`updated_at` | `LocalDateTime` + `@CreatedDate`·`@LastModifiedDate` (`@EntityListeners(AuditingEntityListener.class)`), `@EnableJpaAuditing(dateTimeProviderRef = …)`로 `Clock` 기반 `DateTimeProvider` 지정. `created_at`은 `updatable = false`. `updated_at`이 없는 표(platform_admin·shop·staff·service_item·maintenance_record(V2부터 `updated_at` 있음)·reservation_item)는 `created_at`만 매핑 |
+| `created_at`·`updated_at` | `LocalDateTime` + `@CreatedDate`·`@LastModifiedDate` (`@EntityListeners(AuditingEntityListener.class)`), `@EnableJpaAuditing(dateTimeProviderRef = …)`로 `Clock` 기반 `DateTimeProvider` 지정. `created_at`은 `updatable = false`. `updated_at`이 없는 표(platform_admin·shop·staff·service_item·maintenance_record(V2부터 `updated_at` 있음)·reservation_item)는 `created_at`만 매핑. 예외: `PlatformAdmin`은 `created_at`도 매핑하지 않는다(앱이 관리자 행을 만들지 않음 — 시드로만, D-60). `shop.brn_key`(V11 생성 칼럼)도 매핑하지 않는다(DB 보장용) |
 
 ### 6.3 V1 검증 체크리스트 (DB 담당자, B-3 PR)
 
