@@ -95,7 +95,7 @@ erDiagram
 - **P1(V3)에 추가 (D-57)**: `active BOOLEAN NOT NULL DEFAULT TRUE` — 정비사 비활성화(F-STF-01). 삭제는 없다.
 - 아침 알림 설정은 브라우저에 저장하므로(D-59) `staff`에 알림 시간 칼럼을 두지 않는다.
 
-`login_id`는 `platform_admin`과 겹쳐도 된다(로그인 API가 다르다, 08). 신규 아이디 규칙은 `staff`에만 적용하고 `platform_admin`과의 중복 정책은 합치지 않는다(D-60). 시연 아이디(`owner_a`·`mech_a`·`owner_b`·`admin`)는 바꾸지 않는다.
+`login_id`는 `platform_admin`과 겹쳐도 된다(로그인 API가 다르다, 08). 다만 S-01 같은 카드 로그인(09 S-01)은 01을 먼저 부르므로, 겹친 아이디에 비밀번호까지 같으면 정비소 계정으로 로그인된다 — 겹침 방지는 후속(chagok-frontend#303). 신규 아이디 규칙은 `staff`에만 적용하고 `platform_admin`과의 중복 정책은 합치지 않는다(D-60). 시연 아이디(`owner_a`·`mech_a`·`owner_b`·`admin`)는 바꾸지 않는다.
 
 - **계정 상태 확인 (P1, D-62)**: 보호된 정비소 요청마다 서버가 `staff`(V3 이후 `active` 포함)·`password_change_required`와 약관 동의 기록(4.4)을 읽는다(08 0.6). 토큰에는 이 상태를 넣지 않는다.
 
