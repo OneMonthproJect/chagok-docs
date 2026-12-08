@@ -46,7 +46,7 @@
 | `quality/` | [테스트 명세서](quality/TEST_테스트명세서.md) | 테스트 실행 방법, ID별 실행 현황, 통합검증 기록 (ID·기대값 원본은 04·08) |
 | `quality/` | [CI 기준 보고서 2026-11-22](quality/CI_BASELINE_2026-11-22.md) · [통합 품질·보안 점검](quality/CHECK_통합품질보안체크리스트_2026-11-28.md) · [설계·유지보수 품질 점검](quality/CHECK_설계유지보수품질체크리스트_2026-11-29.md) · [개선 결과](quality/CHECK_설계유지보수품질_개선결과_2026-11-29.md) | 날짜가 박힌 점검 보고 |
 | `legal/` | [서비스 이용약관 초안](legal/TERMS_서비스이용약관_초안.md) · [개인정보 처리방침 초안](legal/PRIVACY_개인정보처리방침_초안.md) | 시연 범위 초안(운영 배포 전 확정, 담당 PM) |
-| `records/` | [AI 활용 기록](records/AI_USAGE_AI활용기록.md) · [CodeRabbit 리뷰 기록](records/DEV_REVIEW_CodeRabbit.md) · [트러블슈팅 기록](records/DEV_REVIEW_트러블슈팅.md) | 개발 중 계속 쌓는 기록 |
+| `records/` | [AI 활용 기록](records/AI_USAGE_AI활용기록.md) · [CodeRabbit 리뷰 기록](records/DEV_REVIEW_CodeRabbit.md) · [트러블슈팅 기록](records/DEV_REVIEW_트러블슈팅.md) · [후속 개발 항목](records/FOLLOWUP_후속개발항목.md) · [STARTER 착수 기록 요약](records/STARTER_착수기록_요약.md) | 개발 중 계속 쌓는 기록 |
 
 ## 4. 이럴 땐 이 문서
 

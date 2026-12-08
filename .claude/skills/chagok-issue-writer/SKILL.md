@@ -16,7 +16,7 @@ description: 차곡 프로젝트에서 04 기능명세서의 기능 ID(F-AUTH, F
 | `docs/00_PRD_*` | 단계(P0-핵심 / P0-나머지 / P1 / P2), MVP = P0 + P1, Non-goal, 결정 D-xx |
 | `docs/04_features_*` | 기능 ID, 입력·출력, 완료 기준, 권한, 주기 규칙, 테스트 T-xx |
 | `docs/07_data_*` | 관련 테이블·컬럼·제약, 격리 규칙 I-xx, 필요한 시드 |
-| `docs/08_api_*` | 관련 API 번호·메서드·경로, 에러 코드, 격리 테스트 X-xx |
+| `docs/08_api_*`·`docs/08_api/` (1.1 표에서 영역 파일) | 관련 API 번호·메서드·경로, 에러 코드, 격리 테스트 X-xx |
 | `docs/09_screens_*` | 관련 화면 ID S-xx |
 | `docs/12_backlog_*` | 이미 만든 이슈, 담당 방식(레이어 단위 / 기능 단위), 의존성 |
 | `docs/13_changelog_*`, 닫힌 `결정` 이슈 | 범위·ID가 바뀐 결정 (본문보다 우선) |
