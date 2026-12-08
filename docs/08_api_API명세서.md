@@ -2367,7 +2367,7 @@ P0-나머지 담당 재배정 예시(예약 3의 담당을 김정비에서 박�
 | tasks[].count | number | 업무 건수(단위는 아래 표) |
 | tasks[].targetCount | number | 중복을 뺀 대상 수. `RESERVATION` 단위는 `count`와 같고, `TODAY_RESERVATIONS`만 0(건수만 보이고 목록 없음) |
 | tasks[].reason | string | 판정 규칙 문구(서버 고정, 아래 표) |
-| tasks[].items[] | array | 대상 목록 최대 20. `{ reservationId(number/null), customerId, customerName, vehicleId(number/null), plateNumber, date }`. `reservationId`는 예약 기준 업무일 때만, 고객 기준 업무(연락 후 미예약)의 `vehicleId`는 그 고객의 첫 활성 차량. `date`는 그 업무의 기준 날짜(예약 날짜·다음 정비일·연락일·취소된 예약의 날짜) |
+| tasks[].items[] | array | 대상 목록 최대 20. `{ reservationId(number/null), customerId, customerName, vehicleId(number/null), plateNumber, date }`. `reservationId`는 예약 기준 업무일 때만, 고객 기준 업무(연락 후 미예약)의 `vehicleId`는 그 고객의 첫 활성 차량. `date`는 그 업무의 기준 날짜(예약 날짜·다음 정비일·연락일·취소된 예약의 날짜. `NO_SHOW_NOT_FOLLOWED`이면 노쇼한 예약의 날짜) |
 | topTask | string/null | (P2-E2 확장) `tasks` 순서대로 `count` > 0인 첫 업무의 `key`(`TODAY_RESERVATIONS` 제외). 모두 0이면 `null` |
 | distinctCustomerCount | number | 도래·임박 미연락, 연락 후 미예약, 취소 후 미재예약, 노쇼 후 미예약 고객의 합집합 수(「오늘 확인할 고객 n명」) |
 | inventory | object | (P2-E2 확장) `{ total, out, low }` — 사용 중(active) 부품 품목 수, 그 가운데 75 `stockStatus`가 `OUT`·`LOW`인 수 |
@@ -3247,7 +3247,7 @@ V8 이전에 만든 정비소의 사장이 처음 부를 때(대표자 칸·운�
 P2-A·B의 A2(D-96, 계약 chagok-docs#323). 구현 chagok-backend develop의 `MessageTemplateController`·`MessageTemplatePreviewController`와 대조해 옮겼다. **사장 전용**이며 정비사·서비스 관리자는 403 `FORBIDDEN`(`SecurityConfig`의 `/api/message-templates/**` 규칙). 정비소·계정은 토큰에서만 온다.
 
 - **유형**은 지금 `CYCLE`(주기 도래·임박 안내, 28 문자 초안이 쓰는 본문) 하나다(0.4). P2-A1(다른 안내 유형)은 제외됐다.
-- **행이 없으면 기본 문장**이다. 기본 문장은 04 F-CON-01의 고정 문장이고 서버 코드 한 곳에만 있다 — 고치지 않은 정비소는 기본 문장이 바뀌면 따라간다.
+- **행이 없으면 기본 문장**이다. 기본 문장은 서버 기본 문장이고(04 F-CON-01은 「고정 템플릿 1종」만 정하고 문구는 정하지 않는다) 서버 코드 한 곳에만 있다 — 고치지 않은 정비소는 기본 문장이 바뀌면 따라간다.
 - **수신거부 안내 줄은 본문에 없다.** 28·65는 서버가 항상 맨 끝에 붙이고 사장이 고칠 수 없다(D-81, POL-115).
 - **본문 규칙**(63·65 같음): 앞뒤 공백을 뺀 뒤 1~500자, `{차량목록}` 필수, 쓸 수 있는 변수는 `{정비소명}`·`{고객명}`·`{정비소연락처}`·`{차량목록}` 넷뿐(그 밖의 `{…}`는 400). 어기면 400 `INVALID_INPUT`, `fieldErrors[].field = body`. 사유 문장에는 사장이 쓴 본문을 담지 않는다.
 
@@ -3268,7 +3268,7 @@ P2-A·B의 A2(D-96, 계약 chagok-docs#323). 구현 chagok-backend develop의 `M
 #### 63 PUT `/api/message-templates/{type}` — 템플릿 저장
 
 - 요청 `{ body, version }` (둘 다 필수). 첫 저장(행 없음)은 `version = 0`을 보낸다.
-- 확인 순서: 유형 400 → 본문 400 → `version` 409 `CONCURRENT_MODIFICATION`. 첫 저장 두 건이 동시에 와도 하나만 저장되고 다른 하나는 409다.
+- 확인 순서: `body`·`version`이 없으면 400(`@Valid`, 유형 확인보다 먼저) → 유형 400 → 본문 400 → `version` 409 `CONCURRENT_MODIFICATION`. 400은 모두 `INVALID_INPUT`이고 `fieldErrors` 순서만 다르다. 첫 저장 두 건이 동시에 와도 하나만 저장되고 다른 하나는 409다.
 - 응답: 저장된 `MessageTemplateItem`(`isDefault = false`).
 
 #### 64 DELETE `/api/message-templates/{type}` — 기본 문장으로 되돌리기
@@ -3277,7 +3277,7 @@ P2-A·B의 A2(D-96, 계약 chagok-docs#323). 구현 chagok-backend develop의 `M
 
 #### 65 POST `/api/message-templates/preview` — 미리보기
 
-- 요청 `{ type, body }` (둘 다 필수). 저장하지 않은 본문으로 미리 본다. 규칙은 63과 같다(유형 400 → 본문 400). 본문은 어디에도 저장하거나 남기지 않는다.
+- 요청 `{ type, body }` (둘 다 필수). 저장하지 않은 본문으로 미리 본다. 규칙은 63과 같다(`type`·`body`가 없으면 400(`@Valid`, 유형 확인보다 먼저) → 유형 400 → 본문 400). 본문은 어디에도 저장하거나 남기지 않는다.
 - 응답 `{ text }`: 정비소명·연락처는 그 정비소의 실제 값, 고객·차량은 고정 예시로 채운 문자. 수신거부 줄이 맨 끝에 붙어 있다.
 
 - 에러(62~65): `INVALID_INPUT`, `CONCURRENT_MODIFICATION`(63), `FORBIDDEN`(정비사·서비스 관리자)
