@@ -28,7 +28,7 @@
 | FU-08 | 01~12 문서·구현 전수 대조 문서 PR 4건 | docs | L1~L2 | 2건 머지(#396·#399), 2건 최종 문서 단계까지 열어 둠 |
 | FU-09 | labeler 워크플로 복구 | 세 레포 | L3 | **완료** — develop 머지(docs `46b7788` · backend `eb48ed0` · frontend `26024ea`) |
 | FU-10 | `settings.json` PowerShell 도구용 deny·ask | 세 레포 | L3 | **완료** — develop 머지(docs `d8b7ee1` · backend `5a3418e` · frontend `7aa6d4d`). 남은 훅 검토는 FU-11 |
-| FU-11 | `settings.json` PreToolUse 훅 검토 | docs | L3 | 보류 — FU-10 검토 때 남은 작업 함께 확인 |
+| FU-11 | `settings.json` 남은 우회 위험·PreToolUse 훅 검토 (chagok-docs#177·#178 잔여 통합) | 세 레포 | L3 | 후속 — 릴리스 차단 아님. 이슈 #177·#178은 이관 기록 뒤 닫음 |
 | FU-12 | API 12 요청 키(`requestKey`)·V13 `visit_request_key`·프론트 연동 (D11) | backend·frontend·docs | L3 | **후속 이관 — [PM 승인 #7513190916](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7513190916)**(기존 「동결 예외로 포함」을 이관으로 바꿈). 설계 확정, 코드 0. 운영 배포 전 필수 |
 | FU-13 | 토큰 shopId·role과 DB 대조 (B2-2 F1) | backend·docs | L3 | **후속 이관 — [PM 승인 #7513190916](https://github.com/OneMonthproJect/chagok-docs/issues/410#issuecomment-7513190916)**(기존 「이번 릴리스 포함」을 이관으로 바꿈). 설계 확정, 코드 0. 운영 배포 전 필수 |
 | FU-14 | 운영 배포 전 보안·인프라 (F3 토큰 무효화, SEC-1 B, SEC-2·SEC-3, HTTPS, Flyway 미래 버전 차단, F2) | backend·infra·docs | L3 | 후속 — 결정된 것은 D-106 ⑦·#410 PM 결정 그대로. **운영 배포 전 필수**(SEC-1 B·SEC-2·F2는 권장) |
@@ -144,7 +144,21 @@ chagok-docs#396(공식 문서 완결성 1차)·#399(ai-rules P2 예외 원문 �
 
 ### FU-11 PreToolUse 훅 검토
 
-chagok-docs#177(#145 안 B)은 보류 상태다. git 앞 옵션·push 대상·`gh api` 쓰기·비밀 파일을 훅으로 막을지 검토한다. 착수 여부는 형상관리자가 정한다.
+| 칸 | 내용 |
+|---|---|
+| 1. ID·제목 | FU-11 · `settings.json`(deny·ask)으로 막지 못하는 우회 위험과 PreToolUse 훅 검토 |
+| 2. 관련 이슈·PR | chagok-docs#177(#145 안 B) · chagok-docs#178(안 A, FU-10) · 시험 기록 #178 #7501439326·#7501978070(eunjung01230), #177 [#7508138605](https://github.com/OneMonthproJect/chagok-docs/issues/177#issuecomment-7508138605)(dyk816 2026-12-08 잔여 위험 정리) · PM D2(CFG-5 이관, #410) · D6(#410 PM 결정 3장) |
+| 3. 현재 상태 | FU-10(PowerShell deny·ask)은 세 레포 develop에 머지됐다. 훅은 만들지 않았다. 비파괴 시험 결과: `cmd /c`·`Start-Process`·`bash -c` 우회는 막히지 않고 **사람 확인(ask)** 에서 걸린다 |
+| 4. 이관 사유 | 코드 동결·프로젝트 종료를 우선한다. 클라이언트 쪽 AI 실수 방지 규칙이라 앱 기능·데이터에 영향이 없다. 근본 방어는 서버 쪽 develop 보호(D6)이고, PM이 RC SHA 확정 뒤 적용으로 결정했다(FU-17 ④) |
+| 5. 영향·잔여 위험 | ① 간접 실행(`cmd /c`·`Start-Process`·`bash -c`·개인 래퍼)은 확인을 누르면 실행된다 ② `gh api -f/-F/--input` POST(`-X` 없음)는 막지 않는다(CFG-5) ③ `git -C <경로> push`는 deny가 아니다 ④ PowerShell 쓰기(`Set-Content` 등)가 코드 레포 `.claude/rules·skills·agents`의 `Edit` deny를 우회하는지, PowerShell `Get-Content .env`가 막히는지 **미검증**(시험 하네스의 경로 검사가 먼저 막음) ⑤ 구버전 CLI의 `PowerShell(…)` 규칙 처리 미확인 ⑥ PR 본문 AI 표기를 pr-check 밖 경로로 우회하는 경우 미시험 ⑦ develop 서버 보호가 없어 로컬 규칙을 우회하면 그대로 push된다(D6 적용 전까지) |
+| 6. 우선순위·심각도 | 우선순위 중간 · 심각도 낮음(사람 확인·리뷰·CI가 함께 막음, ⑦은 D6로 해소) |
+| 7. 구현 방향 | ① PreToolUse 훅으로 git 앞 옵션을 벗긴 판정, push 대상(인자 없는 push·refspec), `gh api` 메서드·mutation 판정, Bash 비밀 파일 토큰 deny ② 훅 실패는 「결정 없음」으로 두고 훅 스크립트 자체를 보호 대상으로 ③ 위 ④를 허용 작업 폴더 안 격리 저장소에서 재시험 ④ CFG-5 결정 ⑤ 간접 실행 한계는 문서화 |
+| 8. 승인·담당 | 형상관리 dyk816(L3), 남는 위험 수용은 PM |
+| 9. 완료 기준 | 정상 명령(`git -C x log·status·fetch`, `git switch -c`, 읽기 `gh api`·graphql, `git config user.name` 읽기)이 막히지 않음 · 위 ①~⑥ 각각 차단·확인·한계 문서화 중 하나로 판정 · 비파괴 시험 표 |
+| 10. 운영 배포 전 필수 | 아니오(⑦ D6 적용은 FU-17에서 릴리스 전 필수) |
+
+- #178의 남은 일 중 A-0(팀원 환경 확인)은 5명 중 4명이 응답했고 softy20은 응답하지 않았다. 응답한 환경에서 PowerShell 도구 사용이 확인돼 FU-10을 만들었으므로 결과는 바뀌지 않는다. 13 changelog는 settings 변경을 기록하지 않는 관행(기록 없음)이라 대상이 아니다.
+- main 릴리스 뒤 `update-workspace.sh` 재실행과 팀 공지는 FU-17 ⑧이다.
 
 ## 6. 코드 동결 뒤 잔여 항목 (2026-12-08 통합)
 
@@ -252,7 +266,7 @@ M4 코드 동결(2026-12-08 17:43) 뒤 남은 개발·검증·운영 준비 항�
 | 4. 이관 사유 | 형상관리자 담당이고 RC SHA 확정 뒤에 하기로 결정돼 있다 |
 | 5. 영향·잔여 위험 | 끝내기 전에는 `main` 병합을 할 수 없다 |
 | 6. 우선순위·심각도 | **높음**(릴리스 전 필수) |
-| 7. 구현 방향 | ① SEC-1 안 A 08 0.3 문장(이 PR에 포함) ② Actions SHA 고정 `chore/` 3건(`uses:` 23곳) → develop CI 통과 ③ RC SHA 확정 → CodeRabbit 재시도(한도에 걸리면 독립 코드 리뷰를 별개 증적으로) ④ D6 develop 보호(PR 필수·force push·삭제 금지·승인 1명·새 커밋 시 승인 무효·관리자 적용) → `sha_pinning_required` 켬(PM 권장 순서 #7508926347 3장) ⑤ BE#316 동결 예외: softy20이 아닌 1명의 독립 리뷰 기록(영향 재검증은 3회차 PASS, 동결 선언 #7511309005 3장) ⑥ 성능 D 결과를 #410에 기록(C 회귀 의심 Q11·Q12·/login FCP 재확인) ⑦ `main` 병합은 D-71(레포·PR 번호를 지정한 지시) |
+| 7. 구현 방향 | ① SEC-1 안 A 08 0.3 문장(이 PR에 포함) ② Actions SHA 고정 `chore/` 3건(`uses:` 23곳) → develop CI 통과 ③ RC SHA 확정 → CodeRabbit 재시도(한도에 걸리면 독립 코드 리뷰를 별개 증적으로) ④ D6 develop 보호(PR 필수·force push·삭제 금지·승인 1명·새 커밋 시 승인 무효·관리자 적용) → `sha_pinning_required` 켬(PM 권장 순서 #7508926347 3장) ⑤ BE#316 동결 예외: softy20이 아닌 1명의 독립 리뷰 기록(영향 재검증은 3회차 PASS, 동결 선언 #7511309005 3장) ⑥ 성능 D 결과를 #410에 기록(C 회귀 의심 Q11·Q12·/login FCP 재확인) ⑦ `main` 병합은 D-71(레포·PR 번호를 지정한 지시) ⑧ `main` 릴리스 뒤 `update-workspace.sh`(또는 `sync-claude.sh`) 재실행과 `.claude/settings.json` 변경 팀 공지(FU-10 반영이 팀원 PC에 가도록, chagok-docs#178) |
 | 8. 승인·담당 | 형상관리 dyk816, PM |
 | 9. 완료 기준 | 릴리스 PR 3건의 점검(`chagok-release-check`) 통과, 위 ①~⑥이 #410에 기록됨 |
 | 10. 운영 배포 전 필수 | **예**(릴리스 전) |
