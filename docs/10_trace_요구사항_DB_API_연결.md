@@ -79,7 +79,7 @@ X16(서비스 관리자 토큰으로 36~52 → 403)은 36~52를 쓰는 모든 �
 | P2-E1 | F-ADM-01, F-RSV-01·06 | shop, shop_business_hours, shop_closure, reservation / shop(V8 칼럼), shop_business_hours, shop_closure, shop_change_log (V8) | 67~73, 03 `shopProfileRequired`, 16·19 `OUTSIDE_BUSINESS_HOURS` | ❓ | X23, X16 |
 | P2-E2 | F-STAT-01 | reservation(`cancel_reason`·`contact_log_id`, V8), contact_log / reservation | 57·58 확장, 16 `contactLogId`, 20 `cancelReason` | S-12, S-13 | X16 |
 | P2-E3 | F-STAT-01 | maintenance_record, staff, vehicle / — | 58 확장 | S-12 | X16 |
-| P2-E4 | F-MNT-01 | part, stock_movement, maintenance_part_usage / part, stock_movement, maintenance_part_usage (V8) | 75~82, 83·84, 12 `parts[]` | S-14 | X16 |
+| P2-E4 | F-MNT-01 | part, stock_movement, maintenance_part_usage / part, stock_movement, maintenance_part_usage (V8) | 75~82, 83·84, 12 `parts[]` | S-14 (09 미정의 ❓, 08 8.13 예고) | X16 |
 | P2-E5 | F-CUS-01·10·11 | vehicle, customer / — | 74, 48 `q`·`sort` | S-05 | X16 |
 | P2-E6 | F-STAT-01, F-RSV-05 | (30·15와 같음) | 30, 15 | S-02 | — |
 | (D-21 개정) 예약 소요 시간 | F-RSV-01·06 | reservation, shop_business_hours / reservation(`slot_count`, V9) | 16·19 `slotCount` | M-02, S-02 | R33~R36 |
@@ -165,5 +165,8 @@ X16(서비스 관리자 토큰으로 36~52 → 403)은 36~52를 쓰는 모든 �
 | `V7__p2_customer_consent_history.sql` | P2-B5 | `customer_consent_history` | P2-B5 |
 | `V8__p2_expansion_schema.sql` | P2 확장 | `part`·`stock_movement`·`maintenance_part_usage`, `shop`의 `owner_name`·`owner_phone`·`profile_version`·`hours_version`·`hours_effective_from`·`profile_completed_at`, `shop_business_hours`·`shop_closure`·`shop_change_log`, `contact_log` UNIQUE(shop_id, id), `reservation.cancel_reason`·`contact_log_id`(복합 FK) | P2-E1, P2-E2, P2-E4 |
 | `V9__p2_reservation_slot_count.sql` | P2 확장 | `reservation.slot_count`(1~4) | D-21 개정 예약 소요 시간(F-RSV-01·06, chagok-backend#264) |
+| `V10__db_study_query_indexes.sql` | 품질 (D-107) | 조회 인덱스 4개(`reservation`·`maintenance_record`·`contact_log`·`customer`) | 운영 브리핑·분석(57·58)·고객 통계(30) 조회 |
+| `V11__db_study_shop_brn_unique.sql` | 품질 (D-107, D-104 DB 보장) | `shop.brn_key` 생성 칼럼 + `uk_shop_brn_key` | F-ADM-01 32·54·68 사업자등록번호 중복 금지 |
+| `V12__db_study_drop_redundant_staff_index.sql` | 품질 (D-107) | 겹친 `idx_staff_shop_id` 삭제 | — |
 
-V5~V9 파일 이름은 chagok-backend develop(2026-12-08)에서 옮겼다. V10 이후는 열린 chagok-backend#306·chagok-docs#390이 머지된 뒤 더한다. 07 6장이 각 버전의 원본이다. 07 6장에는 아직 V6·V7 행이 없다 — 열린 chagok-docs#389·#390 머지 뒤 07에 더하고 이 표와 맞춘다.
+V5~V12 파일 이름은 chagok-backend develop(2026-12-08, V10~V12는 chagok-backend#306 머지 `bd2a2b5`)에서 옮겼다. 07 6장이 각 버전의 원본이다. 07 6장에는 아직 V6·V7 행이 없다 — 후속 이슈로 07에 더하고 이 표와 맞춘다.
