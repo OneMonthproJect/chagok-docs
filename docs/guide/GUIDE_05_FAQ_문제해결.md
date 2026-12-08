@@ -74,7 +74,7 @@ L1~L3는 구현 전 계획 승인이 필요합니다. L0만 한 줄 알리고 �
 `ai-rules.md` 「검증 재사용」대로 같은 검증을 두 번 돌리지 않고, 24.1 「토큰을 아끼는 요청 습관」을 따릅니다. 외부 도구는 필요할 때만(11.1). GUIDE·개인 가이드는 필요한 장만 읽게 합니다(매 세션 자동으로 읽히는 것은 `CLAUDE.md`·`.claude/rules/`와 스킬·에이전트 설명뿐).
 
 **Q. 같은 파일을 다른 팀원·세션이 고치고 있으면?**
-충돌은 PR 올린 사람이 해결합니다(CONTRIBUTING 5장). 진행 중인 브랜치에 develop이 필요하면 `git merge origin/develop`으로 받고 rebase·reset·force push는 하지 않습니다(STARTER 05 6장 「최신 develop 받기」, force push는 settings.json deny). 그 밖의 안전 권장(정책 아님)은 [STARTER 08](../etc/STARTER/08_구현_파일_소유_충돌방지.md) 3장 끝.
+충돌은 PR 올린 사람이 해결합니다(CONTRIBUTING 5장). 진행 중인 브랜치에 develop이 필요하면 `git merge origin/develop`으로 받고 rebase·reset·force push는 하지 않습니다(STARTER 05 4장, force push는 settings.json deny). 그 밖의 안전 권장(정책 아님)은 [STARTER 08](../etc/STARTER/08_구현_파일_소유_충돌방지.md) 3장 끝.
 
 **Q. Claude Code와 claude.ai는 무엇이 다른가요? `.skill`은 언제 필요한가요?**
 16장 표. `.skill`은 claude.ai에서 스킬을 쓸 때만 필요하고, 스킬이 바뀌면 다시 받아 덮어씁니다.

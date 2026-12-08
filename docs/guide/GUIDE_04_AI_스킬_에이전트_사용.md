@@ -506,7 +506,7 @@ chagok-pr-review로 다른 팀원의 PR #<번호>를 리뷰하고, 내가 직접
 | PR 없는 AI 작업 기록 | **확정** (D-67) | 25장 |
 | 프론트 인증 운영(토큰 저장 위치·401 이동·CORS·배포 출처) | **확정·코드 반영** (D-68, CORS는 D-97로 바뀜: 기본 차단 + 설정값 `chagok.cors.allowed-origins` 허용 목록) | 05 POL-11·126, 08 0.1, 09 S-01. 코드 frontend#43(S-01·401 이동)·#141(가드 테스트)·개발 Vite 프록시, backend `SecurityConfig`(CORS). 배포 같은 출처는 배포 때 확인 |
 | 마일스톤 날짜·담당 | **확정** (PM, chagok-docs#315 issuecomment-7365058224·#328) | M3 12-03 13:00 · M4 12-08 13:00 (chagok-backend#291 issuecomment-7476727127) · M5 12-09 15:00 |
-| 영역별 개발 담당·코드 레포 CODEOWNERS | 영역별 세부 분담은 이슈 착수 때(D-14, STARTER 01은 추천안). 코드 레포 CODEOWNERS는 **`/.github/`만 기입**(backend#216·frontend#207), 나머지는 주석 | 이슈 Assignee로 분담. 영역별 줄은 담당이 정해지면 채움 |
+| 영역별 개발 담당·코드 레포 CODEOWNERS | 영역별 세부 분담은 이슈 착수 때 Assignee로(D-14). 실제 구현자는 STARTER 01 2·3장. 코드 레포 CODEOWNERS는 **`/.github/`만 기입**(backend#216·frontend#207), 나머지는 주석 | 이슈 Assignee로 분담. 영역별 줄은 담당이 정해지면 채움 |
 | 형상관리 대행 범위·독립 검토 | **확정** (D-93, 대행 중) | CONTRIBUTING 11장 |
 | 보조 DB관리 대행 범위 | **정의 없음** (❓) | 24.8 (추천안은 정책 아님) |
 | Claude Code를 쓰는 팀원 명단(동기화·배포 공지 대상) | **미확인** (이전 「팀 회의에서 정할 것」) | 28.3 회신 양식으로 파악 |
