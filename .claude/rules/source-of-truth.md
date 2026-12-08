@@ -14,7 +14,7 @@
    | 범위 · 단계 (P0-핵심 / P0-나머지 / P1 / P2 / Non-goal), MVP = P0 + P1 | 00 PRD |
    | 기능 ID · 기능 규칙 · 주기 규칙 · T-xx | 04 기능명세서 |
    | 테이블 · 컬럼 · 제약 · 격리 I-xx · 시드표 | 07 ERD |
-   | API 번호 · 요청 · 응답 · 에러 코드 · X-xx · JSON 예시 | 08 API |
+   | API 번호 · 요청 · 응답 · 에러 코드 · X-xx · JSON 예시 | 08 API (본문 `docs/08_api_API명세서.md` = 공통 규칙·목록·X-xx, 하위 `docs/08_api/` = API별 상세. 둘 다 08) |
 
 3. **나머지 문서** — 01 · 02 · 03 · 05 · 06 · 09 · 10 · 11 · 12 · 그 밖의 `docs/` 하위 폴더(`guide/`·`quality/`·`planning/`·`legal/`·`records/`·`etc/STARTER/`, 지도 `docs/README.md`). 위 1 · 2에 맞춰 고치는 대상이다.
 
