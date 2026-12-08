@@ -128,7 +128,7 @@
 | `AUTH_REQUIRED` | 401 | 토큰 없음·만료·위조 | P0-핵심 |
 | `LOGIN_FAILED` | 401 | 아이디 없음·비밀번호 틀림 (같은 응답) | P0-핵심 |
 | `LOGIN_TOO_MANY_ATTEMPTS` | 429 | 01·02 로그인 시도 제한(계정 기준 연속 실패·IP 기준 요청 수, 0.1). `Retry-After` 헤더에 남은 초. 계정이 있는지와 관계없이 같은 응답 | D-97 |
-| `FORBIDDEN` | 403 | 역할이 맞지 않음 (서비스 관리자 → 정비소 API, 사장·정비사 → 서비스 관리자 API(X18, D-63 B10), 정비사 → 사장 전용 API). `/api/**`의 `HEAD` 요청도 모두 거부한다 — 이 문서의 API에 HEAD 호출이 없고, Spring이 HEAD를 GET 처리에 연결해 GET에만 건 사장 전용 규칙을 지나가지 못하게(토큰이 있으면 403, 없으면 401 `AUTH_REQUIRED`, chagok-backend#274) | P0-핵심 |
+| `FORBIDDEN` | 403 | 역할이 맞지 않음 (서비스 관리자 → 정비소 API, 사장·정비사 → 서비스 관리자 API(X18, D-63 B10), 정비사 → 사장 전용 API). `/api/**`의 `HEAD` 요청도 모두 거부한다 — 이 문서의 API에 HEAD 호출이 없고, Spring이 HEAD를 GET 처리에 연결해 GET에만 건 사장 전용 규칙을 지나가지 못하게(유효한 토큰이면 403, 토큰이 없거나 만료·위조면 401. HEAD 응답이라 본문(`code`)은 없고 상태 코드만 온다, chagok-backend#274) | P0-핵심 |
 | `NOT_FOUND` | 404 | 없거나 다른 정비소 것 (D-12) | P0-핵심 |
 | `INVALID_INPUT` | 400 | 검증 실패, 잘못된 JSON, 타입 불일치, 30분 단위 아님 | P0-핵심 |
 | `RESERVATION_PAST_DATE` | 400 | 예약 날짜가 어제 이전 (D-23) | P0-핵심 |
