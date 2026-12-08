@@ -158,7 +158,7 @@ P1-보완은 eunjung01230 단독, 레포별 대표 이슈 chagok-backend#198·ch
 | P2-E1 | chagok-backend#232·#296 | chagok-frontend#220·#275·#301 | 사업장정보·운영시간·최초 입력, 사업자등록번호 중복 금지(D-104) | 닫힘 |
 | P2-E2 | chagok-backend#233 | chagok-frontend#221 | 분석 엔진·종합 리포트(매출 제외 — D-98 축소 순서 2) | 닫힘 |
 | P2-E3 | chagok-backend#234 | chagok-frontend#222 | 정비·담당·차량 분석 | 닫힘 |
-| P2-E4 | chagok-backend#235 | chagok-frontend#223 | 부품 재고 — 1·2단계(75~84, 12 `parts`, V8)는 develop에 있음. 호환·신청·발주(내부 신청·발주 기록만, 외부 주문 아님)·수량 분석은 미구현 — M4 동결(2026-12-08 13:00) 뒤에는 기능 브랜치에 두고 완료 정의를 채운 것만 develop(D-101 ⑪) | **열림** |
+| P2-E4 | chagok-backend#235 | chagok-frontend#223 | 부품 재고 — 1·2단계(75~84, 12 `parts`, V8)는 develop에 있음. 호환·신청·발주(내부 신청·발주 기록만, 외부 주문 아님)·수량 분석은 **후속(D-108)** — 이번 릴리스에서 빼고 후속 개발로 이관(chagok-docs#397, D-101 ⑪ 적용) | **열림** |
 | P2-E5 | chagok-backend#236·#248 | chagok-frontend#224 | 공통 목록(74, 48 `q`·`sort`) | 닫힘 |
 | P2-E6 | — | chagok-frontend#225 | 고객 집계 기간 팝업·월간 담당 필터 | 닫힘 |
 | D-21 개정 | chagok-backend#264 (V9) | (예약 화면) | 예약 소요 시간 30분 칸 1~4 | 닫힘 |
