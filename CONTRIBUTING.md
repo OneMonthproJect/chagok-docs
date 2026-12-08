@@ -79,7 +79,7 @@ GitHub 기본 브랜치는 `main`, 팀원 PR이 모이는 통합 브랜치는 `d
 
 - 제목은 한국어 50자 이내, 마침표 없음.
 - 비밀번호·DB 접속 정보·`.env`는 커밋하지 않는다.
-- **AI를 공동 작성자로 올리지 않는다.** 커밋·PR 본문에 `Co-authored-by: Claude`, `noreply@anthropic.com`, "Generated with Claude Code"를 넣지 않는다. 커밋 작성자는 항상 본인 계정이다. AI 사용 사실은 PR 템플릿 「AI 사용」에 사람이 적고, `chagok-docs/docs/etc/AI_USAGE`에는 하루 단위로 모아 올린다(5장 「AI 사용 기록」). (pr-check가 막음)
+- **AI를 공동 작성자로 올리지 않는다.** 커밋·PR 본문에 `Co-authored-by: Claude`, `noreply@anthropic.com`, "Generated with Claude Code"를 넣지 않는다. 커밋 작성자는 항상 본인 계정이다. AI 사용 사실은 PR 템플릿 「AI 사용」에 사람이 적고, `chagok-docs/docs/records/AI_USAGE_AI활용기록.md`에는 하루 단위로 모아 올린다(5장 「AI 사용 기록」). (pr-check가 막음)
 - Squash merge라 develop에는 PR 제목만 커밋으로 남는다(레포 설정: Squash 커밋 메시지 = PR 제목, 본문 없음. D-49). 작업 중 커밋은 자유롭게 하되 PR 제목은 규칙대로.
 - 커밋 메시지에 `Closes #`·`Fixes #`·`Resolves #`를 쓰지 않는다. 기본 브랜치가 `main`이라 릴리스 때 이 키워드가 이슈를 닫을 수 있다. 이슈 번호는 `(#12)`처럼만 적는다.
 

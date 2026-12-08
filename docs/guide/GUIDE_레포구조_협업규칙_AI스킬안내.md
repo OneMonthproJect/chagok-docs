@@ -145,7 +145,7 @@ chagok-backend/                          chagok-frontend/
 | `docs/11_architecture` | 구조를 "왜" 그렇게 정했는지 (규칙 자체는 CONVENTIONS) | 전원 |
 | `docs/12_backlog` | 기능 ID ↔ 백엔드·프론트 이슈 ↔ 담당 ↔ 선행 표. 진행 상태 원본은 Projects 보드 | PM, 형상관리 |
 | `docs/13_changelog` | 기획이 왜 바뀌었는지 + 그 결정이 깨지는 상황. 문서끼리 어긋날 때 가장 먼저 보는 결정 기록 | 전원 |
-| `docs/etc/` | AI 활용 기록, CodeRabbit 기록, 트러블슈팅, 테스트 명세, 이 안내서, STARTER(개발 착수 자료) | 전원 |
+| `docs/` 하위 폴더 | `guide/` 이 안내서와 주제별 안내 · `quality/` 테스트 명세·CI 기준선·품질 점검 · `planning/` 기획안·조사 · `legal/` 약관·개인정보 초안 · `records/` AI 활용 기록·CodeRabbit·트러블슈팅 · `etc/STARTER/` 개발 착수 자료. 전체 지도는 `docs/README.md` | 전원 |
 | `scripts/setup-workspace.sh` | 작업 폴더 준비: 빠진 레포 clone, 세 레포 develop 전환, AI 설정 복사 (처음 한 번) | 전원 |
 | `scripts/update-workspace.sh` | 이미 클론한 뒤 한 번에 적용: 안전한 최신화 → AI 설정 동기화 → 외부 도구 확인 (13장) | 전원 |
 | `scripts/sync-claude.sh` | `chagok-docs`의 승인된 공용 AI 설정(기본 `origin/main`)을 코드 레포 `.claude/`로 복사 (14장) | Claude Code 쓰는 팀원 |
