@@ -211,7 +211,7 @@ chagok-backend/                          chagok-frontend/
 
 ## 5. 팀 역할 — 개발 역할과 운영 역할
 
-운영 역할은 개발 역할과 **겸임**합니다. 역할·소속은 **확정**(D-14, README 팀 표)이고, 기능별 개발 담당은 아직 **추천안**입니다([STARTER 01](../etc/STARTER/01_P0_핵심기능_담당배정.md), 12 7장 빈칸). 팀원 전원 확인 + PM·형상관리 확인 전에는 GitHub Assignee를 지정하지 않습니다.
+운영 역할은 개발 역할과 **겸임**합니다. 역할·소속은 **확정**(D-14, README 팀 표)이고, 기능별 개발 담당은 이슈의 GitHub Assignee로 정합니다(PM·형상관리가 지정). 영역별로 실제 구현한 사람은 [STARTER 01](../etc/STARTER/01_P0_핵심기능_담당배정.md) 2·3장에 있고, 12 7장 담당 표는 착수 때 그대로 비어 있습니다.
 
 | 팀원 | GitHub | 개발 | 운영 역할 (확정) | 보조 역할 |
 |---|---|---|---|---|
@@ -230,7 +230,7 @@ chagok-backend/                          chagok-frontend/
 |---|---|
 | 빠른 사용 설명서 | [STARTER 04](../etc/STARTER/04_Claude_스킬_에이전트_사용안내.md) |
 | 개인별 빠른 안내 | [STARTER/PERSONAL](../etc/STARTER/PERSONAL) — 각 파일 맨 앞 「AI 개발 환경 최신화 및 역할별 효율적 사용」 |
-| 개발 착수 자료 | [STARTER 00 현황](../etc/STARTER/00_현재_개발현황.md) · [01 담당 추천](../etc/STARTER/01_P0_핵심기능_담당배정.md) · [02 이슈 계획](../etc/STARTER/02_P0_개발이슈_생성계획.md) · [03 클론·환경](../etc/STARTER/03_공통_클론_개발환경.md) · [05 협업 절차](../etc/STARTER/05_공통_협업_개발절차.md) · [06 검토·배정](../etc/STARTER/06_도메인전문가_검토_배정절차.md) |
+| 개발 착수 자료 | [STARTER 00 현황](../etc/STARTER/00_현재_개발현황.md) · [01 역할·담당](../etc/STARTER/01_P0_핵심기능_담당배정.md) · [02 이슈 체계](../etc/STARTER/02_P0_개발이슈_생성계획.md) · [03 클론·환경](../etc/STARTER/03_공통_클론_개발환경.md) · [05 협업 절차](../etc/STARTER/05_공통_협업_개발절차.md) · [06 검토·배정](../etc/STARTER/06_도메인전문가_검토_배정절차.md) |
 | 협업 규칙 · 코드 규칙 | [CONTRIBUTING.md](../../CONTRIBUTING.md) · [CONVENTIONS.md](../../CONVENTIONS.md) |
 | AI 규칙 | [ai-rules.md](../../.claude/rules/ai-rules.md) · [source-of-truth.md](../../.claude/rules/source-of-truth.md) |
 | 스킬 · 에이전트 원본 | [.claude/skills/](../../.claude/skills) · [.claude/agents/](../../.claude/agents) |
