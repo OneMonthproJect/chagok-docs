@@ -22,7 +22,7 @@
 | FU-02 | 로그인 01·02 BCrypt가 DB 커넥션을 쥔 채 실행됨 | backend | L3 | 착수 조건 미충족 |
 | FU-03 | E4 사후 리뷰 minor 4건과 참고 2건 | backend | L2 | 후속 |
 | FU-04 | 요청 중 입력 잠금 남은 곳·포커스 복귀 | frontend | L1 | 후속 |
-| FU-05 | chagok-frontend#163 CodeRabbit 미룸 12건·재확인 5건 | frontend | L1 | 미룸 12 / 재확인 5 (형상관리자 답글), 독립 코드 리뷰에서 다시 봄 |
+| FU-05 | chagok-frontend#163 CodeRabbit 미룸 16건·재확인 미검증 1건 | frontend | L1 | 수정함 2 / 이미 반영 1 / 미룸 16 / 재확인 미검증 1 — 스레드 20건 답글·Resolve 끝(형상관리자, 2026-12-09). 미검증 1건은 화면에서 확인 |
 | FU-06 | 08 8.3 API 28 응답 예시 `text` 형식 | docs | L1 | 후속 |
 | FU-07 | 프론트 개선 2회차 문서 반영, D-91 ⑤ 결정 | docs | L2 | 진행 중 (열어 둠) |
 | FU-08 | 01~12 문서·구현 전수 대조 문서 PR 4건 | docs | L1~L2 | 2건 머지(#396·#399), 2건 최종 문서 단계까지 열어 둠 |
@@ -35,6 +35,7 @@
 | FU-15 | 동시성 심화 검증 (전체 규모·혼합 부하·변이 검출력·재현 안 된 교착 후보) | backend | — (검증) | 동결 뒤 RC SHA 기준 실행 승인됨(#410 #7509023649) — 미실행 |
 | FU-16 | 교착 1213·잠금 대기 초과 1205 응답 500 → 409 | backend·docs | L2 | 후속 결정 — 이번 릴리스는 500 유지(PM 9(a7) 안 A) |
 | FU-17 | 릴리스 후보 확정·형상관리 잔여 (CodeRabbit·D6·SHA 고정·BE#316 독립 리뷰·성능 D) | 세 레포 | L3 | 릴리스 전 필수 — 형상관리자 담당 |
+| FU-18 | 릴리스 PR chagok-frontend#163 추가 검토 minor·확인 사항 4건 (errorReporter 출처 검사·필수 검사 목록·labeler Dependabot·`Retry-After`) | frontend·형상관리·docs | L1 | 후속 — 릴리스 차단 아님, 코드 수정은 동결 해제 뒤 |
 
 ## 2. 기능 (범위 이관)
 
@@ -85,26 +86,30 @@ chagok-frontend#312(정비소 개설·정비사 재발급 입력 잠금) 리뷰�
 
 ### FU-05 chagok-frontend#163 CodeRabbit 미해결 지적
 
-20건 모두 Minor이고 머지를 막는 것은 0건이다(D-47). 2026-12-08 릴리스 PR에서 CodeRabbit 전체 리뷰를 다시 부르면 PR 파일 수 한도(300개)로 실행되지 않는다(backend 548·frontend 518개). 미실행을 통과로 적지 않고, 독립 전체 코드 리뷰·정식 통합검증·사람의 교차 승인으로 보완한다. 아래 미룸·재확인 항목도 그 리뷰에서 다시 본다. 분류는 수정함 2(chagok-frontend#312), 이미 반영 1(chagok-frontend#295), 재확인 5, 미룸 12, 반영 안 함 0이다. 스레드별 답글은 형상관리자가 단다. 처리 기록은 [CodeRabbit 리뷰 기록](DEV_REVIEW_CodeRabbit.md)에 남긴다.
+20건 모두 Minor이고 머지를 막는 것은 0건이다(D-47). 2026-12-08 릴리스 PR에서 CodeRabbit 전체 리뷰를 다시 부르면 PR 파일 수 한도(300개)로 실행되지 않는다(backend 548·frontend 518개). 미실행을 통과로 적지 않고, 독립 전체 코드 리뷰·정식 통합검증·사람의 교차 승인으로 보완한다. 아래 미룸·재확인 항목도 그 리뷰에서 다시 본다. 분류는 수정함 2(chagok-frontend#312), 이미 반영 1(chagok-frontend#295), 미룸 16, 재확인 미검증 1, 반영 안 함 0이다(2026-12-09 갱신: 재확인 5건 중 4건을 develop 코드로 다시 보고 미룸으로 옮겼다). 스레드별 답글은 형상관리자가 달았고 `HomePage.jsx` 1건만 「재확인 못 함(미검증)」으로 남긴다. 처리 기록은 [CodeRabbit 리뷰 기록](DEV_REVIEW_CodeRabbit.md)에 남긴다.
 
-**미룸 12건** (파일 경로는 chagok-frontend 루트 기준, 번호는 분류표 번호)
+**미룸 16건** (파일 경로는 chagok-frontend 루트 기준, 번호는 분류표 번호)
 
 | # | 파일 | 지적 요약 | 미룬 이유 |
 |---|---|---|---|
+| 1 | `src/app/RequireAuth.jsx` | 최초 인증 확인 중(`status === 'loading'`)에는 안내 없이 빈 화면 | 표시만의 문제, 업무 화면은 숨겨짐(#7 `RequireRole`과 같은 이유). 오류·재시도 화면(`MeLoadError`)은 있다 |
 | 2 | `src/features/contact/components/MessageDraftDialog.jsx` | 모달이 열린 채 고객이 바뀌면 이전 초안이 남음 | 같은 차량의 고객이 서버에서 바뀌는 드문 경우 |
 | 3 | `src/features/customer/useLifecycleAction.ts` | 삭제 성공 콜백이 이미 떠난 화면을 목록으로 되돌림 | 요청 중 이동하는 경계 사례 |
 | 4 | `src/features/home/components/CustomerStatsCard.jsx` | 자정이 지나도 「이번 달」 기간이 바뀌지 않음 | 홈을 켜 둔 채 월이 바뀌는 경우(#288 자정 갱신 계열) |
+| 5 | `src/features/home/components/CustomerStatsCard.jsx` | 같은 기간으로 다시 조회해도 요청이 가지 않음(`apply`가 `setPeriod`만 호출) | 조회 실패 안내의 [다시 시도](`onRetry`)로 우회할 수 있는 경계 사례 |
 | 6 | `src/pages/S10/ShopAdminPage.jsx` | 결과를 알 수 없다는 안내에 재조회 버튼이 없음 | 문구 안내가 있고 새로고침으로 확인 가능 |
 | 7 | `src/app/RequireRole.jsx` | 권한 조회 중 빈 화면 | 표시만의 문제, 업무 화면은 숨겨짐 |
+| 9 | `src/features/admin/components/ShopInfoEditDialog.jsx` | 조회 뒤 Modal이 새로 생겨 닫을 때 초점이 원래 수정 버튼으로 돌아가지 않음 | 접근성만의 문제, 기능·데이터 영향 없음 |
 | 10 | `src/features/auth/components/PasswordChangeStep.jsx` | 다시 짧게 입력하면 오류 문구가 나오지 않음 | 제출할 때 서버 검증(08)이 막음 |
 | 11 | `src/features/customer/lifecycleFlow.ts` | 차량 상태 변경 실패 때 서버 사유가 가려짐 | 고정 문구가 표시되고 동작은 막힘 |
 | 12 | `src/features/home/components/MorningAlertSettings.jsx` | 저장 실패 뒤 시각을 바꾸면 켜짐이 꺼질 수 있음 | 브라우저 저장소 쓰기 실패라는 드문 경우 |
 | 13 | `src/features/maintenance/components/ItemCycleSettings.jsx` | 이전 요청의 칸 오류가 고친 입력에 표시됨 | 요청 중 수정하는 경계 사례(FU-04와 같은 계열) |
 | 14 | `src/features/maintenance/mocks/index.ts` | Mock에서 연속 PATCH가 이전 값을 되돌림 | Mock만 해당, 실서버 영향 없음 |
+| 16 | `src/pages/S02/HomePage.jsx` | 월 보기에서 오늘 예약을 저장해도 오늘 목록 패널이 열리지 않음 | 저장은 성공하고 캘린더·요약은 다시 불러온다. 화면에서 직접 확인하지는 않았다 |
 | 18 | `src/pages/S07/VehicleDetailPage.jsx` | 차량이 바뀌어도 이전 수명주기 안내가 남음 | 표시만의 문제 |
 | 20 | `src/shared/ui/minFontSize.test.js` | `!important`가 붙은 글자 크기를 검사하지 않음 | 시험 보강, 동작 영향 없음 |
 
-**재확인 5건**(#1 `RequireAuth.jsx`, #5 `CustomerStatsCard.jsx`, #9 `ShopInfoEditDialog.jsx`, #16·#17 `HomePage.jsx`): 지적 뒤 코드가 바뀌었다. 최종 릴리스 후보 SHA에서 다시 보고 답글을 단다.
+**재확인 미검증 1건**(#17 `src/pages/S02/HomePage.jsx`, 오늘 목록이 열린 채 날짜를 이동하면 키보드 초점이 사라짐): 지적 뒤 `selectMonthDate`가 바뀌었으나 초점이 유지되는지 코드로도 화면으로도 확인하지 못했다. **수정했다고 보지 않는다.** 스레드는 「재확인 못 함(미검증)」 답글을 달고 닫았다. 키보드로 월 보기 패널에서 날짜를 이동해 초점이 남는지 화면에서 확인한다. 이전 「재확인 5건」 중 나머지 4건(#1·#5·#9·#16)은 develop(`375180c`) 코드에서 지적이 그대로임을 확인해 위 미룸으로 옮겼다.
 
 ## 4. 문서
 
@@ -270,6 +275,31 @@ M4 코드 동결(2026-12-08 17:43) 뒤 남은 개발·검증·운영 준비 항�
 | 8. 승인·담당 | 형상관리 dyk816, PM |
 | 9. 완료 기준 | 릴리스 PR 3건의 점검(`chagok-release-check`) 통과, 위 ①~⑥이 #410에 기록됨 |
 | 10. 운영 배포 전 필수 | **예**(릴리스 전) |
+
+### FU-18 릴리스 PR chagok-frontend#163 추가 검토 minor·확인 사항
+
+| 칸 | 내용 |
+|---|---|
+| 1. ID·제목 | FU-18 · frontend 릴리스 PR 추가 검토(계약 점검·1차 리뷰)에서 나온 minor 3건과 확인 1건 |
+| 2. 관련 이슈·PR | chagok-docs#418 · chagok-frontend#163 [검토 댓글](https://github.com/OneMonthproJect/chagok-frontend/pull/163#issuecomment-7515641327) · chagok-frontend#320(이 항목으로 이관, 닫음) |
+| 3. 현재 상태 | 대상 develop `375180c`. 둘 다 읽기 전용 점검(`chagok-contract-checker` ❌0·❓1, `chagok-pr-reviewer` blocker 0·major 0). 아래 4건은 코드·설정을 바꾸지 않았다 |
+| 4. 이관 사유 | 코드 동결(2026-12-08 17:43) 중이라 RC SHA를 바꾸는 수정은 하지 않는다. 머지를 막는 것은 없다(minor·확인) |
+| 5. 영향·잔여 위험 | 아래 표 |
+| 6. 우선순위·심각도 | 우선순위 낮음~중간 · 심각도 낮음 |
+| 7. 구현 방향 | 아래 표 |
+| 8. 승인·담당 | ①은 frontend(L1, 동결 해제 뒤 `fix/`), ②③은 형상관리 dyk816, ④는 PM·문서(09 S-01 확인) |
+| 9. 완료 기준 | 항목마다 아래 표의 「끝나는 조건」 |
+| 10. 운영 배포 전 필수 | 아니오 (① 보안 헤더 배포 확인은 FU-14가 맡는다) |
+
+| # | 내용 | 영향·잔여 위험 | 끝나는 조건 |
+|---|---|---|---|
+| ① | `chagok-frontend/src/shared/lib/errorReporter.ts`의 `navigator.sendBeacon`이 `VITE_REPORT_URL`의 출처를 검사하지 않는다. 파일 주석은 「같은 출처만」이지만 막는 것은 `vite preview`에만 붙는 CSP(`connect-src 'self'`) 하나뿐이다(D-97). 보내는 `message`(앞 200자)에 서버 응답 문구나 입력 일부가 섞일 수 있다 | `VITE_REPORT_URL`을 다른 출처로 두면 오류·지표(이름·메시지 앞부분·경로·시각)가 그 주소로 간다. 기본값은 주소 없음(콘솔 기록)이라 현재 배포에는 영향 없음 | 현재 출처와 같을 때만 `sendBeacon`(아니면 콘솔 기록, 해석 못 하는 주소도 예외 없이), 출처 검사와 전송 필드 허용 목록(`kind·name·message·value·rating·path·at`)을 `errorReporter.test.ts`로 고정 |
+| ② | `frontend-ci`의 `e2e`·`dependency-audit` 작업이 main 보호 규칙의 필수 검사에 들어 있는지 확인하지 못했다(보호 규칙 조회 API 404). 필수가 아니면 실패해도 병합을 막지 못한다 | 필수 검사가 아니면 ❌인 PR을 사람이 보고 막아야 한다 | 형상관리자가 필수 검사 목록을 확인하고 결과를 #410(FU-17 ④ D6)에 기록. 필요하면 목록에 더함 |
+| ③ | labeler(`pull_request` 트리거, FU-09)가 Dependabot PR에서 읽기 전용 토큰을 받아 `pull-requests: write`가 필요한 라벨 부착이 실패할 수 있다(추정, 확인 못 함) | 라벨이 안 붙을 뿐 필수 검사가 아니다 | 실제 Dependabot PR 하나에서 `label` 작업 결과 확인. 실패하면 Dependabot 건너뛰기 또는 별도 처리 결정 |
+| ④ | 429 `LOGIN_TOO_MANY_ATTEMPTS`의 `Retry-After` 헤더(남은 초)를 프론트가 읽지 않는다. 08은 서버가 헤더를 보낸다고만 쓴다 | 09 S-01이 남은 시간 표시를 요구하지 않으면 문제 아님 | 09 S-01을 확인해 요구가 없으면 「해당 없음」으로 닫고, 있으면 frontend 이슈로 연다 |
+
+- Actions를 태그(`@v4`)가 아닌 커밋 SHA로 고정하는 일은 FU-17 ⑦②에 이미 있어 여기에 다시 적지 않는다.
+- 이 점검의 한계: 로컬 빌드·테스트 미실행(CI 결과에 의존), 변경 525개 중 L3 파일과 grep·대조 범위 밖은 읽지 않았고, DTO·`ErrorCode`·`mocks/` 값·필드별 타입과 필수 여부·08의 표↔JSON 정합은 보지 않았다. 화면 검증·연결 이슈 완료 조건·`chagok-release-check`는 작성자 쪽 기록에 의존한다.
 
 ### 그 밖의 기존 기록 (중복 등록하지 않음)
 
