@@ -49,6 +49,7 @@
 | `quality/` | [폴더 안내·개선가이드 자료 정리](quality/README.md) · [M4 최종 통합검증 결과 2026-12-08](quality/FINAL_최종통합검증_결과_2026-12-08.md) | 1~3회차·수정 PR·보안·품질 도구·성능 요약·남은 위험, 로컬 증적을 Git의 어디에 반영했는지 (성능 상세는 코드 레포 `docs/performance/`) |
 | `legal/` | [서비스 이용약관 초안](legal/TERMS_서비스이용약관_초안.md) · [개인정보 처리방침 초안](legal/PRIVACY_개인정보처리방침_초안.md) | 시연 범위 초안(운영 배포 전 확정, 담당 PM) |
 | `records/` | [AI 활용 기록](records/AI_USAGE_AI활용기록.md) · [CodeRabbit 리뷰 기록](records/DEV_REVIEW_CodeRabbit.md) · [트러블슈팅 기록](records/DEV_REVIEW_트러블슈팅.md) · [후속 개발 항목](records/FOLLOWUP_후속개발항목.md) · [STARTER 착수 기록 요약](records/STARTER_착수기록_요약.md) | 개발 중 계속 쌓는 기록 |
+| `records/` | [회고 — 놀이방과 차곡의 시작과 진행](records/RETRO_놀이방_차곡_시작과진행_회고.md) · [프로젝트 킥오프 체크리스트](records/CHECKLIST_프로젝트_킥오프.md) | 2026-12-15 회고와, 다음 프로젝트 시작용 체크리스트(규칙 아님) |
 
 ## 4. 이럴 땐 이 문서
 
